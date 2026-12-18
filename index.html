@@ -497,6 +497,158 @@
   .widget .w-date{font-size:13.5px;font-weight:500;color:#6e6e73}
   .widget .w-count{font-size:13px;color:#6e6e73;margin-top:8px}
   .widget .w-count b{font-size:16px;color:#0071e3}
+  .icon-tile.school{background:linear-gradient(180deg,#ff6482,#d70015)}
+
+  /* 今日の予定ウィジェット（既存のテストウィジェットの下。入力済みデータから自動表示） */
+  .today-widget{
+    position:absolute;top:214px;left:18px;z-index:5;
+    width:min(362px,calc(100% - 232px));
+    max-height:calc(100% - 214px - 104px - var(--bottom-padding,0px));
+    overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+    border:1px solid var(--glass-border);border-radius:20px;color:#1d1d1f;
+    padding:14px 14px 10px;
+    background:var(--glass);
+    -webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
+    box-shadow:0 14px 36px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.45);
+  }
+  .today-head{display:flex;align-items:baseline;gap:10px;padding:0 4px 8px}
+  .today-head h2{font-size:17px;line-height:1.35;margin:0;font-weight:700}
+  .today-head .today-date{font-size:12.5px;font-weight:600;color:#6e6e73;white-space:nowrap}
+  .today-section{
+    display:block;width:100%;text-align:left;border:none;background:transparent;color:inherit;
+    min-height:0;padding:9px 8px 10px;border-radius:14px;
+    border-top:1px solid rgba(0,0,0,.08);
+    transition:background .15s;
+  }
+  .today-section:hover,.today-section:focus-visible{background:rgba(255,255,255,.62)}
+  .today-section:active{background:rgba(255,255,255,.82)}
+  .today-label{
+    display:flex;align-items:center;gap:8px;
+    font-size:12px;font-weight:700;letter-spacing:.04em;color:#0071e3;margin-bottom:5px;
+  }
+  .today-label .today-open{margin-left:auto;color:#6e6e73;font-size:11.5px;letter-spacing:0}
+  .today-empty{display:block;font-size:13.5px;line-height:1.65;color:#515154}
+  .today-empty b{color:#0071e3}
+  .today-lessons{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  .today-lesson{
+    display:flex;align-items:baseline;gap:6px;min-width:0;
+    padding:5px 8px;border-radius:9px;background:rgba(255,255,255,.58);
+    font-size:13px;line-height:1.45;
+  }
+  .today-lesson .period{font-size:11px;font-weight:700;color:#6e6e73;white-space:nowrap}
+  .today-lesson .subject{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .today-lesson .time{margin-left:auto;font-size:11.5px;color:#6e6e73;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .today-lesson.next{background:#0071e3;color:#fff;box-shadow:0 4px 12px rgba(0,113,227,.35)}
+  .today-lesson.next .period,.today-lesson.next .time{color:rgba(255,255,255,.88)}
+  .today-lesson .next-badge{
+    flex:0 0 auto;font-size:10px;font-weight:800;line-height:1.5;
+    padding:0 6px;border-radius:999px;background:#fff;color:#0071e3;
+  }
+  .today-note{display:block;font-size:12.5px;color:#6e6e73;margin-top:6px;line-height:1.6}
+  .today-lines{display:grid;gap:3px}
+  .today-line{
+    display:flex;align-items:baseline;gap:8px;min-width:0;
+    font-size:13.5px;line-height:1.55;
+  }
+  .today-line .when{flex:0 0 auto;font-size:11.5px;font-weight:700;color:#6e6e73;white-space:nowrap}
+  .today-line .what{flex:1 1 auto;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .today-line .meta{flex:0 0 auto;font-size:12px;color:#6e6e73;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .today-line .meta.urgent{color:#d70015;font-weight:700}
+  .today-big{display:flex;align-items:baseline;gap:10px;min-width:0}
+  .today-big .name{flex:1 1 auto;min-width:0;font-size:16px;font-weight:700;line-height:1.45;overflow-wrap:anywhere}
+  .today-big .days{flex:0 0 auto;font-size:13px;color:#6e6e73;white-space:nowrap}
+  .today-big .days b{font-size:19px;color:#0071e3;font-variant-numeric:tabular-nums}
+  .today-sub{display:block;font-size:12.5px;color:#6e6e73;margin-top:2px;line-height:1.6}
+  @media(min-width:701px) and (max-height:860px){
+    .today-widget{top:178px;max-height:calc(100% - 178px - 96px - var(--bottom-padding,0px))}
+  }
+  @media(max-width:700px){
+    /* アイコン・既存ウィジェット・ドックを少し詰めて、今日の予定の場所を作る */
+    .desktop-icons .app-icon{height:78px}
+    .desktop>.widget{top:372px;padding:11px 16px}
+    .desktop>.widget .w-title{font-size:19px}
+    .desktop>.dock{gap:6px 5px;padding:7px 8px 6px}
+    .desktop>.dock .icon-tile{width:38px;height:38px;border-radius:10px}
+    .desktop>.dock .icon-tile svg{width:25px;height:25px}
+    .today-widget{
+      top:516px;left:14px;right:14px;width:auto;padding:12px 12px 8px;
+      max-height:calc(100% - 516px - 118px - var(--bottom-padding,0px));
+    }
+    .today-head h2{font-size:16px}
+    .today-section{padding:8px 6px 9px}
+  }
+  @media(max-width:380px){
+    .desktop>.dock{gap:5px 4px}
+    .desktop>.dock .icon-tile{width:34px;height:34px}
+    .desktop>.dock .icon-tile svg{width:22px;height:22px}
+  }
+  @media(max-width:700px) and (max-height:660px){
+    .today-widget{
+      top:378px;
+      max-height:calc(100% - 378px - 118px - var(--bottom-padding,0px));
+    }
+  }
+  @media(max-width:700px),(max-height:500px) and (pointer:coarse){
+    body.has-open .today-widget{opacity:0;visibility:hidden;pointer-events:none}
+  }
+  @media(max-height:500px) and (pointer:coarse) and (min-width:701px){
+    .today-widget{display:none}
+  }
+  @media print{.today-widget{display:none!important}}
+
+  /* 学校の予定アプリ */
+  #winTimetable{left:max(12px,calc(50% - 420px));top:62px;width:min(620px,calc(100% - 264px));height:min(650px,calc(100% - 62px - 100px - var(--bottom-padding,0px)))}
+  #winSchool{left:max(12px,calc(50% - 420px));top:58px;width:min(620px,calc(100% - 264px));height:min(650px,calc(100% - 58px - 100px - var(--bottom-padding,0px)))}
+  .school-summary{
+    border-radius:18px;padding:18px 20px;color:#fff;
+    background:linear-gradient(135deg,#ff6482,#d70015);
+    box-shadow:0 8px 22px rgba(0,0,0,.35);
+  }
+  .school-summary .s-kicker{font-size:12.5px;font-weight:700;letter-spacing:.05em;opacity:.94}
+  .school-summary .s-title{font-size:24px;font-weight:700;line-height:1.35;margin:2px 0;overflow-wrap:anywhere}
+  .school-summary .s-sub{font-size:14.5px;opacity:.97}
+  .school-summary .s-sub b{font-size:18px}
+  .school-form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .school-form .wide{grid-column:1/-1}
+  .school-form textarea.app-input{resize:vertical;min-height:64px;line-height:1.6}
+  .school-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .school-item{
+    display:flex;gap:12px;align-items:flex-start;padding:13px 14px;border-radius:16px;
+    background:var(--paper);border:1px solid var(--line);box-shadow:0 1px 2px rgba(0,0,0,.05);
+  }
+  .school-item.past{opacity:.58}
+  .school-date{
+    flex:0 0 58px;text-align:center;border-radius:12px;padding:7px 2px 6px;
+    background:#fdecea;color:#d70015;line-height:1.3;
+  }
+  .school-date .md{display:block;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+  .school-date .dow{display:block;font-size:11px;font-weight:700}
+  .school-date .year{display:block;font-size:10.5px;font-weight:600;opacity:.8;font-variant-numeric:tabular-nums}
+  .school-main{flex:1 1 auto;min-width:0}
+  .school-title{font-weight:700;font-size:16.5px;line-height:1.5;overflow-wrap:anywhere}
+  .school-meta{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:3px;font-size:12.5px;color:var(--muted)}
+  .school-cat{font-weight:700;padding:1px 9px;border-radius:999px;background:var(--paper2);color:var(--ink)}
+  .school-cat.test{background:var(--blue-tint);color:var(--blue)}
+  .school-cat.event{background:#fff1e5;color:#c24e00}
+  .school-remain{font-weight:700;color:#d70015;font-variant-numeric:tabular-nums}
+  .school-memo{font-size:13.5px;color:var(--muted);line-height:1.65;margin-top:4px;overflow-wrap:anywhere;white-space:pre-wrap}
+  .school-actions{display:flex;gap:6px;flex:0 0 auto}
+  .school-actions button{
+    border:none;background:var(--paper2);color:var(--ink);border-radius:999px;
+    padding:8px 14px;font-weight:600;font-size:13.5px;min-height:38px;
+  }
+  .school-actions .school-del{color:var(--ng)}
+  .school-empty{
+    text-align:center;color:var(--muted);padding:28px 18px;border:1.5px dashed var(--line-strong);
+    border-radius:16px;font-size:15px;line-height:1.8;
+  }
+  .school-h{font-size:16.5px;font-weight:700;margin:8px 0 0}
+  @container (max-width:560px){
+    .school-form{grid-template-columns:1fr}
+    .school-item{gap:10px;padding:12px}
+    .school-date{flex-basis:52px}
+    .school-actions{flex-direction:column}
+  }
 
   .desktop-hint{
     position:absolute;left:50%;bottom:calc(108px + var(--bottom-padding,0px));z-index:4;transform:translateX(-50%);
@@ -1755,6 +1907,7 @@
           <button type="button" role="menuitem" data-menu-open="graph"><span class="menu-check" data-menu-check="graph" aria-hidden="true"></span>グラフ</button>
           <button type="button" role="menuitem" data-menu-open="calendar"><span class="menu-check" data-menu-check="calendar" aria-hidden="true"></span>カレンダー</button>
           <button type="button" role="menuitem" data-menu-open="timetable"><span class="menu-check" data-menu-check="timetable" aria-hidden="true"></span>時間割</button>
+          <button type="button" role="menuitem" data-menu-open="school"><span class="menu-check" data-menu-check="school" aria-hidden="true"></span>学校の予定</button>
           <button type="button" role="menuitem" data-menu-open="kanken"><span class="menu-check" data-menu-check="kanken" aria-hidden="true"></span>漢検対策</button>
           <button type="button" role="menuitem" data-menu-open="records"><span class="menu-check" data-menu-check="records" aria-hidden="true"></span>学習記録</button>
         </div>
@@ -1826,6 +1979,11 @@
       <span class="icon-label">時間割<small>月〜金の授業</small></span>
       <span class="run-dot" aria-hidden="true"></span>
     </button>
+    <button type="button" class="app-icon" data-open="school" aria-label="学校の予定を開く">
+      <span class="icon-tile school"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M32 10v7"/><path d="M32 10l9 3.5L32 17" fill="rgba(255,255,255,.85)"/><path d="M12 27L32 17l20 10" fill="rgba(255,255,255,.18)"/><path d="M16 27v24M48 27v24M12 51h40"/><path d="M27 51V39h10v12"/><circle cx="32" cy="31" r="3.2" fill="#fff" stroke="none"/></svg></span>
+      <span class="icon-label">学校の予定<small>行事・テスト</small></span>
+      <span class="run-dot" aria-hidden="true"></span>
+    </button>
     <button type="button" class="app-icon" data-open="kanken" aria-label="漢検対策を開く">
       <span class="icon-tile kanken"><svg viewBox="0 0 64 64" aria-hidden="true"><text x="30" y="42" text-anchor="middle" font-size="34" font-weight="700" fill="#0071e3" font-family="'Hiragino Mincho ProN','Yu Mincho',serif">漢</text><rect x="44" y="40" width="11" height="11" rx="2.5" fill="#d70015"/><text x="49.5" y="49" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff">検</text></svg></span>
       <span class="icon-label">漢検対策<small>5級〜準1級・手書き</small></span>
@@ -1844,6 +2002,14 @@
     <span class="w-date" style="display:block">令和9年2月8日（月）・5教科</span>
     <span class="w-count" id="widgetCount" style="display:block">テスト範囲を確認する</span>
   </button>
+
+  <section class="today-widget" id="todayWidget" aria-label="今日の予定">
+    <div class="today-head">
+      <h2>今日の予定</h2>
+      <span class="today-date" id="todayWidgetDate"></span>
+    </div>
+    <div id="todayWidgetBody"></div>
+  </section>
 
   <p class="desktop-hint">アイコンをクリックすると、アプリがウィンドウで開きます</p>
 
@@ -2665,13 +2831,65 @@
         <div id="recHistory"></div>
         <div class="rec-danger">
           <h3 class="rec-h">保存データ</h3>
-          <p class="app-note">学習記録・メモ・提出物チェック・単語帳の仕分け・時間割・カレンダーの予定を、すべて消します。元には戻せません。</p>
+          <p class="app-note">学習記録・メモ・提出物チェック・単語帳の仕分け・時間割・カレンダーの予定・学校の予定を、すべて消します（学校の予定は初期予定だけに戻ります）。元には戻せません。</p>
           <div class="app-toolbar" style="margin-top:12px">
             <button type="button" class="ghost rec-clear-btn" id="recClearBtn">保存データを全消去</button>
             <button type="button" class="ghost hidden" id="recClearCancelBtn">やめる</button>
             <span class="app-status" id="recClearStatus" aria-live="polite"></span>
           </div>
         </div>
+      </div>
+    </div>
+    <div class="resize-handle" data-resize aria-hidden="true"></div>
+  </section>
+
+  <!-- ===== アプリ：学校の予定 ===== -->
+  <section class="window is-closed" id="winSchool" role="dialog" aria-label="学校の予定" aria-hidden="true" tabindex="-1">
+    <div class="titlebar" data-drag>
+      <div class="traffic">
+        <button type="button" class="tl-close" data-act="close" aria-label="学校の予定を閉じる"><span><i>×</i></span></button>
+        <button type="button" class="tl-min" data-act="minimize" aria-label="学校の予定を最小化"><span><i>−</i></span></button>
+        <button type="button" class="tl-max" data-act="maximize" aria-label="学校の予定を最大化" aria-pressed="false"><span><i>⤢</i></span></button>
+      </div>
+      <div class="win-title">学校の予定</div>
+    </div>
+    <div class="window-body">
+      <div class="app-body">
+        <div class="school-summary">
+          <div class="s-kicker">次の大きな予定</div>
+          <div class="s-title" id="schoolNextTitle">学校の予定</div>
+          <div class="s-sub" id="schoolNextSub"></div>
+        </div>
+        <form class="school-form" id="schoolForm">
+          <label class="app-field">日付
+            <input class="app-input" type="date" id="schoolDate" required>
+          </label>
+          <label class="app-field">種類
+            <select class="app-select" id="schoolCategory">
+              <option value="行事">行事</option>
+              <option value="テスト">テスト</option>
+              <option value="その他">その他</option>
+            </select>
+          </label>
+          <label class="app-field wide">予定の名前
+            <input class="app-input" type="text" id="schoolTitle" placeholder="例：文化祭、期末テスト" maxlength="60" autocomplete="off">
+          </label>
+          <label class="app-field wide">メモ（任意）
+            <textarea class="app-input" id="schoolMemo" placeholder="持ち物・場所など" maxlength="200"></textarea>
+          </label>
+          <div class="app-toolbar wide">
+            <button type="submit" class="primary" id="schoolSubmit">予定を追加</button>
+            <button type="button" class="ghost hidden" id="schoolCancel">編集をやめる</button>
+            <span class="app-status" id="schoolStatus" aria-live="polite"></span>
+          </div>
+        </form>
+        <h3 class="school-h">これからの予定</h3>
+        <div id="schoolUpcoming"></div>
+        <div id="schoolPastWrap" class="hidden">
+          <h3 class="school-h">終わった予定</h3>
+          <div id="schoolPast"></div>
+        </div>
+        <p class="app-note" data-save-note><b>ブラウザに自動保存されます。</b>行事やテストなど、学校の大きな予定を日付順に表示します。同じ端末・同じブラウザなら次回も残ります。</p>
       </div>
     </div>
     <div class="resize-handle" data-resize aria-hidden="true"></div>
@@ -2720,6 +2938,10 @@
     </button>
     <button type="button" data-open="timetable" data-label="時間割" aria-label="時間割を開く">
       <span class="icon-tile timetable"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="12" y="13" width="40" height="38" rx="6" fill="rgba(255,255,255,.18)"/><path d="M12 25h40M25 25v26M39 25v26M12 38h40"/></svg></span>
+      <span class="run-dot" aria-hidden="true"></span>
+    </button>
+    <button type="button" data-open="school" data-label="学校の予定" aria-label="学校の予定を開く">
+      <span class="icon-tile school"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M32 10v7"/><path d="M32 10l9 3.5L32 17" fill="rgba(255,255,255,.85)"/><path d="M12 27L32 17l20 10" fill="rgba(255,255,255,.18)"/><path d="M16 27v24M48 27v24M12 51h40"/><path d="M27 51V39h10v12"/><circle cx="32" cy="31" r="3.2" fill="#fff" stroke="none"/></svg></span>
       <span class="run-dot" aria-hidden="true"></span>
     </button>
     <button type="button" data-open="kanken" data-label="漢検対策" aria-label="漢検対策を開く">
@@ -2987,7 +3209,8 @@ var Store = (function(){
   function defaults(){
     return {v:1, drill:[], kanken:[], memo:"", todo:[], todoNextId:1, words:{}, wordsDeck:"english",
             timetable:{}, timetableTimes:["08:50","09:50","10:50","11:50","13:40","14:40","15:40"],
-            events:[], eventNextId:1};
+            events:[], eventNextId:1,
+            schoolEvents:null, schoolNextId:1, schoolSeedVersion:0, schoolDeletedSeedIds:[]};
   }
   var backend = null;
   try{
@@ -3019,6 +3242,10 @@ var Store = (function(){
   if(!Array.isArray(data.timetableTimes)) data.timetableTimes = defaults().timetableTimes;
   if(!Array.isArray(data.events)) data.events = [];
   if(typeof data.eventNextId !== "number" || !(data.eventNextId >= 1)) data.eventNextId = 1;
+  if(data.schoolEvents !== null && !Array.isArray(data.schoolEvents)) data.schoolEvents = null;
+  if(typeof data.schoolNextId !== "number" || !(data.schoolNextId >= 1)) data.schoolNextId = 1;
+  if(typeof data.schoolSeedVersion !== "number" || !(data.schoolSeedVersion >= 0)) data.schoolSeedVersion = 0;
+  if(!Array.isArray(data.schoolDeletedSeedIds)) data.schoolDeletedSeedIds = [];
   var clearHandlers = [];
   function save(){
     if(data.drill.length > MAX_SESSIONS) data.drill = data.drill.slice(-MAX_SESSIONS);
@@ -4934,7 +5161,8 @@ var APPS = {
   units:{el:$("winUnits"), title:"単位変換", minW:340, minH:480},
   graph:{el:$("winGraph"), title:"グラフ", minW:400, minH:520},
   calendar:{el:$("winCalendar"), title:"カレンダー", minW:380, minH:520},
-  timetable:{el:$("winTimetable"), title:"時間割", minW:420, minH:560}
+  timetable:{el:$("winTimetable"), title:"時間割", minW:420, minH:560},
+  school:{el:$("winSchool"), title:"学校の予定", minW:380, minH:520}
   ,kanken:{el:$("winKanken"), title:"漢検対策", minW:360, minH:480}
   ,records:{el:$("winRecords"), title:"学習記録", minW:340, minH:420}
 };
@@ -6914,6 +7142,595 @@ Object.keys(APPS).forEach(function(key){
 
   renderSummary();
   render();
+})();
+
+/* ================= 学校の予定＋今日の予定ウィジェット =================
+   学校の大きな予定の初期データは下の SCHOOL_SCHEDULE_SEED。
+   あとから予定を差し替えて更新するときは、SEED の中身を書き換えて
+   SCHOOL_SCHEDULE_SEED_VERSION を1つ上げる。保存済みの端末でも、
+   新しい初期予定が追加され、未編集の初期予定は新しい内容に更新される。
+   ユーザーが編集・削除した初期予定は上書き・復活しない。 */
+(function(){
+  var SCHOOL_SCHEDULE_SEED_VERSION = 1;
+  var SCHOOL_SCHEDULE_SEED = [
+    {id:"seed-shindan-2027", date:"2027-02-08", title:"学習の診断", category:"テスト", memo:"5教科"}
+  ];
+  var DOW = ["日","月","火","水","木","金","土"];
+  var CATEGORIES = ["行事","テスト","その他"];
+  var TEST_DATE = new Date(2027, 1, 8); /* 学習の診断：2027年2月8日 */
+  var TEST_WORDS = /テスト|試験|診断|模試|考査|漢検|英検|数検|検定/;
+
+  function esc(str){
+    return String(str).replace(/[&<>\"']/g, function(ch){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];
+    });
+  }
+  function pad(n){ return ("0" + n).slice(-2); }
+  function startOfDay(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function addDays(d, n){ return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+  function dateKey(d){ return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function parseDateKey(key){
+    if(typeof key !== "string") return null;
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
+    if(!m) return null;
+    var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    if(d.getFullYear() !== Number(m[1]) || d.getMonth() !== Number(m[2]) - 1 || d.getDate() !== Number(m[3])) return null;
+    return d;
+  }
+  function diffDays(from, to){ return Math.round((startOfDay(to) - startOfDay(from)) / 86400000); }
+  function remainLabel(diff){
+    if(diff < 0) return (-diff) + "日前";
+    if(diff === 0) return "今日";
+    if(diff === 1) return "明日";
+    return "あと" + diff + "日";
+  }
+  function dateLabel(d){
+    return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日（" + DOW[d.getDay()] + "）";
+  }
+
+  /* ---------- 学校の予定（保存データ＋初期データの取り込み） ---------- */
+  function validSchoolItem(it){
+    if(!it || typeof it.title !== "string" || !it.title.trim()) return null;
+    if(!parseDateKey(it.date)) return null;
+    return {
+      id:(typeof it.id === "string" && it.id) ? it.id : (Number(it.id) || 0),
+      date:it.date,
+      title:it.title.trim(),
+      category:CATEGORIES.indexOf(it.category) >= 0 ? it.category : "その他",
+      memo:typeof it.memo === "string" ? it.memo : "",
+      seedId:typeof it.seedId === "string" ? it.seedId : "",
+      userEdited:!!it.userEdited
+    };
+  }
+  var schoolItems = [];
+  var schoolNextId = Store.data.schoolNextId || 1;
+  var deletedSeedIds = (Store.data.schoolDeletedSeedIds || []).filter(function(x){ return typeof x === "string"; });
+  var editingSchoolId = null;
+  var suppressSchoolSave = false;
+
+  function persistSchool(){
+    if(suppressSchoolSave) return;
+    Store.data.schoolEvents = schoolItems;
+    Store.data.schoolNextId = schoolNextId;
+    Store.data.schoolDeletedSeedIds = deletedSeedIds;
+    Store.data.schoolSeedVersion = SCHOOL_SCHEDULE_SEED_VERSION;
+    Store.save();
+  }
+  function applySeed(){
+    SCHOOL_SCHEDULE_SEED.forEach(function(seed){
+      if(deletedSeedIds.indexOf(seed.id) >= 0) return;
+      var found = null;
+      schoolItems.forEach(function(it){
+        if(it.seedId === seed.id || String(it.id) === seed.id) found = it;
+      });
+      if(!found){
+        schoolItems.push({id:seed.id, date:seed.date, title:seed.title,
+          category:seed.category, memo:seed.memo || "", seedId:seed.id, userEdited:false});
+      }else if(!found.userEdited){
+        found.date = seed.date;
+        found.title = seed.title;
+        found.category = seed.category;
+        found.memo = seed.memo || "";
+        found.seedId = seed.id;
+      }
+    });
+  }
+  function loadSchool(){
+    schoolItems = (Array.isArray(Store.data.schoolEvents) ? Store.data.schoolEvents : [])
+      .map(validSchoolItem).filter(function(it){ return !!it; });
+    schoolNextId = Store.data.schoolNextId || 1;
+    schoolItems.forEach(function(it){
+      if(typeof it.id === "number" && it.id >= schoolNextId) schoolNextId = it.id + 1;
+    });
+    deletedSeedIds = (Store.data.schoolDeletedSeedIds || []).filter(function(x){ return typeof x === "string"; });
+    if(!Array.isArray(Store.data.schoolEvents) ||
+       (Store.data.schoolSeedVersion || 0) < SCHOOL_SCHEDULE_SEED_VERSION){
+      applySeed();
+      persistSchool();
+    }
+  }
+  function sortedSchool(){
+    return schoolItems.slice().sort(function(a, b){
+      if(a.date !== b.date) return a.date < b.date ? -1 : 1;
+      return a.title < b.title ? -1 : (a.title > b.title ? 1 : 0);
+    });
+  }
+
+  var lastSchoolHtml = null;
+  function schoolItemHtml(it, today){
+    var d = parseDateKey(it.date);
+    var diff = diffDays(today, d);
+    var catCls = it.category === "テスト" ? " test" : (it.category === "行事" ? " event" : "");
+    return '<li class="school-item' + (diff < 0 ? " past" : "") + '">' +
+      '<span class="school-date"><span class="year">' + d.getFullYear() + '年</span>' +
+      '<span class="md">' + (d.getMonth() + 1) + "/" + d.getDate() + '</span>' +
+      '<span class="dow">' + DOW[d.getDay()] + "曜日</span></span>" +
+      '<span class="school-main"><span class="school-title">' + esc(it.title) + "</span>" +
+      '<span class="school-meta"><span class="school-cat' + catCls + '">' + esc(it.category) + "</span>" +
+      '<span class="school-remain">' + remainLabel(diff) + "</span>" +
+      "<span>" + dateLabel(d) + "</span></span>" +
+      (it.memo ? '<span class="school-memo" style="display:block">' + esc(it.memo) + "</span>" : "") +
+      "</span>" +
+      '<span class="school-actions">' +
+      '<button type="button" data-school-edit="' + esc(String(it.id)) + '" aria-label="予定「' + esc(it.title) + '」を編集">編集</button>' +
+      '<button type="button" class="school-del" data-school-del="' + esc(String(it.id)) + '" aria-label="予定「' + esc(it.title) + '」を削除">削除</button>' +
+      "</span></li>";
+  }
+  function renderSchool(){
+    var upcomingEl = $("schoolUpcoming");
+    if(!upcomingEl) return;
+    var today = startOfDay(new Date());
+    var sorted = sortedSchool();
+    var upcoming = sorted.filter(function(it){ return diffDays(today, parseDateKey(it.date)) >= 0; });
+    var past = sorted.filter(function(it){ return diffDays(today, parseDateKey(it.date)) < 0; }).reverse();
+    var next = upcoming[0] || null;
+    var summaryTitle = next ? next.title : "これからの予定はありません";
+    var summarySub = next
+      ? dateLabel(parseDateKey(next.date)) + "・" + next.category + "　<b>" +
+        remainLabel(diffDays(today, parseDateKey(next.date))) + "</b>"
+      : "下のフォームから、行事やテストを追加できます。";
+    var upcomingHtml = upcoming.length
+      ? '<ul class="school-list">' + upcoming.map(function(it){ return schoolItemHtml(it, today); }).join("") + "</ul>"
+      : '<div class="school-empty">' +
+        (schoolItems.length
+          ? "これからの予定はまだありません。<br>次の行事やテストが決まったら追加してください。"
+          : "学校の予定はまだありません。<br>行事やテストを追加すると、ここに日付順で並びます。") +
+        '<div class="app-toolbar" style="justify-content:center;margin-top:14px">' +
+        '<button type="button" class="ghost" data-school-restore>初期予定（学習の診断）を戻す</button></div></div>';
+    var pastHtml = past.length
+      ? '<ul class="school-list">' + past.map(function(it){ return schoolItemHtml(it, today); }).join("") + "</ul>"
+      : "";
+    var signature = dateKey(today) + "|" + summaryTitle + "|" + summarySub + "|" + upcomingHtml + "|" + pastHtml;
+    if(signature === lastSchoolHtml) return;
+    lastSchoolHtml = signature;
+    $("schoolNextTitle").textContent = summaryTitle;
+    $("schoolNextSub").innerHTML = summarySub;
+    upcomingEl.innerHTML = upcomingHtml;
+    $("schoolPast").innerHTML = pastHtml;
+    $("schoolPastWrap").classList.toggle("hidden", !past.length);
+  }
+  function resetSchoolForm(){
+    editingSchoolId = null;
+    var form = $("schoolForm");
+    if(form) form.reset();
+    $("schoolSubmit").textContent = "予定を追加";
+    $("schoolCancel").classList.add("hidden");
+  }
+  function findSchool(id){
+    var found = null;
+    schoolItems.forEach(function(it){ if(String(it.id) === String(id)) found = it; });
+    return found;
+  }
+
+  /* ---------- 今日の予定ウィジェット ---------- */
+  function sectionHtml(app, label, inner, ariaLabel){
+    return '<button type="button" class="today-section" data-today-open="' + app +
+      '" aria-label="' + esc(ariaLabel) + '">' +
+      '<span class="today-label">' + esc(label) +
+      '<span class="today-open">開く ›</span></span>' + inner + "</button>";
+  }
+  function emptyHtml(text){
+    return '<span class="today-empty">' + text + "</span>";
+  }
+
+  function timetableSection(now, today){
+    var table = (Store.data.timetable && typeof Store.data.timetable === "object") ? Store.data.timetable : {};
+    var defaults = ["08:50","09:50","10:50","11:50","13:40","14:40","15:40"];
+    var times = defaults.map(function(def, i){
+      var t = (Store.data.timetableTimes || [])[i];
+      return (typeof t === "string" && /^\d{2}:\d{2}$/.test(t)) ? t : def;
+    });
+    function subjectAt(dow, period){
+      var v = table[dow + "-" + period];
+      return typeof v === "string" ? v.trim() : "";
+    }
+    var hasAny = false;
+    for(var d = 1; d <= 5 && !hasAny; d++){
+      for(var p = 1; p <= 7; p++){ if(subjectAt(d, p)){ hasAny = true; break; } }
+    }
+    if(!hasAny){
+      return sectionHtml("timetable", "今日の時間割",
+        emptyHtml("<b>時間割を入力するとここに出ます。</b>"),
+        "時間割を入力する");
+    }
+    var dow = today.getDay();
+    if(dow === 0 || dow === 6){
+      var nextText = "";
+      for(var ahead = 1; ahead <= 7 && !nextText; ahead++){
+        var nd = addDays(today, ahead);
+        var ndow = nd.getDay();
+        if(ndow < 1 || ndow > 5) continue;
+        var subjects = [];
+        for(var q = 1; q <= 7; q++){ if(subjectAt(ndow, q)) subjects.push(subjectAt(ndow, q)); }
+        if(subjects.length){
+          nextText = (ahead === 1 ? "明日" : DOW[ndow] + "曜日") + "は " + subjects.join("・");
+        }
+      }
+      return sectionHtml("timetable", "今日の時間割",
+        emptyHtml("今日は休みです。" + (nextText ? "<br>" + esc(nextText) : "")),
+        "時間割を開く");
+    }
+    var lessons = [];
+    for(var r = 1; r <= 7; r++){
+      if(subjectAt(dow, r)) lessons.push({period:r, subject:subjectAt(dow, r), time:times[r - 1]});
+    }
+    if(!lessons.length){
+      return sectionHtml("timetable", "今日の時間割",
+        emptyHtml("<b>今日（" + DOW[dow] + "曜日）の授業は未入力です。</b>タップして時間割を入力してください。"),
+        "時間割を入力する");
+    }
+    var nowMin = now.getHours() * 60 + now.getMinutes();
+    function minutesOf(t){ var a = t.split(":"); return Number(a[0]) * 60 + Number(a[1]); }
+    var next = null, current = null;
+    lessons.forEach(function(lesson){
+      var start = minutesOf(lesson.time);
+      if(start > nowMin && !next) next = lesson;
+      if(nowMin >= start && nowMin < start + 50) current = lesson;
+    });
+    var chips = lessons.map(function(lesson){
+      var isNext = next && lesson.period === next.period;
+      return '<span class="today-lesson' + (isNext ? " next" : "") + '">' +
+        '<span class="period">' + lesson.period + "限</span>" +
+        '<span class="subject">' + esc(lesson.subject) + "</span>" +
+        (isNext ? '<span class="next-badge">次</span>' : "") +
+        '<span class="time">' + esc(lesson.time) + "</span></span>";
+    }).join("");
+    var note = "";
+    if(current && next) note = "いまは" + current.period + "時間目 " + current.subject + "の時間です。";
+    else if(current && !next) note = "いまは" + current.period + "時間目 " + current.subject + "の時間です。";
+    else if(!next) note = "今日の授業は終わりました。";
+    return sectionHtml("timetable", "今日の時間割（" + DOW[dow] + "曜日）",
+      '<span class="today-lessons">' + chips + "</span>" +
+      (note ? '<span class="today-note">' + esc(note) + "</span>" : ""),
+      "時間割を開く");
+  }
+
+  function calendarEvents(){
+    return (Array.isArray(Store.data.events) ? Store.data.events : []).filter(function(ev){
+      return ev && typeof ev.title === "string" && ev.title.trim() && parseDateKey(ev.date);
+    }).map(function(ev){
+      return {date:ev.date, title:ev.title.trim(),
+        time:(typeof ev.time === "string" && /^\d{2}:\d{2}$/.test(ev.time)) ? ev.time : ""};
+    });
+  }
+  function eventsSection(today){
+    var events = calendarEvents();
+    var days = [
+      {label:"今日", date:today},
+      {label:"明日", date:addDays(today, 1)}
+    ];
+    var lines = [];
+    days.forEach(function(day){
+      var key = dateKey(day.date);
+      var list = events.filter(function(ev){ return ev.date === key; }).sort(function(a, b){
+        if(!a.time && b.time) return -1;
+        if(a.time && !b.time) return 1;
+        return a.time < b.time ? -1 : (a.time > b.time ? 1 : 0);
+      });
+      /* 学習の診断当日・前日も見落とさないよう、固定のテスト日も併記する */
+      if(key === dateKey(TEST_DATE) &&
+         !list.some(function(ev){ return ev.title.indexOf("学習の診断") >= 0; })){
+        list.unshift({date:key, title:"学習の診断", time:""});
+      }
+      list.slice(0, 2).forEach(function(ev){
+        lines.push('<span class="today-line"><span class="when">' + day.label + "</span>" +
+          '<span class="what">' + esc(ev.title) + "</span>" +
+          '<span class="meta">' + (ev.time ? esc(ev.time) : "終日") + "</span></span>");
+      });
+      if(list.length > 2){
+        lines.push('<span class="today-line"><span class="when">' + day.label + "</span>" +
+          '<span class="what">ほか ' + (list.length - 2) + ' 件</span></span>');
+      }
+    });
+    if(!lines.length){
+      return sectionHtml("calendar", "今日・明日の予定",
+        emptyHtml(events.length
+          ? "今日・明日の予定はありません。"
+          : "<b>カレンダーに予定を入れるとここに出ます。</b>"),
+        "カレンダーを開く");
+    }
+    return sectionHtml("calendar", "今日・明日の予定",
+      '<span class="today-lines">' + lines.join("") + "</span>", "カレンダーを開く");
+  }
+
+  function todoSection(today){
+    var items = (Array.isArray(Store.data.todo) ? Store.data.todo : []).filter(function(it){
+      return it && typeof it.title === "string" && it.title.trim();
+    });
+    if(!items.length){
+      return sectionHtml("todo", "提出物",
+        emptyHtml("<b>提出物を入れるとここに出ます。</b>"),
+        "提出物チェックを開く");
+    }
+    var open = items.filter(function(it){ return !it.done; }).sort(function(a, b){
+      var da = parseDateKey(a.due), db = parseDateKey(b.due);
+      if(da && db) return da - db;
+      if(da) return -1;
+      if(db) return 1;
+      return (Number(a.id) || 0) - (Number(b.id) || 0);
+    });
+    if(!open.length){
+      return sectionHtml("todo", "提出物",
+        emptyHtml("未完了の提出物はありません。全部終わっています。"),
+        "提出物チェックを開く");
+    }
+    var lines = open.slice(0, 3).map(function(it){
+      var due = parseDateKey(it.due);
+      var meta = "", urgent = false;
+      if(due){
+        var diff = diffDays(today, due);
+        urgent = diff <= 1;
+        meta = diff < 0 ? (-diff) + "日過ぎてる"
+          : diff === 0 ? "今日まで"
+          : diff === 1 ? "明日まで"
+          : (due.getMonth() + 1) + "/" + due.getDate() + "まで";
+      }
+      var title = (typeof it.subject === "string" && it.subject ? it.subject + "・" : "") + it.title.trim();
+      return '<span class="today-line"><span class="what">' + esc(title) + "</span>" +
+        (meta ? '<span class="meta' + (urgent ? " urgent" : "") + '">' + esc(meta) + "</span>" : "") +
+        "</span>";
+    }).join("");
+    if(open.length > 3){
+      lines += '<span class="today-line"><span class="what">ほか ' + (open.length - 3) + ' 件</span></span>';
+    }
+    return sectionHtml("todo", "未完了の提出物（" + open.length + "件）",
+      '<span class="today-lines">' + lines + "</span>", "提出物チェックを開く");
+  }
+
+  function testSection(today){
+    var candidates = [];
+    if(diffDays(today, TEST_DATE) >= 0){
+      candidates.push({date:TEST_DATE, title:"学習の診断", app:"range", sub:"5教科", priority:0});
+    }
+    sortedSchool().forEach(function(it){
+      var d = parseDateKey(it.date);
+      if(diffDays(today, d) < 0) return;
+      if(it.category !== "テスト" && !TEST_WORDS.test(it.title)) return;
+      candidates.push({date:d, title:it.title, app:"school", sub:it.category, priority:1});
+    });
+    calendarEvents().forEach(function(ev){
+      var d = parseDateKey(ev.date);
+      if(diffDays(today, d) < 0 || !TEST_WORDS.test(ev.title)) return;
+      candidates.push({date:d, title:ev.title, app:"calendar",
+        sub:ev.time ? ev.time + "開始" : "カレンダーの予定", priority:2});
+    });
+    candidates.sort(function(a, b){
+      if(a.date - b.date) return a.date - b.date;
+      return a.priority - b.priority;
+    });
+    /* 同じ日・同じ名前のテストが複数登録されていても1つにまとめる */
+    var seen = {}, unique = [];
+    candidates.forEach(function(c){
+      var key = dateKey(c.date) + "|" + c.title.replace(/\s+/g, "");
+      if(seen[key]) return;
+      seen[key] = true;
+      unique.push(c);
+    });
+    var next = unique[0] || null;
+    if(!next){
+      return sectionHtml("school", "一番近いテスト",
+        emptyHtml("<b>学校の予定にテストを入れるとここに出ます。</b>"),
+        "学校の予定を開く");
+    }
+    var diff = diffDays(today, next.date);
+    var daysHtml = diff === 0 ? "<b>今日</b>"
+      : diff === 1 ? "<b>明日</b>"
+      : "あと <b>" + diff + "日</b>";
+    return sectionHtml(next.app, "一番近いテスト",
+      '<span class="today-big"><span class="name">' + esc(next.title) + "</span>" +
+      '<span class="days">' + daysHtml + "</span></span>" +
+      '<span class="today-sub">' + dateLabel(next.date) + "・" + esc(next.sub) + "</span>",
+      next.app === "range" ? "テスト範囲を開く" : "テストの予定を開く");
+  }
+
+  function schoolSection(today){
+    var upcoming = sortedSchool().filter(function(it){
+      return diffDays(today, parseDateKey(it.date)) >= 0;
+    });
+    if(!upcoming.length){
+      return sectionHtml("school", "学校の予定",
+        emptyHtml(schoolItems.length
+          ? "これからの学校の予定はありません。タップして追加できます。"
+          : "<b>学校の予定を入れるとここに出ます。</b>"),
+        "学校の予定を開く");
+    }
+    var lines = upcoming.slice(0, 3).map(function(it){
+      var d = parseDateKey(it.date);
+      return '<span class="today-line"><span class="when">' +
+        (d.getMonth() + 1) + "/" + d.getDate() + "（" + DOW[d.getDay()] + "）</span>" +
+        '<span class="what">' + esc(it.title) + "</span>" +
+        '<span class="meta">' + remainLabel(diffDays(today, d)) + "</span></span>";
+    }).join("");
+    if(upcoming.length > 3){
+      lines += '<span class="today-line"><span class="what">ほか ' + (upcoming.length - 3) + ' 件</span></span>';
+    }
+    return sectionHtml("school", "学校の予定",
+      '<span class="today-lines">' + lines + "</span>", "学校の予定を開く");
+  }
+
+  var lastTodayHtml = null;
+  function renderToday(){
+    var body = $("todayWidgetBody");
+    if(!body) return;
+    var now = new Date();
+    var today = startOfDay(now);
+    var html =
+      timetableSection(now, today) +
+      eventsSection(today) +
+      todoSection(today) +
+      testSection(today) +
+      schoolSection(today);
+    var dateText = (today.getMonth() + 1) + "月" + today.getDate() + "日（" + DOW[today.getDay()] + "）";
+    if(html !== lastTodayHtml){
+      lastTodayHtml = html;
+      body.innerHTML = html;
+      $("todayWidgetDate").textContent = dateText;
+    }
+    /* 既存のテストウィジェット・テスト範囲の日数も日付変更に追随させる */
+    var diff = diffDays(today, TEST_DATE);
+    var widget = $("widgetCount");
+    if(widget){
+      var widgetHtml = diff > 0 ? "あと <b>" + diff + "日</b>　範囲を確認する →"
+        : diff === 0 ? "<b>今日</b>　範囲を確認する →" : "テスト範囲を確認する";
+      if(widget.innerHTML !== widgetHtml) widget.innerHTML = widgetHtml;
+    }
+    var countdown = $("rangeCountdown");
+    if(countdown){
+      var countdownText = diff > 0 ? "（あと" + diff + "日）" : diff === 0 ? "（今日）" : "";
+      if(countdown.textContent !== countdownText) countdown.textContent = countdownText;
+    }
+  }
+  function renderAll(){
+    renderSchool();
+    renderToday();
+  }
+
+  /* ---------- 操作 ---------- */
+  var todayBody = $("todayWidgetBody");
+  if(todayBody){
+    todayBody.addEventListener("click", function(e){
+      var btn = e.target.closest ? e.target.closest("[data-today-open]") : null;
+      if(btn) openApp(btn.getAttribute("data-today-open"));
+    });
+  }
+  var schoolForm = $("schoolForm");
+  if(schoolForm){
+    schoolForm.addEventListener("submit", function(e){
+      e.preventDefault();
+      var date = $("schoolDate").value;
+      var title = $("schoolTitle").value.trim();
+      if(!parseDateKey(date)){
+        $("schoolStatus").textContent = "日付を選んでください。";
+        $("schoolDate").focus();
+        return;
+      }
+      if(!title){
+        $("schoolStatus").textContent = "予定の名前を入れてください。";
+        $("schoolTitle").focus();
+        return;
+      }
+      var values = {
+        date:date, title:title,
+        category:CATEGORIES.indexOf($("schoolCategory").value) >= 0 ? $("schoolCategory").value : "その他",
+        memo:$("schoolMemo").value.trim()
+      };
+      if(editingSchoolId !== null){
+        var target = findSchool(editingSchoolId);
+        if(target){
+          target.date = values.date;
+          target.title = values.title;
+          target.category = values.category;
+          target.memo = values.memo;
+          if(target.seedId) target.userEdited = true;
+        }
+        $("schoolStatus").textContent = "予定を更新しました。";
+      }else{
+        schoolItems.push({id:schoolNextId++, date:values.date, title:values.title,
+          category:values.category, memo:values.memo, seedId:"", userEdited:false});
+        $("schoolStatus").textContent = "予定を追加しました。";
+      }
+      persistSchool();
+      resetSchoolForm();
+      renderAll();
+    });
+    $("schoolCancel").addEventListener("click", function(){
+      resetSchoolForm();
+      $("schoolStatus").textContent = "";
+    });
+    ["schoolUpcoming", "schoolPast"].forEach(function(id){
+      $(id).addEventListener("click", function(e){
+        var restoreBtn = e.target.closest ? e.target.closest("[data-school-restore]") : null;
+        if(restoreBtn){
+          deletedSeedIds = [];
+          applySeed();
+          persistSchool();
+          $("schoolStatus").textContent = "初期予定を戻しました。";
+          renderAll();
+          return;
+        }
+        var editBtn = e.target.closest ? e.target.closest("[data-school-edit]") : null;
+        var delBtn = e.target.closest ? e.target.closest("[data-school-del]") : null;
+        if(editBtn){
+          var item = findSchool(editBtn.getAttribute("data-school-edit"));
+          if(!item) return;
+          editingSchoolId = item.id;
+          $("schoolDate").value = item.date;
+          $("schoolCategory").value = item.category;
+          $("schoolTitle").value = item.title;
+          $("schoolMemo").value = item.memo;
+          $("schoolSubmit").textContent = "変更を保存";
+          $("schoolCancel").classList.remove("hidden");
+          $("schoolStatus").textContent = "編集中：" + item.title;
+          $("schoolTitle").focus();
+          schoolForm.scrollIntoView({block:"nearest"});
+          return;
+        }
+        if(delBtn){
+          var delItem = findSchool(delBtn.getAttribute("data-school-del"));
+          if(!delItem) return;
+          if(delItem.seedId && deletedSeedIds.indexOf(delItem.seedId) < 0){
+            deletedSeedIds.push(delItem.seedId);
+          }
+          schoolItems = schoolItems.filter(function(it){ return String(it.id) !== String(delItem.id); });
+          if(editingSchoolId !== null && String(editingSchoolId) === String(delItem.id)) resetSchoolForm();
+          persistSchool();
+          $("schoolStatus").textContent = "予定を削除しました。";
+          renderAll();
+        }
+      });
+    });
+  }
+
+  loadSchool();
+  renderAll();
+
+  /* 他のアプリで保存されたら、ウィジェットへすぐ反映する */
+  var originalSave = Store.save;
+  Store.save = function(){
+    var result = originalSave();
+    renderAll();
+    return result;
+  };
+  Store.onClear(function(){
+    suppressSchoolSave = true;
+    schoolItems = [];
+    schoolNextId = 1;
+    deletedSeedIds = [];
+    resetSchoolForm();
+    if($("schoolStatus")) $("schoolStatus").textContent = "";
+    applySeed(); /* 保存データ全消去後は初期予定だけの状態に戻す */
+    suppressSchoolSave = false;
+    lastSchoolHtml = null;
+    lastTodayHtml = null;
+    renderAll();
+  });
+
+  /* 日付・時刻が変わったら自動で切り替える（内容が同じ間は再描画しない） */
+  setInterval(renderAll, 15000);
+  document.addEventListener("visibilitychange", function(){
+    if(!document.hidden) renderAll();
+  });
+  window.addEventListener("focus", renderAll);
 })();
 
 updateDesktopState();
