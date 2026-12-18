@@ -1282,23 +1282,52 @@
     .calc-keys button{min-height:52px}
     .widget .w-title{font-size:19px}
     .desktop-hint{display:none}
-    .window,#winDrill,#winRange,.window.snapped-left,.window.snapped-right{
-      left:8px!important;right:8px;top:44px!important;
-      width:auto!important;height:calc(100% - 44px - 146px - var(--bottom-padding,0px))!important;border-radius:12px;
-    }
-    .window.maximized{left:6px!important;top:40px!important;width:calc(100% - 12px)!important;height:calc(100% - 40px - 140px - var(--bottom-padding,0px))!important;border-radius:12px}
-    .titlebar{height:46px}
-    .traffic button{width:32px;height:38px}
-    .traffic button span{width:15px;height:15px}
-    .traffic button i{opacity:.75}
-    .win-title{padding:0 112px;font-size:13.5px}
-    .resize-handle,.rsz,.snap-preview{display:none}
     .dock{gap:7px 6px;padding:8px 10px 7px;border-radius:22px;width:calc(100% - 14px);max-width:520px;
       flex-wrap:wrap;justify-content:center;
       bottom:max(8px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
     .dock .icon-tile{width:40px;height:40px;border-radius:11px}
     .dock .icon-tile svg{width:26px;height:26px}
     .dock-sep{display:none}
+  }
+
+  /* スマホ（横向き含む）：アプリを開いたら全画面表示。
+     メニューバーとドックを隠し、ウィンドウを画面いっぱいに広げる。
+     閉じる（赤）・最小化（黄）ボタンはタイトルバーに残るので、そこからデスクトップに戻れる。
+     下端だけはシェルのタブバーに隠れないよう --bottom-padding 分を空ける（ブラウザ表示では0＝完全な全画面）。 */
+  @media(max-width:700px),(max-height:500px) and (pointer:coarse){
+    .menubar,.dock{transition:opacity .2s ease,visibility .2s ease}
+    body.has-open .menubar,body.has-open .dock,
+    body.has-open .desktop-icons,body.has-open .widget{
+      opacity:0;visibility:hidden;pointer-events:none;
+    }
+    .window,.window.maximized,.window.snapped-left,.window.snapped-right,
+    #winDrill,#winRange{
+      left:0!important;right:0;top:0!important;width:100%!important;
+      height:calc(100% - var(--bottom-padding,0px))!important;
+      border:none;border-radius:0;box-shadow:none;
+    }
+    .titlebar{
+      height:calc(48px + env(safe-area-inset-top,0px));
+      padding-top:env(safe-area-inset-top,0px);
+      padding-left:max(6px,env(safe-area-inset-left,0px));
+      padding-right:max(6px,env(safe-area-inset-right,0px));
+      cursor:default;
+    }
+    .traffic button{width:40px;height:44px}
+    .traffic button span{width:16px;height:16px;font-size:11px}
+    .traffic button i{opacity:.8}
+    .traffic .tl-max{display:none} /* すでに全画面なので最大化ボタンは不要 */
+    .win-title{
+      top:env(safe-area-inset-top,0px);height:48px;
+      display:flex;align-items:center;justify-content:center;
+      padding:0 96px;font-size:14px;
+    }
+    .window-body{
+      padding-bottom:env(safe-area-inset-bottom,0px);
+      padding-left:env(safe-area-inset-left,0px);
+      padding-right:env(safe-area-inset-right,0px);
+    }
+    .resize-handle,.rsz,.snap-preview{display:none}
   }
 
   /* 中幅ではメニューバーを詰めて時計とはみ出さないようにする */
@@ -1333,7 +1362,7 @@
   }
   @media (prefers-reduced-motion: reduce){
     .window.is-opening,.window.is-closing,.window.is-minimizing{animation:none}
-    .window.tween,.snap-preview,.dock button,.app-icon,.widget,.desktop-hint,.calc-keys button,.timer-ring-fg,.timer-bar i{transition:none}
+    .window.tween,.snap-preview,.menubar,.dock,.dock button,.app-icon,.widget,.desktop-hint,.calc-keys button,.timer-ring-fg,.timer-bar i{transition:none}
     .dock button:hover,.widget:hover{transform:none}
   }
   @media print{
@@ -4726,6 +4755,11 @@ var APPS = {
 };
 var zTop = 10;
 var currentAppKey = null;
+/* スマホ表示（横向き含む）ではウィンドウは全画面固定。CSSのメディアクエリと条件を揃える */
+function isPhoneLayout(){
+  return window.innerWidth <= 700 ||
+    (window.innerHeight <= 500 && window.matchMedia("(pointer:coarse)").matches);
+}
 var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function isVisibleWin(el){
@@ -4927,6 +4961,7 @@ Object.keys(APPS).forEach(function(key){
   var bar = el.querySelector("[data-drag]");
   bar.addEventListener("dblclick", function(e){
     if(e.target.closest("[data-act]")) return;
+    if(isPhoneLayout()) return; /* 全画面固定中は最大化の切り替えをしない */
     toggleMaximize(key);
   });
   /* タイトルバーでドラッグ移動。
@@ -4934,7 +4969,7 @@ Object.keys(APPS).forEach(function(key){
      最大化／スナップ中のタイトルバーを引っ張ると元のサイズに戻る。 */
   bar.addEventListener("pointerdown", function(e){
     if(e.target.closest("[data-act]")) return;
-    if(window.innerWidth <= 700) return; /* 狭い画面ではほぼ全画面固定 */
+    if(isPhoneLayout()) return; /* スマホでは全画面固定（ドラッグ移動なし） */
     if(e.pointerType === "mouse" && e.button !== 0) return;
     focusWin(key);
     var app = APPS[key];
@@ -5005,7 +5040,7 @@ Object.keys(APPS).forEach(function(key){
     handle.setAttribute("aria-hidden","true");
     el.appendChild(handle);
     handle.addEventListener("pointerdown", function(e){
-      if(el.classList.contains("maximized") || window.innerWidth <= 700) return;
+      if(el.classList.contains("maximized") || isPhoneLayout()) return;
       if(e.pointerType === "mouse" && e.button !== 0) return;
       e.preventDefault();
       e.stopPropagation();
