@@ -15893,22 +15893,53 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   /* サーバーの msg.id はユーザーIDで、同じ人のメッセージは全部
      同じ値になる。そのまま新着判定や仮表示の突き合わせに使うと、
      2通目以降が「既知」扱いになって仮表示が消えず重複する。
-     名前・時刻・文面（＋同一内容の出現順）から固有キーを作り、
-     id をそれに置き換えてから扱う。 */
+     サーバーが各メッセージに付ける固有の mid を id として使い、
+     mid が無い分だけ名前・時刻・文面（＋同一内容の出現順）から
+     固有キーを作って id に置き換える。同じ mid が二重に届いた
+     分（履歴と新着配信の競合など）はここで1件に落とす。 */
   function messageKey(m){
     return [m.nickname, m.at == null ? "" : m.at, m.text].join("\u0001");
   }
   function normalizeMessages(list){
     var seen = {};
-    return list.map(function(m){
-      var base = messageKey(m);
-      var n = seen[base] || 0;
-      seen[base] = n + 1;
+    var seenMid = {};
+    var out = [];
+    list.forEach(function(m){
       var copy = {};
       for(var k in m) copy[k] = m[k];
-      copy.id = base + "#" + n;
-      return copy;
+      if(m.mid != null && m.mid !== ""){
+        var midKey = String(m.mid);
+        if(seenMid[midKey]) return;
+        seenMid[midKey] = true;
+        copy.id = "mid:" + midKey;
+      }else{
+        var base = messageKey(m);
+        var n = seen[base] || 0;
+        seen[base] = n + 1;
+        copy.id = base + "#" + n;
+      }
+      out.push(copy);
     });
+    return out;
+  }
+  /* 仮表示とサーバー分が同じ送信か（同じニックネーム・同じ文面）。
+     前後の空白の有無では外れないようにする。 */
+  function pendingMatches(p, m){
+    return String(p.nickname == null ? "" : p.nickname).trim() ===
+             String(m.nickname == null ? "" : m.nickname).trim() &&
+           String(p.text == null ? "" : p.text).trim() ===
+             String(m.text == null ? "" : m.text).trim();
+  }
+  /* 一致する仮表示をちょうど1件だけ消す。消えたら true。 */
+  function removeOnePending(m){
+    for(var i = 0; i < pending.length; i++){
+      if(pendingMatches(pending[i], m)){
+        pending.splice(i, 1);
+        rebuildDisplay();
+        return true;
+      }
+    }
+    return false;
   }
 
   /* サーバー確定分の一覧を画面へ反映する。HTTP取得・WebSocketの
@@ -15948,7 +15979,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     if(pending.length && fresh.length){
       pending = pending.filter(function(p){
         for(var i = 0; i < fresh.length; i++){
-          if(fresh[i].nickname === p.nickname && fresh[i].text === p.text){
+          if(pendingMatches(p, fresh[i])){
             fresh.splice(i, 1);
             pendingRemoved++;
             return false;
@@ -16055,15 +16086,42 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     }else if(data.type === "message" && validMessage(data.message)){
       var m = data.message;
       /* 履歴と新着配信が競合して同じ1通が二重に届いた場合だけ弾く。
-         同じ文面でも送信時刻が違えば別のメッセージとして通す */
-      if(m.at != null){
+         mid があれば mid で、無ければ名前・時刻・文面で判定する。
+         同じ文面でも mid／送信時刻が違えば別のメッセージとして通す。
+         弾く場合でも、自分の送信の仮表示が残っていれば1件消す
+         （確定分は既に画面にあるので、残すと重複表示になる）。 */
+      var dup = false;
+      if(m.mid != null && m.mid !== ""){
+        dup = serverMessages.some(function(x){
+          return x.mid != null && String(x.mid) === String(m.mid);
+        });
+      }else if(m.at != null){
         var key = messageKey(m);
-        var dup = serverMessages.some(function(x){
+        dup = serverMessages.some(function(x){
           return messageKey(x) === key;
         });
-        if(dup) return;
       }
+      if(dup){
+        if(m.nickname === session.nickname && removeOnePending(m)){
+          render(session, false);
+        }
+        return;
+      }
+      /* 自分のメッセージが戻ってきたら、仮表示を必ずちょうど
+         1件消す。applyServerMessages 側の新着判定で消えた分と
+         二重に消さないよう、一致する仮表示の件数が減ったかを
+         前後で比べて、減っていなければここで1件消す。 */
+      var matchBefore = pending.filter(function(p){
+        return pendingMatches(p, m);
+      }).length;
       applyServerMessages(serverMessages.concat([m]), session, false, 0);
+      var matchAfter = pending.filter(function(p){
+        return pendingMatches(p, m);
+      }).length;
+      if(m.nickname === session.nickname && matchBefore > 0 &&
+         matchAfter === matchBefore && removeOnePending(m)){
+        render(session, false);
+      }
       var last = serverMessages[serverMessages.length - 1];
       if(last) wsReceivedAt[String(last.id)] = Date.now();
     }
@@ -16208,15 +16266,23 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       body:JSON.stringify({text:text})
     }).then(function(){
       optimistic.sent = true;
-      if(wsIsOpen()){
-        /* サーバーがWebSocketで即時配信するので取得は不要。
-           万一戻ってこなければ、数秒後に取得して突き合わせる */
-        setTimeout(function(){
-          if(pending.indexOf(optimistic) >= 0) fetchMessages(false);
-        }, 3000);
-      }else{
-        return fetchMessages(false);
-      }
+      if(!wsIsOpen()) fetchMessages(false);
+      /* サーバーがWebSocketで即時配信するので通常はすぐ確定分と
+         入れ替わる。万一戻ってこなければ、3秒後に取得して
+         突き合わせ、それでも仮表示が残る場合は送信成功から
+         5秒後に仮表示を自動で消して取得し直す。確定分と仮表示が
+         並んで重複表示が残る状態を絶対に作らないため。 */
+      setTimeout(function(){
+        if(pending.indexOf(optimistic) >= 0) fetchMessages(false);
+      }, 3000);
+      setTimeout(function(){
+        if(pending.indexOf(optimistic) < 0) return;
+        pending = pending.filter(function(p){ return p !== optimistic; });
+        rebuildDisplay();
+        render(getSession(), false);
+        fetchMessages(false);
+        setTimeout(function(){ fetchMessages(false); }, 3000);
+      }, 5000);
     }).catch(function(err){
       pending = pending.filter(function(p){ return p !== optimistic; });
       rebuildDisplay();
