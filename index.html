@@ -565,13 +565,16 @@
   }
   @media(max-width:700px){
     /* アイコン・既存ウィジェット・ドックを少し詰めて、今日の予定の場所を作る */
-    .desktop-icons .app-icon{height:78px}
+    .desktop-icons .app-icon{height:70px;gap:3px;padding:4px 1px 2px}
+    .desktop-icons .icon-tile{width:40px;height:40px;border-radius:11px}
+    .desktop-icons .icon-tile svg{width:26px;height:26px}
+    .desktop-icons .app-icon .chat-badge{right:calc(50% - 28px)}
     .desktop>.dock{gap:6px 5px;padding:7px 8px 6px}
     .desktop>.dock .icon-tile{width:38px;height:38px;border-radius:10px}
     .desktop>.dock .icon-tile svg{width:25px;height:25px}
     .today-widget{
-      top:372px;left:14px;right:14px;width:auto;padding:12px 12px 8px;
-      max-height:calc(100% - 372px - 118px - var(--bottom-padding,0px));
+      top:412px;left:14px;right:14px;width:auto;padding:12px 12px 8px;
+      max-height:calc(100% - 412px - 118px - var(--bottom-padding,0px));
     }
     .today-head h2{font-size:16px}
     .today-section{padding:8px 6px 9px}
@@ -583,8 +586,8 @@
   }
   @media(max-width:700px) and (max-height:660px){
     .today-widget{
-      top:372px;
-      max-height:calc(100% - 372px - 118px - var(--bottom-padding,0px));
+      top:412px;
+      max-height:calc(100% - 412px - 118px - var(--bottom-padding,0px));
     }
   }
   @media(max-width:700px),(max-height:500px) and (pointer:coarse){
@@ -1492,7 +1495,7 @@
     .desktop-hint{font-size:12.5px;max-width:calc(100% - 24px)}
   }
   /* 背の低い画面ではアイコンとウィジェットを小さくしてドックと重ならないようにする */
-  @media(min-width:701px) and (max-height:860px){
+  @media(min-width:701px) and (max-height:1020px){
     .desktop-icons{top:44px}
     .icon-tile{width:42px;height:42px;border-radius:11px}
     .icon-tile svg{width:27px;height:27px}
@@ -2087,6 +2090,9 @@
 
   /* チャットアプリ */
   .icon-tile.chat{background:linear-gradient(180deg,#3fe07f,#0da64e)}
+  @media(min-width:1100px){
+    .desktop-icons{grid-template-columns:repeat(3,92px)}
+  }
   #winChat{left:max(12px,calc(50% - 400px));top:54px;width:min(560px,calc(100% - 264px));height:min(700px,calc(100% - 54px - 100px - var(--bottom-padding,0px)))}
   .chat-badge{
     position:absolute;z-index:3;min-width:20px;height:20px;padding:0 5px;border-radius:999px;
@@ -15710,6 +15716,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   var fetching = false;
   var sending = false;
   var loadedOnce = false;
+  var loadFailed = false;
   var sessionId = null;
 
   function escHtml(s){
@@ -15803,6 +15810,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     }else if(!messages.length){
       list.innerHTML = '<p class="chat-empty">' +
         (loadedOnce ? "まだメッセージがありません。<br>最初のひとことを送ってみよう。"
+                    : loadFailed ? "メッセージを読み込めませんでした。<br>上の「再試行」を押してください。"
                     : "読み込んでいます…") + "</p>";
     }else{
       var html = "";
@@ -15863,14 +15871,14 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     if(!session){
       if(sessionId !== null){
         sessionId = null; messages = []; signature = "";
-        lastSeenId = null; unread = 0; loadedOnce = false;
+        lastSeenId = null; unread = 0; loadedOnce = false; loadFailed = false;
         updateBadge(); render(null, true); syncComposer();
       }
       return Promise.resolve();
     }
     if(session.id !== sessionId){
       sessionId = session.id; messages = []; signature = "";
-      lastSeenId = null; unread = 0; loadedOnce = false;
+      lastSeenId = null; unread = 0; loadedOnce = false; loadFailed = false;
       updateBadge(); syncComposer();
     }
     if(fetching) return Promise.resolve();
@@ -15891,6 +15899,8 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
          next[next.length - 1].id !== messages[messages.length - 1].id);
       messages = next;
       signature = nextSig;
+      loadedOnce = true;
+      loadFailed = false;
       if(lastSeenId === null && messages.length){
         lastSeenId = messages[messages.length - 1].id;
       }
@@ -15904,9 +15914,9 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
         updateBadge();
         if(changed) render(session, false);
       }
-      loadedOnce = true;
     }).catch(function(err){
       fetching = false;
+      loadFailed = true;
       if(isChatVisible()){
         showStatus(errorMessage(err, "メッセージを読み込めませんでした。通信環境を確認してください。"));
         if(!loadedOnce) render(session, true);
@@ -15979,6 +15989,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   });
 
   window.openChat = function(){
+    render(getSession(), true);
     fetchMessages(true);
     syncComposer();
     if(window.innerWidth > 700){
