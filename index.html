@@ -2143,6 +2143,21 @@
   .chat-notify-btn svg{width:16px;height:16px;flex:0 0 auto}
   .chat-notify-btn.on{background:var(--ok-bg);color:var(--ok);border-color:transparent}
   .chat-notify-btn:disabled{opacity:.55}
+  .chat-presence{
+    flex:0 0 auto;padding:7px 14px;border-bottom:1px solid var(--line);
+    background:var(--win-bg);color:var(--ink);
+    font-size:13px;line-height:1.55;overflow-wrap:anywhere;
+  }
+  .chat-presence[hidden]{display:none}
+  .chat-presence-label{font-weight:700;color:var(--ok)}
+  .chat-presence-user{display:inline-flex;align-items:center;gap:5px;vertical-align:baseline}
+  .chat-presence-dot{
+    flex:0 0 auto;width:8px;height:8px;border-radius:50%;
+    background:var(--ok);box-shadow:0 0 0 2px var(--ok-bg);
+  }
+  .chat-presence-dot.is-unknown{background:var(--muted);box-shadow:none;opacity:.55}
+  .chat-presence-self{color:var(--muted);font-size:12px}
+  .chat-presence-note{color:var(--muted)}
   .chat-room-form{
     flex:0 0 auto;display:flex;gap:8px;padding:10px 14px;
     border-bottom:1px solid var(--line);background:var(--win-bg);
@@ -2210,7 +2225,7 @@
   .chat-send svg{width:21px;height:21px}
   .chat-send:disabled{opacity:.45;box-shadow:none}
   @media(max-width:620px){
-    .chat-rooms,.chat-room-form{padding-left:11px;padding-right:11px}
+    .chat-rooms,.chat-room-form,.chat-presence{padding-left:11px;padding-right:11px}
     .chat-list{padding:14px 13px 8px}
     .chat-msg{max-width:88%}
     .chat-form{padding-left:11px;padding-right:11px}
@@ -2218,7 +2233,7 @@
   @media print{
     #winChat .window-body{overflow:visible}
     .chat-list{overflow:visible}
-    .chat-form,.chat-new-btn,.chat-status,.chat-rooms,.chat-room-form{display:none!important}
+    .chat-form,.chat-new-btn,.chat-status,.chat-rooms,.chat-room-form,.chat-presence{display:none!important}
   }
 
   /* ===== ダークモード ===== */
@@ -3435,6 +3450,7 @@ try{
             <span id="chatNotifyLabel">通知をオンにする</span>
           </button>
         </div>
+        <div class="chat-presence" id="chatPresence" aria-label="オンラインの人" hidden></div>
         <form class="chat-room-form" id="chatRoomForm" hidden>
           <input class="chat-room-input" id="chatRoomInput" type="text" maxlength="20"
             placeholder="新しい部屋の名前（例：数学）" aria-label="新しい部屋の名前"
@@ -15761,7 +15777,9 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
    部屋は雑談・勉強・質問・その他＋自分で作った部屋で、
    最後に開いた部屋と作った部屋はこの端末に覚える。
    今開いている部屋はWebSocketを常時接続し、新着は届いた
-   瞬間に表示と未読バッジへ反映する。ほかの部屋は数秒ごとに
+   瞬間に表示と未読バッジへ反映する。同じ接続で届く
+   presence（今の部屋に接続中の人）は画面上部にオンライン
+   一覧として出す。ほかの部屋は数秒ごとに
    取得して部屋ごとの未読を数える。切断したら数秒後に自動
    再接続し、つながっていない間はポーリングで補う。自分の
    送信は応答を待たずに先に表示し、サーバーから戻ってきたら
@@ -15789,7 +15807,8 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       countEl = el("chatCount"), titleEl = el("chatTitle"),
       chipsEl = el("chatRoomChips"), roomAddBtn = el("chatRoomAddBtn"),
       roomForm = el("chatRoomForm"), roomInput = el("chatRoomInput"),
-      notifyBtn = el("chatNotifyBtn"), notifyLabel = el("chatNotifyLabel");
+      notifyBtn = el("chatNotifyBtn"), notifyLabel = el("chatNotifyLabel"),
+      presenceEl = el("chatPresence");
   if(!win || !list || !form || !input) return;
 
   function storeGet(key){
@@ -15844,6 +15863,9 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   var wsReconnectDelay = 2000;
   var wsSupported = ("WebSocket" in window);
   var wsReceivedAt = {};   /* id -> WebSocketで受け取った時刻（取得との競合対策） */
+  /* オンライン一覧：null は未受信（確認中）、配列は今の部屋に接続中の人 */
+  var onlineUsers = null;
+  var presenceSignature = "";
 
   function escHtml(s){
     return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
@@ -15974,6 +15996,85 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     statusBox.hidden = false;
   }
   function hideStatus(){ statusBox.hidden = true; }
+
+  /* ===== オンライン表示 =====
+     サーバーが今の部屋について送る presence を上部に出す。
+     同じ人が複数タブ・端末でつないでいても1人として数え、
+     自分は先頭に（自分）付きで出す。部屋を切り替えたり
+     切断したりしたら未受信に戻し、古い一覧を残さない。 */
+  function normalizePresence(list, session){
+    var seen = {};
+    var out = [];
+    list.forEach(function(entry){
+      var nickname = "", id = null;
+      if(typeof entry === "string"){
+        nickname = entry;
+      }else if(entry && typeof entry === "object"){
+        if(typeof entry.nickname === "string") nickname = entry.nickname;
+        if(entry.id != null && entry.id !== "") id = String(entry.id);
+      }
+      nickname = nickname.replace(/\s+/g, " ").trim().slice(0, 40).trim();
+      if(!nickname) return;
+      var key = id ? "id:" + id : "name:" + nickname;
+      if(seen[key]) return;
+      seen[key] = true;
+      var mine = !!session &&
+        (id ? id === String(session.id) : nickname === session.nickname);
+      out.push({nickname:nickname, mine:mine});
+    });
+    /* 自分を先頭へ（それ以外はサーバーの順のまま） */
+    out.sort(function(a, b){ return (b.mine ? 1 : 0) - (a.mine ? 1 : 0); });
+    return out;
+  }
+  function renderPresence(session){
+    if(!presenceEl) return;
+    if(session === undefined) session = getSession();
+    if(!session || !wsSupported){
+      presenceEl.hidden = true;
+      presenceSignature = "";
+      return;
+    }
+    var MAX_SHOWN = 24;
+    var sig, html;
+    if(onlineUsers === null){
+      sig = "unknown";
+      html = '<span class="chat-presence-label">オンライン：</span>' +
+        '<span class="chat-presence-user">' +
+        '<span class="chat-presence-dot is-unknown" aria-hidden="true"></span>' +
+        '<span class="chat-presence-note">確認中…</span></span>';
+    }else if(!onlineUsers.length){
+      sig = "empty";
+      html = '<span class="chat-presence-label">オンライン：</span>' +
+        '<span class="chat-presence-user">' +
+        '<span class="chat-presence-dot is-unknown" aria-hidden="true"></span>' +
+        '<span class="chat-presence-note">いません</span></span>';
+    }else{
+      sig = onlineUsers.map(function(u){
+        return u.nickname + (u.mine ? "\u0001me" : "");
+      }).join("\u0002");
+      var shown = onlineUsers.slice(0, MAX_SHOWN);
+      html = '<span class="chat-presence-label">オンライン：</span>' +
+        shown.map(function(u){
+          return '<span class="chat-presence-user">' +
+            '<span class="chat-presence-dot" aria-hidden="true"></span>' +
+            escHtml(u.nickname) +
+            (u.mine ? '<span class="chat-presence-self">（自分）</span>' : "") +
+            "</span>";
+        }).join("、");
+      if(onlineUsers.length > MAX_SHOWN){
+        html += '、<span class="chat-presence-note">ほか' +
+          (onlineUsers.length - MAX_SHOWN) + "人</span>";
+      }
+    }
+    if(sig === presenceSignature && !presenceEl.hidden) return;
+    presenceSignature = sig;
+    presenceEl.innerHTML = html;
+    presenceEl.hidden = false;
+  }
+  function clearPresence(session){
+    onlineUsers = null;
+    renderPresence(session);
+  }
 
   function render(session, forceScroll){
     var wasNearBottom = nearBottom();
@@ -16197,6 +16298,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     loadedOnce = false; loadFailed = false;
     wsReceivedAt = {};
     lastOtherPollAt = 0;
+    clearPresence(session);
     updateBadge();
     if(ws && wsSessionId !== id) disconnectWs();
     if(!session && wsReconnectTimer) disconnectWs();
@@ -16208,6 +16310,8 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     return !!ws && ws.readyState === 1;
   }
   function disconnectWs(){
+    /* 切れたらオンライン一覧は未受信に戻す（古い一覧を残さない） */
+    clearPresence();
     if(wsReconnectTimer){
       clearTimeout(wsReconnectTimer);
       wsReconnectTimer = null;
@@ -16249,7 +16353,10 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     if(typeof data.room === "string" && data.room && data.room !== currentRoom) return;
     syncSessionState(session);
     pruneWsReceived();
-    if(data.type === "history" && Array.isArray(data.messages)){
+    if(data.type === "presence" && Array.isArray(data.online)){
+      onlineUsers = normalizePresence(data.online, session);
+      renderPresence(session);
+    }else if(data.type === "history" && Array.isArray(data.messages)){
       var next = data.messages.filter(validMessage);
       applyServerMessages(next, session, false, 0);
       var nowMs = Date.now();
@@ -16345,6 +16452,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     socket.onclose = function(){
       if(ws !== socket) return;
       ws = null; wsSessionId = null; wsToken = null; wsRoom = null;
+      clearPresence();
       var s = getSession();
       if(s && s.id === session.id) scheduleReconnect(session.id);
     };
@@ -16788,6 +16896,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
 
   window.openChat = function(){
     ensureConnection(true);
+    renderPresence();
     renderRoomChips();
     updateNotifyBtn();
     render(getSession(), true);
@@ -16815,9 +16924,11 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     if(!session){
       if(ws || wsReconnectTimer) disconnectWs();
       if(sessionId !== null) syncSessionState(null);
+      renderPresence(null);
       return;
     }
     ensureConnection(false);
+    renderPresence(session);
     pollOtherRooms();
     if(document.visibilityState !== "visible") return;
     if(wsIsOpen()){
@@ -16843,6 +16954,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   });
   renderRoomChips();
   updateNotifyBtn();
+  renderPresence();
   render(getSession(), true);
   ensureConnection(false);
   pollOtherRooms();
