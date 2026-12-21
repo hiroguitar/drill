@@ -2186,6 +2186,7 @@
   .chat-presence-voice.is-muted{color:var(--ng)}
   /* ボイスチャット */
   .chat-voice{
+    position:relative;
     flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px;
     padding:8px 14px;border-bottom:1px solid var(--line);background:var(--win-bg);
   }
@@ -2205,6 +2206,31 @@
     line-height:1.5;overflow-wrap:anywhere;
   }
   .chat-voice-status.is-error{color:var(--ng);font-weight:600}
+  /* 相手ごとの接続状態（どこで止まっているか分かるように） */
+  .chat-voice-peers{
+    flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;min-width:0;
+  }
+  .chat-voice-peers[hidden]{display:none}
+  .chat-voice-peer{
+    display:inline-flex;align-items:center;gap:6px;max-width:100%;
+    font-size:12px;line-height:1.45;color:var(--muted);
+    background:var(--paper2);border-radius:999px;padding:3px 10px;
+    overflow-wrap:anywhere;
+  }
+  .chat-voice-peer b{color:var(--ink);font-weight:700}
+  .chat-voice-peer-dot{
+    flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:var(--muted);
+  }
+  .chat-voice-peer.is-ok .chat-voice-peer-dot{background:var(--ok)}
+  .chat-voice-peer.is-wait .chat-voice-peer-dot{background:#ff9f0a}
+  .chat-voice-peer.is-ng{color:var(--ng)}
+  .chat-voice-peer.is-ng .chat-voice-peer-dot{background:var(--ng)}
+  /* 相手音声の audio 要素。display:none だと再生が止まる
+     ブラウザがあるので、見えないだけで存在させる */
+  .chat-voice-audios{
+    position:absolute;width:1px;height:1px;opacity:0;
+    pointer-events:none;overflow:hidden;
+  }
   .chat-room-form{
     flex:0 0 auto;display:flex;gap:8px;padding:10px 14px;
     border-bottom:1px solid var(--line);background:var(--win-bg);
@@ -3558,7 +3584,8 @@ try{
           <button type="button" class="chat-voice-btn" id="chatVoiceBtn" aria-pressed="false"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="24" y="6" width="16" height="30" rx="8"/><path d="M14 30a18 18 0 0 0 36 0"/><path d="M32 48v10"/><path d="M22 58h20"/></svg><span id="chatVoiceLabel">ボイチャ参加</span></button>
           <button type="button" class="chat-voice-mute" id="chatVoiceMuteBtn" aria-pressed="false" hidden><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="24" y="6" width="16" height="30" rx="8"/><path d="M14 30a18 18 0 0 0 36 0"/><path d="M32 48v10"/><path d="M22 58h20"/><path d="M10 10l44 44"/></svg><span id="chatVoiceMuteLabel">ミュートする</span></button>
           <span class="chat-voice-status" id="chatVoiceStatus" role="status" aria-live="polite"></span>
-          <div id="chatVoiceAudios" hidden></div>
+          <div class="chat-voice-peers" id="chatVoicePeers" aria-live="polite" hidden></div>
+          <div id="chatVoiceAudios" class="chat-voice-audios" aria-hidden="true"></div>
         </div>
         <form class="chat-room-form" id="chatRoomForm" hidden>
           <input class="chat-room-input" id="chatRoomInput" type="text" maxlength="20"
@@ -16157,7 +16184,8 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
    メンションの新着はチャットを開いていても通知する。
    ボイスチャットは同じWebSocketで参加状態とシグナリングを
    やり取りし、同じ部屋で参加中の人同士がWebRTCで直接
-   つながる（メッシュ接続、STUNのみで無料）。部屋を切り替え
+   つながる（メッシュ接続。STUNで直接つながらない回線用に
+   無料TURNも併用する）。部屋を切り替え
    たりログアウトしたりしたら接続とマイクを止める。
    トークンはアカウントアプリと同じ localStorage の
    セッションを使う。 */
@@ -16186,6 +16214,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       voiceMuteBtn = el("chatVoiceMuteBtn"),
       voiceMuteLabel = el("chatVoiceMuteLabel"),
       voiceStatusEl = el("chatVoiceStatus"),
+      voicePeersEl = el("chatVoicePeers"),
       voiceAudiosEl = el("chatVoiceAudios");
   if(!win || !list || !form || !input) return;
 
@@ -16255,6 +16284,12 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   var voicePeers = {};       /* 相手ID -> {pc, audio, pendingIce, ...} */
   var voiceError = "";
   var voiceSyncTimer = null;
+  var voiceWatchTimer = null;   /* 接続の見張り（自己修復） */
+  var voiceAudioCtx = null;     /* 再生アンロック用 */
+  var voiceAudioPool = [];      /* 参加タップ時に再生許可を取った audio 要素 */
+  var voiceSignalQueue = [];    /* WebSocket未接続時に送れなかったシグナル */
+  var voicePendingSignals = []; /* 参加処理中に届いたシグナル */
+  var voicePeersSignature = "";
   /* メンション候補ポップアップの状態（閉じているときは null） */
   var mentionState = null;
 
@@ -16577,11 +16612,13 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
 
   /* ===== ボイスチャット（WebRTC） =====
      参加状態と offer/answer/ICE はチャットのWebSocketで
-     中継してもらう。音声そのものは参加者同士が直接やり取り
-     するメッシュ接続で、STUNだけ使うので料金はかからない
-     （回線の相性によってはつながらない相手もいる）。音質は
-     控えめに上限を付けて、通信量を抑える。offer する側は
-     IDの小さい方に決めて、同時 offer の衝突を避ける。 */
+     中継してもらう。音声は参加者同士のメッシュ接続で、
+     STUNで直接つながらない回線（対称NAT等）のときだけ無料
+     TURN（OpenRelay）を経由する。音質は控えめに上限を付け
+     て通信量を抑える。offer する側はIDの小さい方に決めて
+     同時 offer の衝突を避けるが、応答が来ない・接続が失敗
+     したときは見張り（watchdog）が ICE restart や再 offer
+     で自己修復する。相手ごとの接続状態は画面に出す。 */
   function voiceSupported(){
     return !!window.RTCPeerConnection &&
       !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
@@ -16594,7 +16631,103 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     wsSend({type:"voice", on:!!on});
   }
   function sendSignal(to, data){
-    wsSend({type:"signal", to:String(to), data:data});
+    to = String(to);
+    if(wsSend({type:"signal", to:to, data:data})) return true;
+    /* WebSocketがまだ開いていない／切れている間に作った
+       offer や ICE候補を捨てると、その相手とは二度と
+       つながらなくなる。開いたときにまとめて送る。 */
+    if(voiceJoined && voiceSignalQueue.length < 200){
+      voiceSignalQueue.push({to:to, data:data, at:Date.now()});
+    }
+    return false;
+  }
+  function flushVoiceSignalQueue(){
+    if(!wsIsOpen() || !voiceSignalQueue.length) return;
+    var queued = voiceSignalQueue;
+    voiceSignalQueue = [];
+    queued.forEach(function(item){
+      /* 既に切った相手・古すぎる分は送らない */
+      if(!voicePeers[item.to]) return;
+      if(Date.now() - item.at > 20000) return;
+      wsSend({type:"signal", to:item.to, data:item.data});
+    });
+  }
+  function dropQueuedSignals(peerId){
+    voiceSignalQueue = voiceSignalQueue.filter(function(item){
+      return item.to !== String(peerId);
+    });
+  }
+  var VOICE_SILENT_WAV = "data:audio/wav;base64," +
+    "UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0" +
+    "YaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+    "AAAAAAAAAAAA";
+  /* 相手音声の自動再生ブロック対策。参加ボタンを押した
+     その瞬間（ユーザー操作の中）に AudioContext を起こし、
+     あとで相手音声に使う audio 要素へ無音を再生させて
+     「この要素は再生してよい」という許可を先に取っておく。
+     ontrack は非同期に来るので、その時点で初めて play()
+     してもブロックされるブラウザがある。 */
+  function unlockVoiceAudio(){
+    try{
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if(Ctx){
+        if(!voiceAudioCtx) voiceAudioCtx = new Ctx();
+        if(voiceAudioCtx.state === "suspended"){
+          var resumed = voiceAudioCtx.resume();
+          if(resumed && typeof resumed.catch === "function"){
+            resumed.catch(function(){});
+          }
+        }
+        var buffer = voiceAudioCtx.createBuffer(1, 1, 22050);
+        var source = voiceAudioCtx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(voiceAudioCtx.destination);
+        source.start(0);
+      }
+    }catch(e){}
+    while(voiceAudioPool.length < 6){
+      var audio = document.createElement("audio");
+      audio.autoplay = true;
+      audio.playsInline = true;
+      audio.setAttribute("playsinline", "");
+      audio.muted = false;
+      audio.volume = 1;
+      if(voiceAudiosEl) voiceAudiosEl.appendChild(audio);
+      voiceAudioPool.push(audio);
+      try{
+        audio.src = VOICE_SILENT_WAV;
+        var played = audio.play();
+        if(played && typeof played.catch === "function"){
+          played.catch(function(){});
+        }
+      }catch(e){}
+    }
+    /* 既につながっている相手の音声も鳴らし直す */
+    Object.keys(voicePeers).forEach(function(id){
+      var peer = voicePeers[id];
+      if(peer.audio && peer.audio.srcObject && peer.audio.paused){
+        playPeerAudio(peer);
+      }
+    });
+  }
+  function takeVoiceAudio(){
+    var audio = voiceAudioPool.pop();
+    if(!audio){
+      audio = document.createElement("audio");
+      audio.autoplay = true;
+      audio.playsInline = true;
+      audio.setAttribute("playsinline", "");
+      if(voiceAudiosEl) voiceAudiosEl.appendChild(audio);
+    }
+    try{ audio.pause(); }catch(e){}
+    audio.removeAttribute("src");
+    audio.srcObject = null;
+    audio.muted = false;
+    audio.volume = 1;
+    return audio;
   }
   function isVoiceOfferer(peerId){
     var session = getSession();
@@ -16605,6 +16738,89 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     var n = onlineUsers.filter(function(u){ return u.voice; }).length;
     if(voiceJoined && n < 1) n = 1;
     return n;
+  }
+  /* 相手1人分の接続状態。どこで止まっているか（応答待ちか、
+     ICE接続中か、つながったのに再生が止まっているか）を
+     そのまま画面に出す。 */
+  function peerVoiceState(peer){
+    var pc = peer.pc;
+    var ice = pc.iceConnectionState;
+    var conn = pc.connectionState;
+    if(peer.playBlocked && (ice === "connected" || ice === "completed" ||
+       conn === "connected")){
+      return {key:"ng", label:"接続済み・再生ブロック中（画面をタップ）"};
+    }
+    if(ice === "connected" || ice === "completed" || conn === "connected"){
+      if(!peer.hasTrack) return {key:"wait", label:"接続済み・音声待ち"};
+      if(peer.audio && peer.audio.paused){
+        return {key:"wait", label:"接続済み・再生待ち"};
+      }
+      return {key:"ok", label:"接続済み・音声再生中"};
+    }
+    if(ice === "failed" || conn === "failed"){
+      return {key:"ng", label:peer.restartCount > 6
+        ? "接続失敗" : "接続失敗・再試行中"};
+    }
+    if(ice === "disconnected" || conn === "disconnected"){
+      return {key:"wait", label:"切断・再接続中"};
+    }
+    if(pc.signalingState === "have-local-offer"){
+      return {key:"wait", label:"相手の応答待ち"};
+    }
+    if(pc.signalingState === "have-remote-offer"){
+      return {key:"wait", label:"応答中"};
+    }
+    if(!pc.remoteDescription && !isVoiceOfferer(peer.id)){
+      return {key:"wait", label:"相手からの接続待ち"};
+    }
+    return {key:"wait", label:"接続中"};
+  }
+  function renderVoicePeers(){
+    if(!voicePeersEl) return;
+    if(!voiceJoined){
+      if(!voicePeersEl.hidden){
+        voicePeersEl.hidden = true;
+        voicePeersEl.innerHTML = "";
+        voicePeersSignature = "";
+      }
+      return;
+    }
+    var session = getSession();
+    var rows = [{
+      name:(session ? session.nickname : "自分") + "（自分）",
+      key:voiceMuted ? "ng" : "ok",
+      label:voiceMuted ? "ミュート中" : "マイクON"
+    }];
+    var seen = {};
+    Object.keys(voicePeers).forEach(function(id){
+      var peer = voicePeers[id];
+      seen[id] = true;
+      var state = peerVoiceState(peer);
+      rows.push({
+        name:peer.nickname || id, key:state.key, label:state.label
+      });
+    });
+    /* presence では参加中なのにまだ接続を作れていない相手 */
+    if(onlineUsers) onlineUsers.forEach(function(u){
+      if(u.voice && !u.mine && u.id && !seen[u.id]){
+        rows.push({name:u.nickname, key:"wait", label:"接続中"});
+      }
+    });
+    if(rows.length === 1){
+      rows.push({name:"相手待ち", key:"wait",
+        label:"同じ部屋で参加した人とつながります"});
+    }
+    var sig = rows.map(function(r){
+      return r.name + "\u0001" + r.key + "\u0001" + r.label;
+    }).join("\u0002");
+    if(sig === voicePeersSignature && !voicePeersEl.hidden) return;
+    voicePeersSignature = sig;
+    voicePeersEl.innerHTML = rows.map(function(r){
+      return '<span class="chat-voice-peer is-' + r.key + '">' +
+        '<span class="chat-voice-peer-dot" aria-hidden="true"></span>' +
+        "<b>" + escHtml(r.name) + "</b>" + escHtml(r.label) + "</span>";
+    }).join("");
+    voicePeersEl.hidden = false;
   }
   function updateVoiceUi(session){
     if(!voiceBtn || !voiceLabel) return;
@@ -16623,6 +16839,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
         voiceMuteLabel.textContent = voiceMuted ? "ミュート解除" : "ミュートする";
       }
     }
+    renderVoicePeers();
     if(!voiceStatusEl) return;
     var text;
     if(voiceError){
@@ -16634,9 +16851,16 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     }else if(voiceJoining){
       text = "マイクを確認しています…";
     }else if(voiceJoined){
+      var peerIds = Object.keys(voicePeers);
+      var okCount = peerIds.filter(function(id){
+        return peerVoiceState(voicePeers[id]).key === "ok";
+      }).length;
       text = "ボイチャ参加中・" + voiceCount() + "人" +
         (voiceMuted ? "（ミュート中）" : "") +
-        (wsIsOpen() ? "" : "（再接続待ち…）");
+        (!wsIsOpen() ? "（再接続待ち…）"
+          : peerIds.length && okCount === peerIds.length
+            ? "・全員と接続済み"
+            : peerIds.length ? "・接続できていない相手がいます" : "");
     }else if(voiceCount() > 0){
       text = "ボイチャに" + voiceCount() + "人参加中。";
     }else{
@@ -16649,15 +16873,55 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     if(!onlineUsers) return;
     onlineUsers.forEach(function(u){ if(u.mine) u.voice = !!on; });
   }
-  function playPeerAudio(audio){
-    if(!audio) return;
+  function playPeerAudio(peer){
+    if(!peer || peer.closed || !peer.audio) return;
+    var audio = peer.audio;
+    if(!audio.srcObject) return;
+    audio.muted = false;
+    audio.volume = 1;
+    peer.lastPlayTryAt = Date.now();
+    function onPlayed(){
+      if(peer.closed) return;
+      peer.playBlocked = false;
+      peer.playRetryCount = 0;
+      if(voiceError.indexOf("相手の音声の再生がブロック") === 0){
+        voiceError = "";
+      }
+      updateVoiceUi();
+    }
+    function onFailed(err){
+      if(peer.closed || voicePeers[peer.id] !== peer) return;
+      var name = err && err.name ? err.name : "";
+      if(name === "NotAllowedError"){
+        peer.playBlocked = true;
+        voiceError =
+          "相手の音声の再生がブロックされています。画面を一度タップしてください。";
+      }
+      /* 一時的な失敗（読み込み中の中断等）は少し待って再試行。
+         ブロックの場合はタップ時の再試行が本命だが、念のため
+         数回だけ自動でも試す。 */
+      peer.playRetryCount = (peer.playRetryCount || 0) + 1;
+      if(peer.playRetryCount <= 3 && !peer.playRetryTimer){
+        var delay = [700, 2000, 5000][peer.playRetryCount - 1];
+        peer.playRetryTimer = setTimeout(function(){
+          peer.playRetryTimer = null;
+          if(voiceJoined && peer.audio && peer.audio.paused){
+            playPeerAudio(peer);
+          }
+        }, delay);
+      }
+      updateVoiceUi();
+    }
     var p = null;
-    try{ p = audio.play(); }catch(e){}
-    if(p && typeof p.catch === "function"){
-      p.catch(function(){
-        voiceError = "相手の音声の再生がブロックされています。画面を一度タップしてください。";
-        updateVoiceUi();
-      });
+    try{ p = audio.play(); }catch(e){ onFailed(e); return; }
+    if(p && typeof p.then === "function"){
+      p.then(onPlayed, onFailed);
+    }else{
+      /* play() が Promise を返さない古いブラウザ向け */
+      setTimeout(function(){
+        if(!peer.closed && audio.paused) onFailed(null);
+        else onPlayed();
+      }, 300);
     }
   }
   function closeVoicePeer(peerId){
@@ -16665,18 +16929,72 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     if(!peer) return;
     delete voicePeers[peerId];
     peer.closed = true;
+    dropQueuedSignals(peerId);
+    if(peer.playRetryTimer){
+      clearTimeout(peer.playRetryTimer);
+      peer.playRetryTimer = null;
+    }
+    if(peer.restartTimer){
+      clearTimeout(peer.restartTimer);
+      peer.restartTimer = null;
+    }
     var pc = peer.pc;
     pc.onicecandidate = pc.ontrack = null;
     pc.oniceconnectionstatechange = pc.onconnectionstatechange = null;
+    pc.onsignalingstatechange = null;
     try{ pc.close(); }catch(e){}
     if(peer.audio){
-      try{ peer.audio.pause(); }catch(e){}
-      peer.audio.srcObject = null;
-      if(peer.audio.parentNode) peer.audio.parentNode.removeChild(peer.audio);
+      var audio = peer.audio;
+      peer.audio = null;
+      audio.onplaying = audio.onpause = null;
+      try{ audio.pause(); }catch(e){}
+      audio.srcObject = null;
+      audio.removeAttribute("src");
+      /* 再生許可を取った要素は捨てずに次の相手へ使い回す */
+      if(voiceAudioPool.length < 8){
+        voiceAudioPool.push(audio);
+      }else if(audio.parentNode){
+        audio.parentNode.removeChild(audio);
+      }
     }
   }
   function closeAllVoicePeers(){
     Object.keys(voicePeers).forEach(function(id){ closeVoicePeer(id); });
+  }
+  function onPeerConnState(peer){
+    if(peer.closed || voicePeers[peer.id] !== peer) return;
+    var pc = peer.pc;
+    var ice = pc.iceConnectionState;
+    var conn = pc.connectionState;
+    peer.stateAt = Date.now();
+    if(ice === "connected" || ice === "completed" || conn === "connected"){
+      peer.disconnectedAt = 0;
+      peer.restartCount = 0;
+      if(peer.audio && peer.audio.srcObject && peer.audio.paused){
+        playPeerAudio(peer);
+      }
+    }else if(ice === "failed" || conn === "failed"){
+      /* offer する側が先に ICE restart し、相手側は少し待つ
+         （両側同時の再 offer 衝突を減らす）。直らなければ
+         見張りが両側から立て直す。 */
+      if(!peer.restartTimer){
+        peer.restartTimer = setTimeout(function(){
+          peer.restartTimer = null;
+          if(peer.closed || voicePeers[peer.id] !== peer) return;
+          var i2 = peer.pc.iceConnectionState;
+          var c2 = peer.pc.connectionState;
+          if(i2 === "failed" || c2 === "failed") restartVoicePeer(peer);
+        }, isVoiceOfferer(peer.id) ? 600 : 3000);
+      }
+    }else if(ice === "disconnected" || conn === "disconnected"){
+      if(!peer.disconnectedAt) peer.disconnectedAt = Date.now();
+    }
+    if(conn === "closed"){
+      closeVoicePeer(peer.id);
+      /* まだ参加中なら presence 同期で作り直す */
+      scheduleVoiceSync();
+    }
+    updateVoiceUi();
   }
   function createVoicePeer(peerId, nickname){
     peerId = String(peerId);
@@ -16685,18 +17003,37 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     var pc;
     try{
       pc = new RTCPeerConnection({
-        iceServers:[{urls:"stun:stun.l.google.com:19302"}]
+        iceServers:[
+          {urls:["stun:stun.l.google.com:19302",
+                 "stun:stun1.l.google.com:19302"]},
+          /* STUNだけではつながらない回線（対称NAT・厳しい
+             ファイアウォール）向けの無料TURN。直接つながる
+             相手とは今まで通り直接通信になる。 */
+          {urls:["turn:openrelay.metered.ca:80",
+                 "turn:openrelay.metered.ca:443",
+                 "turn:openrelay.metered.ca:443?transport=tcp"],
+           username:"openrelayproject",
+           credential:"openrelayproject"}
+        ],
+        iceCandidatePoolSize:4
       });
     }catch(e){ return null; }
-    var audio = document.createElement("audio");
-    audio.autoplay = true;
-    audio.playsInline = true;
-    audio.setAttribute("playsinline", "");
-    if(voiceAudiosEl) voiceAudiosEl.appendChild(audio);
+    var audio = takeVoiceAudio();
+    var now = Date.now();
     var peer = {
       id:peerId, nickname:nickname || "", pc:pc, audio:audio,
-      pendingIce:[], offering:false, restarted:false, closed:false,
-      createdAt:Date.now(),
+      pendingIce:[], offering:false, closed:false,
+      createdAt:now, stateAt:now, disconnectedAt:0,
+      restartCount:0, lastRestartAt:0, restartTimer:null,
+      offerSeq:0, offerAt:0, remoteSeq:null, lastLocalSeq:null,
+      /* seq は両側が独立に振るので、送信者ごとに一意にする
+         （単なる連番だと相手の offer と番号が衝突する） */
+      offerNonce:Math.random().toString(36).slice(2) + "-" +
+        Date.now().toString(36),
+      currentOfferSeq:null,
+      lastForceOfferAt:0, chain:Promise.resolve(),
+      hasTrack:false, playBlocked:false, playRetryCount:0,
+      playRetryTimer:null, lastPlayTryAt:0,
       /* presence で参加中と確認できた相手か。確認済みの相手が
          presence から消えたら退出とみなしてすぐ切る */
       seenInPresence:!!(onlineUsers && onlineUsers.some(function(u){
@@ -16704,6 +17041,8 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       }))
     };
     voicePeers[peerId] = peer;
+    audio.onplaying = function(){ updateVoiceUi(); };
+    audio.onpause = function(){ updateVoiceUi(); };
     localStream.getAudioTracks().forEach(function(track){
       var sender = pc.addTrack(track, localStream);
       /* 音質は控えめでよいので、送信ビットレートに上限を付ける */
@@ -16725,116 +17064,221 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
           sdpMLineIndex:e.candidate.sdpMLineIndex
         };
       }catch(err){}
-      if(candidate) sendSignal(peerId, {kind:"ice", candidate:candidate});
+      if(candidate){
+        sendSignal(peerId, {kind:"ice", candidate:candidate,
+          seq:peer.lastLocalSeq});
+      }
     };
     pc.ontrack = function(e){
+      peer.hasTrack = true;
+      peer.playRetryCount = 0;
+      if(e.track){
+        e.track.onunmute = function(){ playPeerAudio(peer); };
+        e.track.onmute = function(){ updateVoiceUi(); };
+        e.track.onended = function(){
+          peer.hasTrack = false;
+          updateVoiceUi();
+        };
+      }
       if(e.streams && e.streams[0]){
-        audio.srcObject = e.streams[0];
+        if(audio.srcObject !== e.streams[0]) audio.srcObject = e.streams[0];
       }else{
         if(!audio.srcObject) audio.srcObject = new MediaStream();
         try{ audio.srcObject.addTrack(e.track); }catch(err){}
       }
-      playPeerAudio(audio);
+      playPeerAudio(peer);
+      updateVoiceUi();
     };
-    pc.oniceconnectionstatechange = function(){
-      var state = pc.iceConnectionState;
-      if(state === "connected" || state === "completed"){
-        peer.restarted = false;
-        if(voiceError){
-          voiceError = "";
-          updateVoiceUi();
-        }
-      }else if(state === "failed"){
-        if(isVoiceOfferer(peerId) && !peer.restarted){
-          peer.restarted = true;
-          try{ if(pc.restartIce) pc.restartIce(); }catch(e){}
-          makeVoiceOffer(peer, true);
-        }else{
-          voiceError = "相手と音声接続できませんでした（回線の相性でつながらないことがあります）。";
-          updateVoiceUi();
-        }
-      }
-    };
-    pc.onconnectionstatechange = function(){
-      if(pc.connectionState === "closed") closeVoicePeer(peerId);
-    };
+    pc.oniceconnectionstatechange = function(){ onPeerConnState(peer); };
+    pc.onconnectionstatechange = function(){ onPeerConnState(peer); };
+    pc.onsignalingstatechange = function(){ updateVoiceUi(); };
     return peer;
   }
-  function makeVoiceOffer(peer, iceRestart){
+  /* offer を送る。force のときは offer 担当でなくても送る
+     （相手の offer が届かない・応答が返らないときの立て直し用。
+     同時 offer になったら受ける側が rollback して受ける）。
+     seq は古い offer への answer を弾くための通し番号。 */
+  function makeVoiceOffer(peer, iceRestart, force){
     if(!peer || peer.closed || peer.offering) return;
     if(voicePeers[peer.id] !== peer) return;
-    if(!isVoiceOfferer(peer.id)) return;
+    if(!force && !isVoiceOfferer(peer.id)) return;
     var pc = peer.pc;
-    if(pc.signalingState !== "stable") return;
+    if(pc.signalingState === "have-remote-offer") return;
     peer.offering = true;
-    function done(){ peer.offering = false; }
-    pc.createOffer(iceRestart ? {iceRestart:true} : undefined)
-      .then(function(offer){
-        if(peer.closed || voicePeers[peer.id] !== peer) return null;
-        return pc.setLocalDescription(offer);
-      })
-      .then(function(){
-        if(peer.closed || voicePeers[peer.id] !== peer) return;
-        if(pc.localDescription){
-          sendSignal(peer.id, {kind:"offer", sdp:pc.localDescription.sdp});
-        }
-      })
-      .then(done, done);
+    var chain = Promise.resolve();
+    if(pc.signalingState === "have-local-offer"){
+      /* 応答が来なかった古い offer を取り下げて出し直す */
+      chain = pc.setLocalDescription({type:"rollback"})
+        .catch(function(){});
+    }
+    chain.then(function(){
+      if(peer.closed || voicePeers[peer.id] !== peer) return null;
+      return pc.createOffer(iceRestart ? {iceRestart:true} : undefined);
+    }).then(function(offer){
+      if(!offer || peer.closed || voicePeers[peer.id] !== peer) return null;
+      return pc.setLocalDescription(offer);
+    }).then(function(){
+      if(peer.closed || voicePeers[peer.id] !== peer) return;
+      if(pc.localDescription){
+        peer.offerSeq++;
+        peer.currentOfferSeq = peer.offerNonce + "-" + peer.offerSeq;
+        peer.offerAt = Date.now();
+        peer.stateAt = Date.now();
+        peer.lastLocalSeq = peer.currentOfferSeq;
+        /* 前の試行で送れずに残った分は古いので捨てる */
+        dropQueuedSignals(peer.id);
+        sendSignal(peer.id, {kind:"offer",
+          sdp:pc.localDescription.sdp, seq:peer.currentOfferSeq});
+      }
+    }).catch(function(){}).then(function(){
+      peer.offering = false;
+      updateVoiceUi();
+    });
+  }
+  /* 接続が失敗・停滞した相手を立て直す。ICE restart を
+     繰り返しても直らなければ接続自体を作り直す。 */
+  function restartVoicePeer(peer){
+    if(!peer || peer.closed || peer.offering || !voiceJoined) return;
+    if(voicePeers[peer.id] !== peer) return;
+    var now = Date.now();
+    if(now - peer.lastRestartAt < 4000) return;
+    peer.lastRestartAt = now;
+    peer.restartCount++;
+    peer.stateAt = now;
+    peer.disconnectedAt = 0;
+    if(peer.restartCount > 6){
+      var nickname = peer.nickname;
+      closeVoicePeer(peer.id);
+      var fresh = createVoicePeer(peer.id, nickname);
+      if(fresh){
+        fresh.seenInPresence = true;
+        fresh.lastRestartAt = now;
+        makeVoiceOffer(fresh, false, true);
+      }
+    }else{
+      makeVoiceOffer(peer, true, true);
+    }
+    updateVoiceUi();
   }
   function flushPendingIce(peer){
     var queued = peer.pendingIce;
     peer.pendingIce = [];
-    queued.forEach(function(candidate){
-      peer.pc.addIceCandidate(candidate).catch(function(){});
+    queued.forEach(function(item){
+      /* 古い offer/answer 時代の候補は捨てる */
+      if(item.seq != null && peer.remoteSeq != null &&
+         item.seq !== peer.remoteSeq) return;
+      peer.pc.addIceCandidate(item.candidate).catch(function(){});
     });
   }
+  function processVoiceSignal(peer, data){
+    if(peer.closed || voicePeers[peer.id] !== peer || !voiceJoined){
+      return Promise.resolve();
+    }
+    var pc = peer.pc;
+    if(data.kind === "offer" && typeof data.sdp === "string"){
+      /* 同じ offer が再送されてきたら answer を送り直す
+         （answer が相手に届かなかった場合の救済） */
+      if(data.seq != null && peer.remoteSeq === data.seq &&
+         pc.remoteDescription && pc.localDescription &&
+         pc.signalingState === "stable"){
+        sendSignal(peer.id, {kind:"answer",
+          sdp:pc.localDescription.sdp, seq:data.seq});
+        return Promise.resolve();
+      }
+      var attempt = function(retried){
+        var chain = Promise.resolve();
+        if(pc.signalingState === "have-local-offer"){
+          /* 同時 offer の衝突時は自分の offer を取り下げて受ける */
+          chain = pc.setLocalDescription({type:"rollback"})
+            .catch(function(){});
+        }
+        return chain.then(function(){
+          return pc.setRemoteDescription({type:"offer", sdp:data.sdp});
+        }).then(function(){
+          peer.remoteSeq = (data.seq != null ? data.seq : null);
+          peer.stateAt = Date.now();
+          flushPendingIce(peer);
+          return pc.createAnswer();
+        }).then(function(answer){
+          return pc.setLocalDescription(answer);
+        }).then(function(){
+          if(!peer.closed && pc.localDescription){
+            peer.lastLocalSeq = (data.seq != null ? data.seq : null);
+            dropQueuedSignals(peer.id);
+            sendSignal(peer.id, {kind:"answer",
+              sdp:pc.localDescription.sdp, seq:data.seq});
+          }
+          updateVoiceUi();
+        }).catch(function(err){
+          if(!retried && !peer.closed &&
+             voicePeers[peer.id] === peer){
+            return pc.setLocalDescription({type:"rollback"})
+              .catch(function(){})
+              .then(function(){ return attempt(true); });
+          }
+          updateVoiceUi();
+        });
+      };
+      return attempt(false);
+    }
+    if(data.kind === "answer" && typeof data.sdp === "string"){
+      /* 古い offer への answer は今の接続と合わないので弾く */
+      if(data.seq != null && peer.currentOfferSeq &&
+         data.seq !== peer.currentOfferSeq){
+        return Promise.resolve();
+      }
+      if(pc.signalingState !== "have-local-offer"){
+        return Promise.resolve();
+      }
+      return pc.setRemoteDescription({type:"answer", sdp:data.sdp})
+        .then(function(){
+          peer.remoteSeq = (data.seq != null ? data.seq : null);
+          peer.stateAt = Date.now();
+          flushPendingIce(peer);
+          updateVoiceUi();
+        }).catch(function(){ updateVoiceUi(); });
+    }
+    if(data.kind === "ice" && data.candidate){
+      var item = {candidate:data.candidate,
+        seq:(data.seq != null ? data.seq : null)};
+      if(pc.remoteDescription &&
+         (item.seq == null || peer.remoteSeq == null ||
+          item.seq === peer.remoteSeq)){
+        return pc.addIceCandidate(item.candidate)
+          .catch(function(){});
+      }
+      if(peer.pendingIce.length < 100) peer.pendingIce.push(item);
+      return Promise.resolve();
+    }
+    return Promise.resolve();
+  }
   function handleVoiceSignal(from, fromNickname, data){
-    if(!voiceJoined || !localStream) return;
     if(from == null || from === "") return;
     from = String(from);
     var session = getSession();
     if(!session || from === String(session.id)) return;
     if(!data || typeof data.kind !== "string") return;
-    if(data.kind === "offer" && typeof data.sdp === "string"){
-      var peer = createVoicePeer(from, fromNickname);
-      if(!peer) return;
-      if(fromNickname) peer.nickname = fromNickname;
-      var pc = peer.pc;
-      var chain = Promise.resolve();
-      if(pc.signalingState !== "stable"){
-        /* 同時 offer 等の衝突時は自分の offer を取り下げて受ける */
-        chain = pc.setLocalDescription({type:"rollback"})
-          .catch(function(){});
+    if(!voiceJoined || !localStream){
+      /* 参加処理（マイク許可待ち）の間に届いた分は捨てずに
+         参加完了後に処理する */
+      if(voiceJoining && voicePendingSignals.length < 100){
+        voicePendingSignals.push({from:from,
+          fromNickname:fromNickname, data:data, at:Date.now()});
       }
-      chain.then(function(){
-        return pc.setRemoteDescription({type:"offer", sdp:data.sdp});
-      }).then(function(){
-        flushPendingIce(peer);
-        return pc.createAnswer();
-      }).then(function(answer){
-        return pc.setLocalDescription(answer);
-      }).then(function(){
-        if(!peer.closed && pc.localDescription){
-          sendSignal(from, {kind:"answer", sdp:pc.localDescription.sdp});
-        }
-      }).catch(function(){});
-    }else if(data.kind === "answer" && typeof data.sdp === "string"){
-      var answerPeer = voicePeers[from];
-      if(!answerPeer) return;
-      if(answerPeer.pc.signalingState === "have-local-offer"){
-        answerPeer.pc.setRemoteDescription({type:"answer", sdp:data.sdp})
-          .then(function(){ flushPendingIce(answerPeer); })
-          .catch(function(){});
-      }
-    }else if(data.kind === "ice" && data.candidate){
-      var icePeer = voicePeers[from] || createVoicePeer(from, fromNickname);
-      if(!icePeer) return;
-      if(icePeer.pc.remoteDescription){
-        icePeer.pc.addIceCandidate(data.candidate).catch(function(){});
-      }else{
-        icePeer.pendingIce.push(data.candidate);
-      }
+      return;
     }
+    var peer = voicePeers[from];
+    if(!peer){
+      if(data.kind === "answer") return;
+      peer = createVoicePeer(from, fromNickname);
+      if(!peer) return;
+    }
+    if(fromNickname) peer.nickname = fromNickname;
+    /* offer/answer/ICE を相手ごとに直列処理する。並行に
+       setRemoteDescription すると状態エラーで止まるため。 */
+    peer.chain = peer.chain.then(function(){
+      return processVoiceSignal(peer, data);
+    }).catch(function(){});
   }
   function scheduleVoiceSync(){
     if(voiceSyncTimer) return;
@@ -16861,15 +17305,91 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       else closeVoicePeer(id);
     });
     Object.keys(desired).forEach(function(id){
-      var peer = voicePeers[id] || createVoicePeer(id, desired[id].nickname);
+      var peer = voicePeers[id];
+      if(peer && peer.pc.connectionState === "closed"){
+        closeVoicePeer(id);
+        peer = null;
+      }
+      if(!peer) peer = createVoicePeer(id, desired[id].nickname);
       if(!peer) return;
       peer.seenInPresence = true;
       peer.nickname = desired[id].nickname;
-      if(isVoiceOfferer(id) && !peer.pc.remoteDescription){
-        makeVoiceOffer(peer, false);
+      if(isVoiceOfferer(id) && !peer.pc.remoteDescription &&
+         peer.pc.signalingState === "stable"){
+        makeVoiceOffer(peer, false, false);
       }
     });
     updateVoiceUi();
+  }
+  /* 参加中は数秒ごとに見張り、止まっている接続を立て直す。
+     offer/answer/ICE の取りこぼしや回線の一時的な切断で
+     「参加中なのに声が聞こえない」まま固定されるのを防ぐ。 */
+  function voiceWatchTick(){
+    if(!voiceJoined){
+      stopVoiceWatchdog();
+      return;
+    }
+    syncVoicePeers();
+    var now = Date.now();
+    Object.keys(voicePeers).forEach(function(id){
+      var peer = voicePeers[id];
+      if(!peer || peer.closed) return;
+      var pc = peer.pc;
+      var ice = pc.iceConnectionState;
+      var conn = pc.connectionState;
+      var connected = ice === "connected" || ice === "completed" ||
+        conn === "connected";
+      if(connected){
+        if(peer.audio && peer.audio.srcObject && peer.audio.paused &&
+           now - peer.lastPlayTryAt > 4000){
+          playPeerAudio(peer);
+        }
+        if(!peer.hasTrack && now - peer.stateAt > 12000){
+          restartVoicePeer(peer);
+        }
+        return;
+      }
+      if(ice === "failed" || conn === "failed"){
+        if(!peer.restartTimer) restartVoicePeer(peer);
+        return;
+      }
+      if(ice === "disconnected" || conn === "disconnected"){
+        if(!peer.disconnectedAt) peer.disconnectedAt = now;
+        else if(now - peer.disconnectedAt > 7000) restartVoicePeer(peer);
+        return;
+      }
+      if(pc.signalingState === "have-local-offer" && peer.offerAt &&
+         now - peer.offerAt > 7000){
+        /* answer が返ってこない（相手がまだ参加処理中・
+           シグナルを取りこぼした等）ので offer を出し直す */
+        makeVoiceOffer(peer, true, true);
+        return;
+      }
+      if(!pc.remoteDescription && pc.signalingState === "stable" &&
+         now - peer.createdAt > 12000 &&
+         now - peer.lastForceOfferAt > 12000){
+        /* 相手からの offer がいつまでも来ない場合は
+           こちらから offer して立て直す */
+        peer.lastForceOfferAt = now;
+        makeVoiceOffer(peer, false, true);
+        return;
+      }
+      if((ice === "checking" || ice === "connecting" ||
+          conn === "connecting") && now - peer.stateAt > 18000){
+        restartVoicePeer(peer);
+      }
+    });
+    updateVoiceUi();
+  }
+  function startVoiceWatchdog(){
+    if(voiceWatchTimer) return;
+    voiceWatchTimer = setInterval(voiceWatchTick, 3000);
+  }
+  function stopVoiceWatchdog(){
+    if(voiceWatchTimer){
+      clearInterval(voiceWatchTimer);
+      voiceWatchTimer = null;
+    }
   }
   function micErrorMessage(err){
     var name = err && err.name ? err.name : "";
@@ -16900,6 +17420,10 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       return;
     }
     voiceError = "";
+    /* 参加ボタンのタップ処理の中で同期的に再生許可を取る。
+       マイク許可ダイアログのあとではユーザー操作として
+       数えられないブラウザがあるため、ここが大事。 */
+    unlockVoiceAudio();
     voiceJoining = true;
     var gen = ++voiceGen;
     var room = currentRoom;
@@ -16939,10 +17463,21 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       if(!wsIsOpen()) ensureConnection(true);
       renderPresence(now);
       syncVoicePeers();
+      flushVoiceSignalQueue();
+      startVoiceWatchdog();
+      /* マイク許可待ちの間に届いていた offer/ICE を処理する */
+      var pendingSignals = voicePendingSignals;
+      voicePendingSignals = [];
+      pendingSignals.forEach(function(item){
+        if(Date.now() - item.at < 30000){
+          handleVoiceSignal(item.from, item.fromNickname, item.data);
+        }
+      });
       updateVoiceUi(now);
     }).catch(function(err){
       if(gen !== voiceGen) return;
       voiceJoining = false;
+      voicePendingSignals = [];
       voiceError = micErrorMessage(err);
       updateVoiceUi();
     });
@@ -16950,6 +17485,9 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   /* 退出・部屋切り替え・ログアウトで接続とマイクを確実に止める */
   function leaveVoice(notify){
     voiceGen++;
+    stopVoiceWatchdog();
+    voiceSignalQueue = [];
+    voicePendingSignals = [];
     if(voiceSyncTimer){
       clearTimeout(voiceSyncTimer);
       voiceSyncTimer = null;
@@ -16962,6 +17500,14 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     voiceRoom = null;
     voiceSessionId = null;
     closeAllVoicePeers();
+    if(voiceAudioCtx && voiceAudioCtx.state === "running"){
+      try{
+        var suspended = voiceAudioCtx.suspend();
+        if(suspended && typeof suspended.catch === "function"){
+          suspended.catch(function(){});
+        }
+      }catch(e){}
+    }
     if(localStream){
       localStream.getTracks().forEach(function(t){
         t.onended = null;
@@ -16977,6 +17523,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   }
   function toggleVoiceMute(){
     if(!voiceJoined || !localStream) return;
+    unlockVoiceAudio();
     voiceMuted = !voiceMuted;
     localStream.getAudioTracks().forEach(function(track){
       track.enabled = !voiceMuted;
@@ -17372,8 +17919,13 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       if(ws !== socket) return;
       wsReconnectDelay = 2000;
       /* 再接続したらボイチャ参加中であることを伝え直す。
-         presence が届き次第 syncVoicePeers がつなぎ直す */
-      if(voiceJoined && voiceRoom === currentRoom) sendVoiceState(true);
+         presence が届き次第 syncVoicePeers がつなぎ直す。
+         未接続の間に作った offer/ICE もここで送る。 */
+      if(voiceJoined && voiceRoom === currentRoom){
+        sendVoiceState(true);
+        flushVoiceSignalQueue();
+        syncVoicePeers();
+      }
       updateVoiceUi();
     };
     socket.onmessage = function(ev){
@@ -17940,12 +18492,18 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   document.addEventListener("pointerdown", function(){
     if(!voiceJoined) return;
     var retry = Object.keys(voicePeers).some(function(id){
-      return voicePeers[id].audio && voicePeers[id].audio.paused;
+      var peer = voicePeers[id];
+      return peer.audio && peer.audio.srcObject && peer.audio.paused;
     });
     if(!retry) return;
-    voiceError = "";
+    if(voiceError.indexOf("相手の音声の再生がブロック") === 0){
+      voiceError = "";
+    }
+    unlockVoiceAudio();
     Object.keys(voicePeers).forEach(function(id){
-      playPeerAudio(voicePeers[id].audio);
+      var peer = voicePeers[id];
+      peer.playRetryCount = 0;
+      playPeerAudio(peer);
     });
     updateVoiceUi();
   });
