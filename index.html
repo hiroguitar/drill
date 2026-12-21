@@ -2136,6 +2136,7 @@
     background:var(--btn);color:#fff;
     border-bottom-left-radius:19px;border-bottom-right-radius:6px;
   }
+  .chat-msg.pending .chat-bubble{opacity:.6}
   .chat-new-btn{
     position:absolute;left:50%;bottom:86px;transform:translateX(-50%);z-index:4;
     border:none;border-radius:999px;padding:8px 16px;min-height:38px;
@@ -15692,9 +15693,11 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
 <script>
 /* ================= アプリ：チャット =================
    ログイン中のアカウントで、みんなと同じ部屋で話す。
-   開いている間は5秒ごとに新着を取りに行き、閉じている間も
-   15秒ごとに確認して未読バッジを出す。トークンはアカウント
-   アプリと同じ sessionStorage のセッションを使う。 */
+   開いている間は2秒ごとに新着を取りに行き、閉じている間も
+   15秒ごとに確認して未読バッジを出す。自分の送信は応答を
+   待たずに先に表示し、サーバーの一覧に現れたら突き合わせて
+   重複を消す。トークンはアカウントアプリと同じ
+   sessionStorage のセッションを使う。 */
 (function(){
   "use strict";
   var API_BASE = "https://drill-api.hiro-guitar0000.workers.dev";
@@ -15709,12 +15712,16 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       countEl = el("chatCount");
   if(!win || !list || !form || !input) return;
 
-  var messages = [];
+  var messages = [];        /* 画面に出す一覧（サーバー分＋送信中分） */
+  var serverMessages = [];  /* サーバーから取得した確定分 */
+  var pending = [];         /* 楽観的表示中（サーバー一覧に未登場）の自分の送信 */
+  var pendingSeq = 0;
   var signature = "";
   var lastSeenId = null;   /* null = まだ基準が決まっていない */
   var unread = 0;
   var fetching = false;
-  var sending = false;
+  var fetchQueued = false;
+  var fetchQueuedScroll = false;
   var loadedOnce = false;
   var loadFailed = false;
   var sessionId = null;
@@ -15778,20 +15785,23 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
         unread > 0 ? "チャットを開く（未読" + unread + "件）" : "チャットを開く");
     });
   }
+  function rebuildDisplay(){
+    messages = serverMessages.concat(pending);
+  }
   function markRead(){
-    if(messages.length) lastSeenId = messages[messages.length - 1].id;
+    if(serverMessages.length) lastSeenId = serverMessages[serverMessages.length - 1].id;
     if(unread !== 0){ unread = 0; updateBadge(); }
   }
   function countUnread(session){
     if(lastSeenId === null) return 0;
     var idx = -1;
-    for(var i = 0; i < messages.length; i++){
-      if(messages[i].id === lastSeenId){ idx = i; break; }
+    for(var i = 0; i < serverMessages.length; i++){
+      if(serverMessages[i].id === lastSeenId){ idx = i; break; }
     }
     var from = idx >= 0 ? idx + 1 : 0;
     var n = 0;
-    for(var j = from; j < messages.length; j++){
-      if(!session || messages[j].nickname !== session.nickname) n++;
+    for(var j = from; j < serverMessages.length; j++){
+      if(!session || serverMessages[j].nickname !== session.nickname) n++;
     }
     return n;
   }
@@ -15816,9 +15826,12 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       var html = "";
       messages.forEach(function(m){
         var mine = session && m.nickname === session.nickname;
-        html += '<div class="chat-msg' + (mine ? " mine" : "") + '">' +
+        var timeLabel = formatTime(m.at);
+        if(m.pending) timeLabel = (timeLabel ? timeLabel + " " : "") + "送信中…";
+        html += '<div class="chat-msg' + (mine ? " mine" : "") +
+          (m.pending ? " pending" : "") + '">' +
           '<p class="chat-meta"><b>' + escHtml(m.nickname) + "</b>" +
-          (formatTime(m.at) ? "<time>" + escHtml(formatTime(m.at)) + "</time>" : "") +
+          (timeLabel ? "<time>" + escHtml(timeLabel) + "</time>" : "") +
           '</p><div class="chat-bubble">' + escHtml(m.text) + "</div></div>";
       });
       list.innerHTML = html;
@@ -15870,19 +15883,32 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     var session = getSession();
     if(!session){
       if(sessionId !== null){
-        sessionId = null; messages = []; signature = "";
+        sessionId = null; serverMessages = []; pending = []; rebuildDisplay();
+        signature = "";
         lastSeenId = null; unread = 0; loadedOnce = false; loadFailed = false;
         updateBadge(); render(null, true); syncComposer();
       }
       return Promise.resolve();
     }
     if(session.id !== sessionId){
-      sessionId = session.id; messages = []; signature = "";
+      sessionId = session.id; serverMessages = []; pending = []; rebuildDisplay();
+      signature = "";
       lastSeenId = null; unread = 0; loadedOnce = false; loadFailed = false;
       updateBadge(); syncComposer();
     }
-    if(fetching) return Promise.resolve();
+    if(fetching){
+      /* 取得中に頼まれた分は、終わった直後にもう一度取りに行く */
+      fetchQueued = true;
+      fetchQueuedScroll = fetchQueuedScroll || !!forceScroll;
+      return Promise.resolve();
+    }
     fetching = true;
+    function runQueued(){
+      if(!fetchQueued) return;
+      var fs = fetchQueuedScroll;
+      fetchQueued = false; fetchQueuedScroll = false;
+      fetchMessages(fs);
+    }
     return apiFetch("/api/chat", {
       headers:{"Authorization":"Bearer " + session.token}
     }).then(function(data){
@@ -15895,25 +15921,58 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
         (next.length ? String(next[next.length - 1].id) : "");
       var changed = nextSig !== signature;
       var hadNew = changed && loadedOnce && next.length > 0 &&
-        (!messages.length ||
-         next[next.length - 1].id !== messages[messages.length - 1].id);
-      messages = next;
+        (!serverMessages.length ||
+         next[next.length - 1].id !== serverMessages[serverMessages.length - 1].id);
+      /* 楽観的表示の突き合わせ：前回なかったサーバー分の中に
+         同じ名前・同じ文面があれば、その送信は確定したものとして
+         仮表示を取り除く（同じ文面の連投でも件数分だけ消える） */
+      var knownIds = {};
+      serverMessages.forEach(function(m){
+        if(m.id != null) knownIds[String(m.id)] = true;
+      });
+      var fresh = next.filter(function(m){
+        return m.id == null || !knownIds[String(m.id)];
+      });
+      var pendingRemoved = 0;
+      if(pending.length && fresh.length){
+        pending = pending.filter(function(p){
+          for(var i = 0; i < fresh.length; i++){
+            if(fresh[i].nickname === p.nickname && fresh[i].text === p.text){
+              fresh.splice(i, 1);
+              pendingRemoved++;
+              return false;
+            }
+          }
+          return true;
+        });
+      }
+      /* 送信は成功したのに3分たっても一覧に現れない仮表示は片付ける */
+      var nowMs = Date.now();
+      var beforeExpire = pending.length;
+      pending = pending.filter(function(p){
+        return !(p.sent && nowMs - p.at > 180000);
+      });
+      pendingRemoved += beforeExpire - pending.length;
+      serverMessages = next;
+      rebuildDisplay();
       signature = nextSig;
       loadedOnce = true;
       loadFailed = false;
-      if(lastSeenId === null && messages.length){
-        lastSeenId = messages[messages.length - 1].id;
+      if(lastSeenId === null && serverMessages.length){
+        lastSeenId = serverMessages[serverMessages.length - 1].id;
       }
+      var displayChanged = changed || pendingRemoved > 0;
       if(isChatVisible()){
-        if(changed) render(session, forceScroll);
+        if(displayChanged) render(session, forceScroll);
         else if(forceScroll) scrollToBottom();
         markRead();
         if(hadNew && !nearBottom() && !forceScroll) newBtn.hidden = false;
       }else{
         unread = countUnread(session);
         updateBadge();
-        if(changed) render(session, false);
+        if(displayChanged) render(session, false);
       }
+      runQueued();
     }).catch(function(err){
       fetching = false;
       loadFailed = true;
@@ -15921,12 +15980,13 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
         showStatus(errorMessage(err, "メッセージを読み込めませんでした。通信環境を確認してください。"));
         if(!loadedOnce) render(session, true);
       }
+      runQueued();
     });
   }
 
   function syncComposer(){
     var session = getSession();
-    var canSend = !!session && !sending && input.value.trim().length > 0;
+    var canSend = !!session && input.value.trim().length > 0;
     sendBtn.disabled = !canSend;
     input.disabled = !session;
     input.placeholder = session ? "メッセージを入力" : "ログインすると送れます";
@@ -15942,10 +16002,27 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     e.preventDefault();
     var session = getSession();
     var text = input.value.trim();
-    if(!session || !text || sending) return;
+    if(!session || !text) return;
     if(text.length > MAX_LEN) text = text.slice(0, MAX_LEN);
-    sending = true;
+    /* 応答を待たずに先に画面へ出す。サーバーの一覧に現れた時点で
+       fetchMessages 側の突き合わせで仮表示と入れ替わる */
+    var optimistic = {
+      id:"pending-" + (++pendingSeq) + "-" + Date.now(),
+      nickname:session.nickname,
+      text:text,
+      at:Date.now(),
+      pending:true,
+      sent:false
+    };
+    pending.push(optimistic);
+    rebuildDisplay();
+    loadedOnce = true;
+    input.value = "";
+    autoGrow();
+    hideStatus();
+    render(session, true);
     syncComposer();
+    try{ input.focus({preventScroll:true}); }catch(err){ input.focus(); }
     apiFetch("/api/chat", {
       method:"POST",
       headers:{
@@ -15954,16 +16031,18 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       },
       body:JSON.stringify({text:text})
     }).then(function(){
-      sending = false;
-      input.value = "";
-      autoGrow();
-      hideStatus();
-      syncComposer();
-      return fetchMessages(true);
+      optimistic.sent = true;
+      return fetchMessages(false);
     }).catch(function(err){
-      sending = false;
-      syncComposer();
+      pending = pending.filter(function(p){ return p !== optimistic; });
+      rebuildDisplay();
+      render(getSession(), false);
       showStatus(errorMessage(err, "送信できませんでした。もう一度試してください。"));
+      if(!input.value){
+        input.value = text;
+        autoGrow();
+      }
+      syncComposer();
       input.focus();
     });
   });
@@ -15997,15 +16076,18 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     }
   };
 
-  /* 開いている間は5秒ごと、閉じている間は15秒ごとに新着確認 */
+  /* 開いている間は2秒ごと、閉じている間は15秒ごとに新着確認 */
   var tick = 0;
   setInterval(function(){
     tick++;
     if(document.visibilityState !== "visible") return;
     if(!getSession()) return;
-    if(isChatVisible()) fetchMessages(false);
-    else if(tick % 3 === 0) fetchMessages(false);
-  }, 5000);
+    if(isChatVisible()){
+      if(tick % 2 === 0) fetchMessages(false);
+    }else if(tick % 15 === 0){
+      fetchMessages(false);
+    }
+  }, 1000);
   setTimeout(function(){ fetchMessages(false); }, 1200);
   syncComposer();
 })();
