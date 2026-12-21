@@ -1411,7 +1411,7 @@
   }
   .dock button:hover::after,.dock button:focus-visible::after{opacity:1;transform:translateX(-50%) translateY(0)}
   .dock-sep{width:1px;align-self:stretch;margin:5px 1px;background:rgba(60,60,67,.30)}
-  @media(max-width:980px){
+  @media(max-width:1120px){
     .dock{gap:6px;padding:7px 9px 6px}
     .dock .icon-tile{width:42px;height:42px;border-radius:11px}
     .dock .icon-tile svg{width:27px;height:27px}
@@ -1984,6 +1984,193 @@
   .settings-actions{display:flex;gap:10px;flex-wrap:wrap}
   .settings-actions button{flex:1 1 180px}
 
+
+  /* アカウントアプリ／ログイン画面／みんなの成績 */
+  .icon-tile.account{background:linear-gradient(180deg,#64d2ff,#5e5ce6)}
+  #winAccount{left:max(12px,calc(50% - 430px));top:54px;width:min(640px,calc(100% - 264px));height:min(700px,calc(100% - 54px - 100px - var(--bottom-padding,0px)))}
+  .account-body{gap:18px}
+  .account-hero{
+    display:flex;gap:16px;align-items:center;padding:20px;border-radius:20px;color:#fff;
+    background:linear-gradient(135deg,#0a84ff,#5e5ce6);
+    box-shadow:0 12px 28px rgba(52,64,190,.28);
+  }
+  .account-avatar{
+    flex:0 0 auto;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;
+    background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.45);
+    font-size:25px;font-weight:800;line-height:1;overflow:hidden;
+  }
+  .account-avatar svg{width:34px;height:34px}
+  .account-hero-main{flex:1 1 auto;min-width:0}
+  .account-hero h2{margin:0;font-size:clamp(23px,5cqw,30px);line-height:1.3;letter-spacing:-.01em;overflow-wrap:anywhere}
+  .account-hero p{margin:4px 0 0;font-size:14.5px;line-height:1.65;color:rgba(255,255,255,.92);overflow-wrap:anywhere}
+  .account-card{
+    border:1px solid var(--line);background:var(--paper);border-radius:20px;
+    padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.05);
+  }
+  .account-card h3{margin:0 0 6px;font-size:18px;line-height:1.4}
+  .account-card .account-sub{margin:0 0 16px;color:var(--muted);font-size:14px;line-height:1.7}
+  .auth-tabs{
+    display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:18px;
+    border-radius:13px;background:var(--track);
+  }
+  .auth-tabs button{
+    border:none;background:transparent;color:var(--muted);border-radius:10px;
+    padding:10px 8px;min-height:44px;font-weight:700;font-size:15px;
+  }
+  .auth-tabs button[aria-selected="true"]{
+    background:var(--seg-selected);color:var(--ink);
+    box-shadow:0 1px 5px rgba(0,0,0,.14);
+  }
+  .auth-form{display:grid;gap:14px}
+  .auth-form[hidden]{display:none}
+  .account-field{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:13.5px;color:var(--muted)}
+  .account-field .field-hint{font-weight:500;font-size:12.5px;line-height:1.55}
+  .account-input{
+    width:100%;min-height:50px;border:1px solid transparent;border-radius:12px;
+    padding:11px 14px;background:var(--paper2);color:var(--ink);font-size:16px;min-width:0;
+  }
+  .account-input:focus{border-color:var(--blue);background:var(--paper);outline:none;box-shadow:0 0 0 3px var(--blue-tint)}
+  .password-row{display:flex;align-items:stretch}
+  .password-row .account-input{border-radius:12px 0 0 12px}
+  .password-row button{
+    flex:0 0 auto;border:1px solid transparent;border-left:none;border-radius:0 12px 12px 0;
+    background:var(--paper2);color:var(--blue);padding:0 14px;font-weight:700;font-size:13.5px;min-height:50px;
+  }
+  .password-row:focus-within .account-input{border-color:var(--blue);background:var(--paper);box-shadow:none}
+  .password-row:focus-within button{border-color:var(--blue);background:var(--paper)}
+  .account-submit{width:100%;min-height:52px;font-size:16.5px}
+  .account-status{
+    margin:0;border-radius:13px;padding:12px 14px;font-size:14px;line-height:1.65;
+    background:var(--blue-tint);color:var(--ink);overflow-wrap:anywhere;
+  }
+  .account-status[hidden]{display:none}
+  .account-status.error{background:var(--ng-bg);color:var(--ng);font-weight:600}
+  .account-status.success{background:var(--ok-bg);color:var(--ok);font-weight:600}
+  .account-status.warning{background:rgba(255,159,10,.16);color:var(--ink)}
+  .account-meta-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+  .account-meta{background:var(--paper2);border-radius:15px;padding:13px 10px;text-align:center;min-width:0}
+  .account-meta b{display:block;font-size:21px;line-height:1.25;color:var(--blue);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .account-meta span{display:block;margin-top:2px;font-size:12px;font-weight:600;color:var(--muted);line-height:1.45}
+  .account-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .account-actions .primary,.account-actions .ghost{min-height:48px}
+  .account-actions .account-logout{color:var(--ng)}
+  .account-sync-line{margin:14px 0 0;color:var(--muted);font-size:13.5px;line-height:1.7}
+  .ranking-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:8px}
+  .ranking-head>div{flex:1 1 auto;min-width:0}
+  .ranking-head h3{margin-bottom:2px}
+  .ranking-head p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.6}
+  .ranking-refresh{flex:0 0 auto;min-height:42px;padding:9px 16px}
+  .ranking-table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:14.5px}
+  .ranking-table th{
+    padding:9px 8px;text-align:left;color:var(--muted);font-size:12px;font-weight:700;
+    border-bottom:1px solid var(--line);white-space:nowrap;
+  }
+  .ranking-table td{padding:12px 8px;border-bottom:1px solid var(--line);vertical-align:middle;min-width:0}
+  .ranking-table tr:last-child td{border-bottom:none}
+  .ranking-table .rank-col{width:48px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
+  .ranking-table .num-col{width:92px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ranking-table .rate-col{width:78px}
+  .ranking-name{font-weight:700;line-height:1.45;overflow-wrap:anywhere}
+  .ranking-id{display:block;color:var(--muted);font-size:12px;font-weight:500;line-height:1.45;overflow-wrap:anywhere}
+  .ranking-you{
+    display:inline-block;margin-left:7px;padding:1px 8px;border-radius:999px;
+    background:var(--btn);color:#fff;font-size:11px;font-weight:800;line-height:1.65;vertical-align:1px;
+  }
+  .ranking-table tr.is-you td{background:var(--blue-tint)}
+  .ranking-table tr.is-you td:first-child{border-radius:12px 0 0 12px}
+  .ranking-table tr.is-you td:last-child{border-radius:0 12px 12px 0}
+  .ranking-empty,.ranking-error{
+    margin:8px 0 2px;border-radius:14px;padding:16px;background:var(--paper2);
+    color:var(--muted);font-size:14.5px;line-height:1.75;
+  }
+  .ranking-error{background:var(--ng-bg);color:var(--ng);font-weight:600}
+  .account-overlay{
+    position:fixed;inset:0;z-index:970;display:flex;align-items:center;justify-content:center;
+    padding:24px 18px;
+    padding-bottom:max(24px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    background:var(--wallpaper-bg);color:var(--ink);
+  }
+  .account-overlay[hidden]{display:none}
+  body.account-entry-open .desktop{pointer-events:none}
+  .account-login-card{
+    width:min(470px,100%);max-height:calc(100dvh - 48px - var(--bottom-padding,0px));
+    overflow:auto;overscroll-behavior:contain;border-radius:26px;padding:30px 30px 26px;
+    background:var(--win-bg);border:1px solid var(--line);
+    box-shadow:0 30px 84px rgba(0,0,0,.34),0 8px 24px rgba(0,0,0,.20);
+  }
+  .account-login-icon{
+    width:68px;height:68px;margin:0 auto 16px;border-radius:19px;display:grid;place-items:center;color:#fff;
+    background:linear-gradient(180deg,#64d2ff,#5e5ce6);
+    box-shadow:0 12px 28px rgba(52,64,190,.34),inset 0 1px 0 rgba(255,255,255,.42);
+  }
+  .account-login-icon svg{width:38px;height:38px}
+  .account-login-card h1{margin:0;text-align:center;font-size:clamp(25px,6vw,32px);line-height:1.3;letter-spacing:-.01em}
+  .account-login-lead{margin:9px 0 22px;text-align:center;color:var(--muted);font-size:14.5px;line-height:1.75}
+  .account-local-btn{
+    display:block;width:100%;margin-top:16px;border:none;background:none;color:var(--blue);
+    padding:10px 8px;min-height:44px;font-size:14.5px;font-weight:700;
+  }
+  .account-local-btn:hover{text-decoration:underline}
+  .account-login-note{margin:4px 0 0;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.65}
+  .account-pending{margin-top:16px;border-radius:15px;padding:15px;background:rgba(255,159,10,.16);font-size:14px;line-height:1.7}
+  .account-pending[hidden]{display:none}
+  .account-pending .account-actions{margin-top:12px}
+  .conflict-overlay{
+    position:fixed;inset:0;z-index:980;display:flex;align-items:center;justify-content:center;
+    padding:20px 16px;
+    padding-bottom:max(20px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    background:rgba(0,0,0,.42);
+    -webkit-backdrop-filter:blur(12px) saturate(150%);backdrop-filter:blur(12px) saturate(150%);
+  }
+  .conflict-overlay[hidden]{display:none}
+  .conflict-card{
+    width:min(680px,100%);max-height:calc(100dvh - 40px - var(--bottom-padding,0px));
+    overflow:auto;overscroll-behavior:contain;border-radius:24px;padding:26px;
+    background:var(--win-bg);color:var(--ink);border:1px solid var(--line);
+    box-shadow:0 30px 84px rgba(0,0,0,.42);
+  }
+  .conflict-card h2{margin:0 0 8px;font-size:clamp(22px,5vw,28px);line-height:1.35}
+  .conflict-card>p{margin:0 0 18px;color:var(--muted);font-size:14.5px;line-height:1.75}
+  .conflict-options{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .conflict-option{
+    border:1.5px solid var(--line);border-radius:18px;padding:17px;background:var(--paper);
+    display:flex;flex-direction:column;gap:10px;min-width:0;
+  }
+  .conflict-option.is-newer{border-color:var(--blue);background:var(--blue-tint)}
+  .conflict-option h3{margin:0;font-size:17px;line-height:1.4}
+  .conflict-newer-badge{
+    display:inline-block;margin-left:7px;padding:1px 8px;border-radius:999px;
+    background:var(--btn);color:#fff;font-size:11px;font-weight:800;line-height:1.65;vertical-align:2px;
+  }
+  .conflict-summary{margin:0;padding:0;list-style:none;color:var(--muted);font-size:13.5px;line-height:1.75}
+  .conflict-summary b{color:var(--ink)}
+  .conflict-option button{width:100%;min-height:50px;margin-top:auto}
+  .conflict-later{display:block;margin:14px auto 0;border:none;background:none;color:var(--blue);padding:10px 14px;min-height:44px;font-weight:700}
+  @media(max-width:620px){
+    .account-hero{padding:17px}
+    .account-avatar{width:52px;height:52px;font-size:21px}
+    .account-card{padding:17px}
+    .account-meta-grid{gap:7px}
+    .account-meta b{font-size:18px}
+    .ranking-table{font-size:13.5px}
+    .ranking-table th,.ranking-table td{padding-left:5px;padding-right:5px}
+    .ranking-table .rank-col{width:36px}
+    .ranking-table .num-col{width:76px}
+    .ranking-table .rate-col{width:62px}
+    .account-login-card{padding:25px 20px 22px;border-radius:23px}
+    .conflict-card{padding:22px 18px}
+    .conflict-options{grid-template-columns:1fr}
+  }
+  @media(max-width:380px){
+    .ranking-table .num-col{width:68px}
+    .ranking-table .rate-col{width:56px}
+    .account-actions .primary,.account-actions .ghost{flex:1 1 100%}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .account-local-btn,.conflict-later{transition:none}
+  }
+  @media print{.account-overlay,.conflict-overlay{display:none!important}}
+
   /* ===== ダークモード ===== */
   body.os-dark{
     color-scheme:dark;
@@ -2276,6 +2463,87 @@
   });
 })();
 </script>
+
+<!-- アカウント画面：合言葉ゲートのあと、デスクトップの前に表示する -->
+<div class="account-overlay" id="accountOverlay" role="dialog" aria-modal="true" aria-labelledby="accountOverlayTitle">
+  <div class="account-login-card">
+    <div class="account-login-icon" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="22" r="10" fill="rgba(255,255,255,.22)"/><path d="M13 53c3.5-11 10.5-16.5 19-16.5S47.5 42 51 53"/></svg></div>
+    <h1 id="accountOverlayTitle">アカウントにログイン</h1>
+    <p class="account-login-lead">合言葉とは別の、自分のアカウントです。ログインすると、学習記録やメモなどがサーバーから読み込まれ、別の端末でも続きができます。初めての人は「新規登録」から作ってください。</p>
+    <p class="account-status" data-account-status role="status" aria-live="polite" hidden></p>
+    <div data-auth-root>
+      <div class="auth-tabs" role="tablist" aria-label="ログインと新規登録の切り替え">
+        <button type="button" role="tab" data-auth-tab="login" aria-selected="true">ログイン</button>
+        <button type="button" role="tab" data-auth-tab="register" aria-selected="false">新規登録</button>
+      </div>
+      <form class="auth-form" data-auth-form="login" autocomplete="on">
+        <label class="account-field">アカウントID
+          <input class="account-input" name="id" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" placeholder="例：hiro123" required>
+        </label>
+        <label class="account-field">パスワード
+          <span class="password-row">
+            <input class="account-input" name="password" type="password" autocomplete="current-password" maxlength="128" placeholder="パスワード" required>
+            <button type="button" data-toggle-password aria-label="パスワードを表示する">表示</button>
+          </span>
+        </label>
+        <button type="submit" class="primary account-submit">ログインして始める</button>
+      </form>
+      <form class="auth-form" data-auth-form="register" autocomplete="on" hidden>
+        <label class="account-field">アカウントID
+          <input class="account-input" name="id" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="3" maxlength="20" pattern="[A-Za-z0-9]{3,20}" placeholder="英数字3〜20文字" required>
+          <span class="field-hint">ログインに使うIDです。あとから変更できません。</span>
+        </label>
+        <label class="account-field">ニックネーム
+          <input class="account-input" name="nickname" type="text" autocomplete="nickname" maxlength="24" placeholder="みんなの成績に表示される名前" required>
+        </label>
+        <label class="account-field">パスワード
+          <span class="password-row">
+            <input class="account-input" name="password" type="password" autocomplete="new-password" minlength="6" maxlength="128" placeholder="6文字以上" required>
+            <button type="button" data-toggle-password aria-label="パスワードを表示する">表示</button>
+          </span>
+        </label>
+        <label class="account-field">パスワード（確認）
+          <span class="password-row">
+            <input class="account-input" name="passwordConfirm" type="password" autocomplete="new-password" minlength="6" maxlength="128" placeholder="もう一度入力" required>
+            <button type="button" data-toggle-password aria-label="確認用パスワードを表示する">表示</button>
+          </span>
+        </label>
+        <button type="submit" class="primary account-submit">アカウントを作って始める</button>
+      </form>
+    </div>
+    <div class="account-pending" id="accountPending" hidden>
+      <b>同期するデータを選んでください。</b><br>
+      この端末とサーバーで内容が違うため、どちらを使うか確認が必要です。
+      <div class="account-actions">
+        <button type="button" class="primary" id="accountPendingResolve">同期方法を選ぶ</button>
+        <button type="button" class="ghost" id="accountPendingLogout">ログアウト</button>
+      </div>
+    </div>
+    <p class="account-login-note">ページを閉じるとログアウトされ、次回は再ログインが必要です。</p>
+  </div>
+</div>
+
+<!-- 同期競合ダイアログ -->
+<div class="conflict-overlay" id="syncConflictOverlay" role="dialog" aria-modal="true" aria-labelledby="syncConflictTitle" hidden>
+  <div class="conflict-card">
+    <h2 id="syncConflictTitle">どちらのデータを使いますか？</h2>
+    <p id="syncConflictLead">この端末とサーバーで、保存されている内容が違います。新しい方を優先するのがおすすめです。選ばなかった方の内容は、もう一方で上書きされます。</p>
+    <div class="conflict-options">
+      <section class="conflict-option" id="conflictServerOption">
+        <h3>サーバーのデータ<span class="conflict-newer-badge" data-conflict-newer hidden>新しい方</span></h3>
+        <ul class="conflict-summary" id="conflictServerSummary"></ul>
+        <button type="button" class="ghost" id="conflictUseServer">サーバーのデータを使う</button>
+      </section>
+      <section class="conflict-option" id="conflictLocalOption">
+        <h3>この端末のデータ<span class="conflict-newer-badge" data-conflict-newer hidden>新しい方</span></h3>
+        <ul class="conflict-summary" id="conflictLocalSummary"></ul>
+        <button type="button" class="ghost" id="conflictUseLocal">この端末のデータを使う</button>
+      </section>
+    </div>
+    <button type="button" class="conflict-later" id="conflictLater">あとで決める</button>
+  </div>
+</div>
+
 <!-- 明るさ調整の暗幕 -->
 <div class="os-dim" id="osDim" aria-hidden="true"></div>
 
@@ -2337,6 +2605,7 @@
           <button type="button" role="menuitem" data-menu-open="school"><span class="menu-check" data-menu-check="school" aria-hidden="true"></span>学校の予定</button>
           <button type="button" role="menuitem" data-menu-open="kanken"><span class="menu-check" data-menu-check="kanken" aria-hidden="true"></span>漢検対策</button>
           <button type="button" role="menuitem" data-menu-open="records"><span class="menu-check" data-menu-check="records" aria-hidden="true"></span>学習記録</button>
+          <button type="button" role="menuitem" data-menu-open="account"><span class="menu-check" data-menu-check="account" aria-hidden="true"></span>アカウント</button>
           <hr>
           <button type="button" role="menuitem" data-menu-open="settings"><span class="menu-check" data-menu-check="settings" aria-hidden="true"></span>設定</button>
         </div>
@@ -2429,6 +2698,11 @@
       <span class="icon-label">学習記録<small>履歴・苦手分析</small></span>
       <span class="run-dot" aria-hidden="true"></span>
     </button>
+    <button type="button" class="app-icon" data-open="account" aria-label="アカウントを開く">
+      <span class="icon-tile account"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="22" r="10" fill="rgba(255,255,255,.22)"/><path d="M13 53c3.5-11 10.5-16.5 19-16.5S47.5 42 51 53"/></svg></span>
+      <span class="icon-label">アカウント<small>同期・みんなの成績</small></span>
+      <span class="run-dot" aria-hidden="true"></span>
+    </button>
     <button type="button" class="app-icon" data-open="settings" aria-label="設定を開く">
       <span class="icon-tile settings"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="8" fill="rgba(255,255,255,.25)"/><path d="M32 7v9M32 48v9M7 32h9M48 32h9M14.3 14.3l6.4 6.4M43.3 43.3l6.4 6.4M49.7 14.3l-6.4 6.4M20.7 43.3l-6.4 6.4"/></svg></span>
       <span class="icon-label">設定<small>壁紙・表示</small></span>
@@ -2471,7 +2745,7 @@
     <div class="lead">
       <h1>範囲を選んで、1問ずつ解く。</h1>
       <p>高校入試と定期テスト、それぞれの出題傾向に沿ったオリジナル問題を出題します。国語・数学・理科・社会・英語の5教科から、教科・学年・細かく分けた単元を指定するか、範囲を言葉で入力してください。演習中は計算用紙（手書き＋メモ）も使えます。固定問題は現在<span id="bankCount"></span>問（5教科各400問・合計2,000問）で、数値や単語を変えた類題も出題されます。</p>
-      <div class="notice"><b>ブラウザ保存</b><span data-save-note>学習履歴は、このブラウザ内に保存されます。次に開いたときも残っていて、「学習記録」アプリで苦手単元や間違えた問題を見直せます。別の端末・ブラウザには引き継がれず、ブラウザのデータを消すと履歴も消えます。</span></div>
+      <div class="notice"><b>ブラウザ保存</b><span data-save-note>学習履歴は、このブラウザ内に保存されます。次に開いたときも残っていて、「学習記録」アプリで苦手単元や間違えた問題を見直せます。アカウントにログインして同期すると、別の端末でも続きができます。</span></div>
     </div>
 
     <div class="layout">
@@ -3253,7 +3527,7 @@
       <div class="app-body rec-body">
         <div class="rec-head">
           <h2>学習記録</h2>
-          <p data-save-note>過去問ドリルと漢検対策の結果、メモ、提出物チェック、単語帳の仕分け、時間割、カレンダーの予定は、このブラウザ内に保存されます。同じ端末・同じブラウザで開けば次回も残っています。別の端末には引き継がれず、ブラウザのデータを消すと記録も消えます。</p>
+          <p data-save-note>過去問ドリルと漢検対策の結果、メモ、提出物チェック、単語帳の仕分け、時間割、カレンダーの予定は、このブラウザ内に保存されます。アカウントにログインして同期すると、別の端末でも同じ記録を使えます。</p>
         </div>
         <div id="recSummary"></div>
         <div class="app-toolbar" style="margin-top:18px">
@@ -3288,6 +3562,106 @@
             <span class="app-status" id="recClearStatus" aria-live="polite"></span>
           </div>
         </div>
+      </div>
+    </div>
+    <div class="resize-handle" data-resize aria-hidden="true"></div>
+  </section>
+
+
+  <!-- ===== アプリ：アカウント ===== -->
+  <section class="window is-closed" id="winAccount" role="dialog" aria-label="アカウント" aria-hidden="true" tabindex="-1">
+    <div class="titlebar" data-drag>
+      <div class="traffic">
+        <button type="button" class="tl-close" data-act="close" aria-label="アカウントを閉じる"><span><i>×</i></span></button>
+        <button type="button" class="tl-min" data-act="minimize" aria-label="アカウントを最小化"><span><i>−</i></span></button>
+        <button type="button" class="tl-max" data-act="maximize" aria-label="アカウントを最大化" aria-pressed="false"><span><i>⤢</i></span></button>
+      </div>
+      <div class="win-title">アカウント</div>
+    </div>
+    <div class="window-body">
+      <div class="app-body account-body">
+        <div class="account-hero">
+          <div class="account-avatar" data-account-avatar aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="22" r="10" fill="rgba(255,255,255,.22)"/><path d="M13 53c3.5-11 10.5-16.5 19-16.5S47.5 42 51 53"/></svg></div>
+          <div class="account-hero-main">
+            <h2 data-account-title>アカウント</h2>
+            <p data-account-subtitle>ログインすると、記録を別の端末でも使えます。</p>
+          </div>
+        </div>
+        <p class="account-status" data-account-status role="status" aria-live="polite" hidden></p>
+
+        <section class="account-card" data-account-auth-card>
+          <h3>ログイン／新規登録</h3>
+          <p class="account-sub">合言葉とは別のアカウントです。ページを閉じるとログアウトされ、次回は再ログインが必要です。</p>
+          <div data-auth-root>
+      <div class="auth-tabs" role="tablist" aria-label="ログインと新規登録の切り替え">
+        <button type="button" role="tab" data-auth-tab="login" aria-selected="true">ログイン</button>
+        <button type="button" role="tab" data-auth-tab="register" aria-selected="false">新規登録</button>
+      </div>
+      <form class="auth-form" data-auth-form="login" autocomplete="on">
+        <label class="account-field">アカウントID
+          <input class="account-input" name="id" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" placeholder="例：hiro123" required>
+        </label>
+        <label class="account-field">パスワード
+          <span class="password-row">
+            <input class="account-input" name="password" type="password" autocomplete="current-password" maxlength="128" placeholder="パスワード" required>
+            <button type="button" data-toggle-password aria-label="パスワードを表示する">表示</button>
+          </span>
+        </label>
+        <button type="submit" class="primary account-submit">ログインして始める</button>
+      </form>
+      <form class="auth-form" data-auth-form="register" autocomplete="on" hidden>
+        <label class="account-field">アカウントID
+          <input class="account-input" name="id" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="3" maxlength="20" pattern="[A-Za-z0-9]{3,20}" placeholder="英数字3〜20文字" required>
+          <span class="field-hint">ログインに使うIDです。あとから変更できません。</span>
+        </label>
+        <label class="account-field">ニックネーム
+          <input class="account-input" name="nickname" type="text" autocomplete="nickname" maxlength="24" placeholder="みんなの成績に表示される名前" required>
+        </label>
+        <label class="account-field">パスワード
+          <span class="password-row">
+            <input class="account-input" name="password" type="password" autocomplete="new-password" minlength="6" maxlength="128" placeholder="6文字以上" required>
+            <button type="button" data-toggle-password aria-label="パスワードを表示する">表示</button>
+          </span>
+        </label>
+        <label class="account-field">パスワード（確認）
+          <span class="password-row">
+            <input class="account-input" name="passwordConfirm" type="password" autocomplete="new-password" minlength="6" maxlength="128" placeholder="もう一度入力" required>
+            <button type="button" data-toggle-password aria-label="確認用パスワードを表示する">表示</button>
+          </span>
+        </label>
+        <button type="submit" class="primary account-submit">アカウントを作って始める</button>
+      </form>
+    </div>
+        </section>
+
+        <section class="account-card" data-account-profile hidden>
+          <h3>データの同期</h3>
+          <p class="account-sub">学習記録・メモ・提出物・単語帳・時間割・カレンダー・学校の予定・設定を同期します。変更後は自動で同期を試みますが、今すぐ送ることもできます。</p>
+          <div class="account-meta-grid" aria-label="自分の成績">
+            <div class="account-meta"><b data-account-total>0</b><span>解いた問題</span></div>
+            <div class="account-meta"><b data-account-correct>0</b><span>正解</span></div>
+            <div class="account-meta"><b data-account-rate>—</b><span>正答率</span></div>
+          </div>
+          <div class="account-actions">
+            <button type="button" class="primary" id="accountSyncBtn">今すぐ同期</button>
+            <button type="button" class="ghost" id="accountResolveBtn" hidden>同期方法を選ぶ</button>
+            <button type="button" class="ghost account-logout" id="accountLogoutBtn">ログアウト</button>
+          </div>
+          <p class="account-sync-line" data-account-sync-line>まだ同期していません。</p>
+        </section>
+
+        <section class="account-card" aria-labelledby="rankingTitle">
+          <div class="ranking-head">
+            <div>
+              <h3 id="rankingTitle">みんなの成績</h3>
+              <p>過去問ドリルと漢検対策を合わせた、解いた問題数のランキングです。</p>
+            </div>
+            <button type="button" class="ghost ranking-refresh" id="rankingRefreshBtn">更新</button>
+          </div>
+          <div id="rankingBody" aria-live="polite">
+            <p class="ranking-empty">ランキングを読み込んでいます。</p>
+          </div>
+        </section>
       </div>
     </div>
     <div class="resize-handle" data-resize aria-hidden="true"></div>
@@ -3447,7 +3821,7 @@
             <button type="button" class="ghost" id="setResetOrder">アイコンの並びをリセット</button>
             <button type="button" class="ghost" id="setReload">ページを再読み込み</button>
           </div>
-          <p class="app-note" data-save-note style="margin-top:12px"><b>設定はブラウザに自動保存されます。</b>同じ端末・同じブラウザなら次回も残ります。</p>
+          <p class="app-note" data-save-note style="margin-top:12px"><b>設定はブラウザに自動保存されます。</b>アカウント同期の対象にもなります。</p>
           <p class="app-status" id="setStatus" aria-live="polite"></p>
         </section>
       </div>
@@ -3510,6 +3884,10 @@
     </button>
     <button type="button" data-open="records" data-label="学習記録" aria-label="学習記録を開く">
       <span class="icon-tile records"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 52h40"/><rect x="17" y="36" width="7" height="14" rx="2" fill="rgba(255,255,255,.85)" stroke="none"/><rect x="28.5" y="27" width="7" height="23" rx="2" fill="rgba(255,255,255,.85)" stroke="none"/><rect x="40" y="18" width="7" height="32" rx="2" fill="#fff" stroke="none"/><path d="M16 30l11-8 9 4 12-11"/></svg></span>
+      <span class="run-dot" aria-hidden="true"></span>
+    </button>
+    <button type="button" data-open="account" data-label="アカウント" aria-label="アカウントを開く">
+      <span class="icon-tile account"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="22" r="10" fill="rgba(255,255,255,.22)"/><path d="M13 53c3.5-11 10.5-16.5 19-16.5S47.5 42 51 53"/></svg></span>
       <span class="run-dot" aria-hidden="true"></span>
     </button>
     <button type="button" data-open="settings" data-label="設定" aria-label="設定を開く">
@@ -3853,6 +4231,29 @@ var Store = (function(){
             schoolEvents:null, schoolNextId:1, schoolSeedVersion:0, schoolDeletedSeedIds:[],
             os:null};
   }
+  function normalizeData(input){
+    var data = defaults();
+    if(input && typeof input === "object" && !Array.isArray(input)){
+      for(var k in data){ if(input[k] !== undefined) data[k] = input[k]; }
+    }
+    ["drill","kanken","todo"].forEach(function(k){
+      if(!Array.isArray(data[k])) data[k] = [];
+    });
+    if(typeof data.memo !== "string") data.memo = "";
+    if(!data.words || typeof data.words !== "object" || Array.isArray(data.words)) data.words = {};
+    if(typeof data.wordsDeck !== "string" || !data.wordsDeck) data.wordsDeck = "english";
+    if(typeof data.todoNextId !== "number" || !(data.todoNextId >= 1)) data.todoNextId = 1;
+    if(!data.timetable || typeof data.timetable !== "object" || Array.isArray(data.timetable)) data.timetable = {};
+    if(!Array.isArray(data.timetableTimes)) data.timetableTimes = defaults().timetableTimes;
+    if(!Array.isArray(data.events)) data.events = [];
+    if(typeof data.eventNextId !== "number" || !(data.eventNextId >= 1)) data.eventNextId = 1;
+    if(data.schoolEvents !== null && !Array.isArray(data.schoolEvents)) data.schoolEvents = null;
+    if(typeof data.schoolNextId !== "number" || !(data.schoolNextId >= 1)) data.schoolNextId = 1;
+    if(typeof data.schoolSeedVersion !== "number" || !(data.schoolSeedVersion >= 0)) data.schoolSeedVersion = 0;
+    if(!Array.isArray(data.schoolDeletedSeedIds)) data.schoolDeletedSeedIds = [];
+    if(data.os !== null && (typeof data.os !== "object" || Array.isArray(data.os))) data.os = null;
+    return data;
+  }
   var backend = null;
   try{
     window.localStorage.setItem(KEY + ":probe", "1");
@@ -3863,32 +4264,14 @@ var Store = (function(){
   if(backend){
     try{
       var raw = backend.getItem(KEY);
-      if(raw){
-        var parsed = JSON.parse(raw);
-        if(parsed && typeof parsed === "object"){
-          var d = defaults();
-          for(var k in d){ if(parsed[k] !== undefined) d[k] = parsed[k]; }
-          data = d;
-        }
-      }
+      if(raw) data = normalizeData(JSON.parse(raw));
     }catch(e){ data = defaults(); }
   }
-  ["drill","kanken","todo"].forEach(function(k){
-    if(!Array.isArray(data[k])) data[k] = [];
-  });
-  if(typeof data.memo !== "string") data.memo = "";
-  if(!data.words || typeof data.words !== "object") data.words = {};
-  if(typeof data.todoNextId !== "number" || !(data.todoNextId >= 1)) data.todoNextId = 1;
-  if(!data.timetable || typeof data.timetable !== "object" || Array.isArray(data.timetable)) data.timetable = {};
-  if(!Array.isArray(data.timetableTimes)) data.timetableTimes = defaults().timetableTimes;
-  if(!Array.isArray(data.events)) data.events = [];
-  if(typeof data.eventNextId !== "number" || !(data.eventNextId >= 1)) data.eventNextId = 1;
-  if(data.schoolEvents !== null && !Array.isArray(data.schoolEvents)) data.schoolEvents = null;
-  if(typeof data.schoolNextId !== "number" || !(data.schoolNextId >= 1)) data.schoolNextId = 1;
-  if(typeof data.schoolSeedVersion !== "number" || !(data.schoolSeedVersion >= 0)) data.schoolSeedVersion = 0;
-  if(!Array.isArray(data.schoolDeletedSeedIds)) data.schoolDeletedSeedIds = [];
-  var clearHandlers = [];
-  function save(){
+  var clearHandlers = [], replaceHandlers = [], saveHandlers = [];
+  function notify(handlers){
+    handlers.slice().forEach(function(fn){ try{ fn(); }catch(e){} });
+  }
+  function persist(){
     if(data.drill.length > MAX_SESSIONS) data.drill = data.drill.slice(-MAX_SESSIONS);
     if(data.kanken.length > MAX_SESSIONS) data.kanken = data.kanken.slice(-MAX_SESSIONS);
     if(!backend) return false;
@@ -3905,17 +4288,34 @@ var Store = (function(){
       }catch(e2){ return false; }
     }
   }
+  function save(){
+    var result = persist();
+    notify(saveHandlers);
+    return result;
+  }
   function clearAll(){
     data = defaults();
     if(backend){ try{ backend.removeItem(KEY); }catch(e){} }
-    clearHandlers.forEach(function(fn){ try{ fn(); }catch(e){} });
+    notify(clearHandlers);
+    notify(saveHandlers);
+  }
+  function replaceData(next){
+    data = normalizeData(next);
+    var result = persist();
+    notify(replaceHandlers);
+    return result;
   }
   return {
     get data(){ return data; },
     persistent: !!backend,
     save: save,
     clearAll: clearAll,
+    replaceData: replaceData,
+    defaults: defaults,
+    normalizeData: normalizeData,
     onClear: function(fn){ clearHandlers.push(fn); },
+    onReplace: function(fn){ replaceHandlers.push(fn); },
+    onSave: function(fn){ saveHandlers.push(fn); },
     addDrill: function(rec){ data.drill.push(rec); save(); },
     addKanken: function(rec){ data.kanken.push(rec); save(); }
   };
@@ -6701,6 +7101,7 @@ var APPS = {
   school:{el:$("winSchool"), title:"学校の予定", minW:380, minH:520}
   ,kanken:{el:$("winKanken"), title:"漢検対策", minW:360, minH:480}
   ,records:{el:$("winRecords"), title:"学習記録", minW:340, minH:420}
+  ,account:{el:$("winAccount"), title:"アカウント", minW:340, minH:480}
   ,settings:{el:$("winSettings"), title:"設定", minW:340, minH:440}
 };
 var zTop = 10;
@@ -6769,6 +7170,7 @@ function openApp(key){
   if(key === "drill") requestAnimationFrame(resizeScratchCanvas);
   if(key === "kanken" && window.kankenFit) requestAnimationFrame(window.kankenFit);
   if(key === "records" && window.renderRecords) window.renderRecords();
+  if(key === "account" && window.renderAccount) window.renderAccount();
 }
 function hideWin(key, mode){
   var el = APPS[key].el;
@@ -7218,6 +7620,12 @@ Object.keys(APPS).forEach(function(key){
   Store.onClear(function(){
     clearTimeout(saveTimer);
     text.value = "";
+    updateCount();
+    status.textContent = "";
+  });
+  Store.onReplace(function(){
+    clearTimeout(saveTimer);
+    text.value = Store.data.memo || "";
     updateCount();
     status.textContent = "";
   });
@@ -7696,7 +8104,14 @@ Object.keys(APPS).forEach(function(key){
   var flipped = false;
   var suppressSave = false;
   /* 保存済みの仕分け・順番・位置を復元する */
-  (function restoreWords(){
+  function restoreWords(){
+    Object.keys(DECKS).forEach(function(key){
+      state[key] = {
+        order: DECKS[key].cards.map(function(_, i){ return i; }),
+        pos: 0, known: {}, unknown: {}
+      };
+    });
+    current = "english";
     var saved = Store.data.words || {};
     Object.keys(DECKS).forEach(function(key){
       var sv = saved[key];
@@ -7727,7 +8142,8 @@ Object.keys(APPS).forEach(function(key){
     document.querySelectorAll("#wordsDeckPick [data-deck]").forEach(function(b){
       b.setAttribute("aria-pressed", String(b.getAttribute("data-deck") === current));
     });
-  })();
+  }
+  restoreWords();
   function persistWords(){
     if(suppressSave) return;
     var out = {};
@@ -7755,6 +8171,12 @@ Object.keys(APPS).forEach(function(key){
     document.querySelectorAll("#wordsDeckPick [data-deck]").forEach(function(b){
       b.setAttribute("aria-pressed", String(b.getAttribute("data-deck") === current));
     });
+    render("");
+    suppressSave = false;
+  });
+  Store.onReplace(function(){
+    suppressSave = true;
+    restoreWords();
     render("");
     suppressSave = false;
   });
@@ -7839,16 +8261,21 @@ Object.keys(APPS).forEach(function(key){
 (function(){
   var form = $("todoForm");
   if(!form) return;
-  var items = (Store.data.todo || []).filter(function(it){
-    return it && typeof it.title === "string" && it.title;
-  }).map(function(it){
-    return {id:Number(it.id) || 0, title:it.title,
-            subject:typeof it.subject === "string" ? it.subject : "",
-            due:typeof it.due === "string" ? it.due : "",
-            done:!!it.done};
-  });
-  var nextId = Store.data.todoNextId || 1;
-  items.forEach(function(it){ if(it.id >= nextId) nextId = it.id + 1; });
+  var items = [];
+  var nextId = 1;
+  function loadTodo(){
+    items = (Store.data.todo || []).filter(function(it){
+      return it && typeof it.title === "string" && it.title;
+    }).map(function(it){
+      return {id:Number(it.id) || 0, title:it.title,
+              subject:typeof it.subject === "string" ? it.subject : "",
+              due:typeof it.due === "string" ? it.due : "",
+              done:!!it.done};
+    });
+    nextId = Store.data.todoNextId || 1;
+    items.forEach(function(it){ if(it.id >= nextId) nextId = it.id + 1; });
+  }
+  loadTodo();
   var suppressSave = false;
   function persistTodo(){
     if(suppressSave) return;
@@ -7860,6 +8287,13 @@ Object.keys(APPS).forEach(function(key){
     suppressSave = true;
     items = [];
     nextId = 1;
+    $("todoStatus").textContent = "";
+    render();
+    suppressSave = false;
+  });
+  Store.onReplace(function(){
+    suppressSave = true;
+    loadTodo();
     $("todoStatus").textContent = "";
     render();
     suppressSave = false;
@@ -8282,12 +8716,18 @@ Object.keys(APPS).forEach(function(key){
   var DOW = ["日","月","火","水","木","金","土"];
   var PERIODS = 7;
   var DEFAULT_TIMES = ["08:50","09:50","10:50","11:50","13:40","14:40","15:40"];
-  var table = Store.data.timetable || {};
-  var times = (Store.data.timetableTimes || []).slice(0, PERIODS);
-  while(times.length < PERIODS) times.push(DEFAULT_TIMES[times.length]);
-  times = times.map(function(t, i){
-    return (typeof t === "string" && /^\d{2}:\d{2}$/.test(t)) ? t : DEFAULT_TIMES[i];
-  });
+  var table = {};
+  var times = DEFAULT_TIMES.slice();
+  function loadTimetable(){
+    table = (Store.data.timetable && typeof Store.data.timetable === "object")
+      ? Store.data.timetable : {};
+    times = (Store.data.timetableTimes || []).slice(0, PERIODS);
+    while(times.length < PERIODS) times.push(DEFAULT_TIMES[times.length]);
+    times = times.map(function(t, i){
+      return (typeof t === "string" && /^\d{2}:\d{2}$/.test(t)) ? t : DEFAULT_TIMES[i];
+    });
+  }
+  loadTimetable();
   var suppressSave = false;
 
   function esc(str){
@@ -8423,6 +8863,14 @@ Object.keys(APPS).forEach(function(key){
     $("ttStatus").textContent = "";
     suppressSave = false;
   });
+  Store.onReplace(function(){
+    suppressSave = true;
+    loadTimetable();
+    build();
+    updateSummary();
+    $("ttStatus").textContent = "";
+    suppressSave = false;
+  });
 
   build();
   updateSummary();
@@ -8451,16 +8899,21 @@ Object.keys(APPS).forEach(function(key){
   }
 
   /* 予定データ（ブラウザ保存） */
-  var events = (Store.data.events || []).filter(function(ev){
-    return ev && typeof ev.title === "string" && ev.title &&
-           typeof ev.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(ev.date);
-  }).map(function(ev){
-    return {id:Number(ev.id) || 0, date:ev.date, title:ev.title,
-            time:(typeof ev.time === "string" && /^\d{2}:\d{2}$/.test(ev.time)) ? ev.time : "",
-            memo:typeof ev.memo === "string" ? ev.memo : ""};
-  });
-  var nextId = Store.data.eventNextId || 1;
-  events.forEach(function(ev){ if(ev.id >= nextId) nextId = ev.id + 1; });
+  var events = [];
+  var nextId = 1;
+  function loadEvents(){
+    events = (Store.data.events || []).filter(function(ev){
+      return ev && typeof ev.title === "string" && ev.title &&
+             typeof ev.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(ev.date);
+    }).map(function(ev){
+      return {id:Number(ev.id) || 0, date:ev.date, title:ev.title,
+              time:(typeof ev.time === "string" && /^\d{2}:\d{2}$/.test(ev.time)) ? ev.time : "",
+              memo:typeof ev.memo === "string" ? ev.memo : ""};
+    });
+    nextId = Store.data.eventNextId || 1;
+    events.forEach(function(ev){ if(ev.id >= nextId) nextId = ev.id + 1; });
+  }
+  loadEvents();
   var editingId = null;
   var suppressSave = false;
   function persistEvents(){
@@ -8676,6 +9129,14 @@ Object.keys(APPS).forEach(function(key){
     suppressSave = true;
     events = [];
     nextId = 1;
+    resetForm();
+    $("calEventStatus").textContent = "";
+    render();
+    suppressSave = false;
+  });
+  Store.onReplace(function(){
+    suppressSave = true;
+    loadEvents();
     resetForm();
     $("calEventStatus").textContent = "";
     render();
@@ -9266,6 +9727,16 @@ Object.keys(APPS).forEach(function(key){
     lastTodayHtml = null;
     renderAll();
   });
+  Store.onReplace(function(){
+    suppressSchoolSave = true;
+    resetSchoolForm();
+    if($("schoolStatus")) $("schoolStatus").textContent = "";
+    loadSchool();
+    suppressSchoolSave = false;
+    lastSchoolHtml = null;
+    lastTodayHtml = null;
+    renderAll();
+  });
 
   /* 日付・時刻が変わったら自動で切り替える（内容が同じ間は再描画しない） */
   setInterval(renderAll, 15000);
@@ -9471,6 +9942,7 @@ updateDesktopState();
     if(sharePanelOpen) refreshSharePreview();
   }
   window.renderRecords = renderRecords;
+  Store.onReplace(function(){ renderRecords(); });
 
   /* フィルタ */
   $("recFilter").addEventListener("click", function(e){
@@ -13376,9 +13848,18 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     });
   }
   function dockSep(){ return dockBox ? dockBox.querySelector(".dock-sep") : null; }
+  function orderWithAccount(order){
+    var out = Array.isArray(order) ? order.slice() : [];
+    if(out.length && out.indexOf("account") < 0){
+      var idx = out.indexOf("settings");
+      if(idx >= 0) out.splice(idx, 0, "account");
+      else out.push("account");
+    }
+    return out;
+  }
   function restoreOrders(){
-    applyOrder(iconsBox, ".app-icon", os.iconOrder, null);
-    applyOrder(dockBox, "button[data-open]", os.dockOrder, dockSep());
+    applyOrder(iconsBox, ".app-icon", orderWithAccount(os.iconOrder), null);
+    applyOrder(dockBox, "button[data-open]", orderWithAccount(os.dockOrder), dockSep());
   }
 
   /* ---------- 通知データ（通知センター・バッジ・ロック画面で共用） ---------- */
@@ -13818,7 +14299,8 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     words:"単語帳 英単語 漢字", todo:"提出物 宿題 チェック",
     units:"単位変換 換算", graph:"グラフ 関数", calendar:"カレンダー 予定",
     timetable:"時間割 授業", school:"学校の予定 行事 テスト",
-    kanken:"漢検 漢字検定", records:"学習記録 履歴 苦手", settings:"設定 壁紙 表示"
+    kanken:"漢検 漢字検定", records:"学習記録 履歴 苦手",
+    account:"アカウント ログイン 同期 みんなの成績 ランキング", settings:"設定 壁紙 表示"
   };
   function normalize(s){
     return String(s).toLowerCase().replace(/[\u30a1-\u30f6]/g, function(c){
@@ -14326,6 +14808,1110 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       applyAppearance();
       if(lockScreen && !os.lockScreen) lockScreen.classList.add("os-lock-hidden");
     });
+  }
+  if(Store.onReplace){
+    Store.onReplace(function(){
+      os = loadOs();
+      restoreOrders();
+      applyAppearance();
+      if(lockScreen && !os.lockScreen) lockScreen.classList.add("os-lock-hidden");
+    });
+  }
+})();
+</script>
+<script>
+/* ================= アプリ：アカウント／同期／みんなの成績 =================
+   合言葉ゲートとは別に、自分のアカウントでログインして使う。
+   トークンは sessionStorage にだけ保存するので、ページを閉じると
+   次回は再ログインが必要になる。学習データ自体は既存の Store
+   （localStorage）に入り、ログイン中はサーバーと同期する。
+   合言葉の解錠状態とトークンは同期データに含めない。 */
+(function(){
+  "use strict";
+  var API_BASE = "https://drill-api.hiro-guitar0000.workers.dev";
+  var SESSION_KEY = "kakomon-drill-account-session-v1";
+  var META_KEY = "kakomon-drill-account-sync-v1";
+  var DEFAULT_ORDER = ["drill","range","memo","calc","timer","words","todo","units",
+    "graph","calendar","timetable","school","kanken","records","account","settings"];
+  var OLD_DEFAULT_ORDER = DEFAULT_ORDER.filter(function(k){ return k !== "account"; });
+  var OS_DEFAULTS = {
+    wallpaper:"aurora", accent:"blue", fontScale:1, dark:false,
+    brightness:100, focus:false, widgets:true, lockScreen:true
+  };
+  var ACCOUNT_ICON = '<svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="22" r="10" fill="rgba(255,255,255,.22)"/><path d="M13 53c3.5-11 10.5-16.5 19-16.5S47.5 42 51 53"/></svg>';
+
+  function el(id){ return document.getElementById(id); }
+  function escHtml(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function clone(value){
+    if(value === undefined) return undefined;
+    return JSON.parse(JSON.stringify(value));
+  }
+  function stableStringify(value){
+    if(value === null || typeof value !== "object") return JSON.stringify(value);
+    if(Array.isArray(value)){
+      return "[" + value.map(stableStringify).join(",") + "]";
+    }
+    return "{" + Object.keys(value).sort().map(function(k){
+      return JSON.stringify(k) + ":" + stableStringify(value[k]);
+    }).join(",") + "}";
+  }
+  function hashString(str){
+    var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for(var i = 0; i < str.length; i++){
+      var ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (h2 >>> 0).toString(16).padStart(8, "0") + (h1 >>> 0).toString(16).padStart(8, "0");
+  }
+  function parseTime(value){
+    if(value === null || value === undefined || value === "") return 0;
+    if(typeof value === "number" && isFinite(value)){
+      return value < 100000000000 ? Math.round(value * 1000) : Math.round(value);
+    }
+    if(typeof value === "string" && /^\d+$/.test(value.trim())){
+      return parseTime(Number(value.trim()));
+    }
+    var t = Date.parse(value);
+    return isNaN(t) ? 0 : t;
+  }
+  function formatDateTime(ms){
+    if(!ms) return "不明";
+    var d = new Date(ms);
+    function pad(n){ return ("0" + n).slice(-2); }
+    return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日 " +
+      pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+  function storageGet(storage, key){
+    try{ return storage ? storage.getItem(key) : null; }catch(e){ return null; }
+  }
+  function storageSet(storage, key, value){
+    try{ if(storage) storage.setItem(key, value); return true; }catch(e){ return false; }
+  }
+  function storageRemove(storage, key){
+    try{ if(storage) storage.removeItem(key); }catch(e){}
+  }
+  function sessionStorageSafe(){
+    try{ return window.sessionStorage; }catch(e){ return null; }
+  }
+  function localStorageSafe(){
+    try{ return window.localStorage; }catch(e){ return null; }
+  }
+
+  var session = null;
+  try{
+    var savedSession = JSON.parse(storageGet(sessionStorageSafe(), SESSION_KEY) || "null");
+    if(savedSession && typeof savedSession.token === "string" && savedSession.token &&
+       typeof savedSession.id === "string" && savedSession.id){
+      session = {
+        token:savedSession.token,
+        id:savedSession.id,
+        nickname:typeof savedSession.nickname === "string" && savedSession.nickname
+          ? savedSession.nickname : savedSession.id
+      };
+    }
+  }catch(e){ session = null; }
+  var meta = {ownerHash:"", baseHash:"", lastSyncAt:0, localModifiedAt:0, serverUpdated:0};
+  try{
+    var savedMeta = JSON.parse(storageGet(localStorageSafe(), META_KEY) || "null");
+    if(savedMeta && typeof savedMeta === "object"){
+      meta.ownerHash = typeof savedMeta.ownerHash === "string" ? savedMeta.ownerHash : "";
+      meta.baseHash = typeof savedMeta.baseHash === "string" ? savedMeta.baseHash : "";
+      meta.lastSyncAt = parseTime(savedMeta.lastSyncAt);
+      meta.localModifiedAt = parseTime(savedMeta.localModifiedAt);
+      meta.serverUpdated = parseTime(savedMeta.serverUpdated);
+    }
+  }catch(e){}
+  function saveMeta(){
+    storageSet(localStorageSafe(), META_KEY, JSON.stringify(meta));
+  }
+  function saveSession(){
+    if(session) storageSet(sessionStorageSafe(), SESSION_KEY, JSON.stringify(session));
+    else storageRemove(sessionStorageSafe(), SESSION_KEY);
+  }
+
+  /* ---------- 同期データの正規化 ---------- */
+  function parseDataInput(input){
+    if(typeof input === "string"){
+      try{ return JSON.parse(input); }catch(e){ return null; }
+    }
+    return input;
+  }
+  function sortedRecords(records){
+    return clone(Array.isArray(records) ? records : []).sort(function(a, b){
+      var at = String((a && a.at) || ""), bt = String((b && b.at) || "");
+      if(at !== bt) return at < bt ? -1 : 1;
+      var ai = String((a && a.id) || ""), bi = String((b && b.id) || "");
+      return ai < bi ? -1 : (ai > bi ? 1 : 0);
+    });
+  }
+  function canonicalWords(words){
+    var out = {};
+    if(!words || typeof words !== "object" || Array.isArray(words)) return out;
+    Object.keys(words).sort().forEach(function(deck){
+      var sv = words[deck];
+      if(!sv || typeof sv !== "object" || Array.isArray(sv)) return;
+      function numberList(list){
+        var seen = {}, result = [];
+        (Array.isArray(list) ? list : []).forEach(function(v){
+          var n = Number(v);
+          if(isFinite(n) && n >= 0 && Math.floor(n) === n && !seen[n]){
+            seen[n] = true;
+            result.push(n);
+          }
+        });
+        return result.sort(function(a, b){ return a - b; });
+      }
+      var known = numberList(sv.known);
+      var unknown = numberList(sv.unknown).filter(function(n){ return known.indexOf(n) < 0; });
+      var pos = (typeof sv.pos === "number" && isFinite(sv.pos) && sv.pos > 0)
+        ? Math.floor(sv.pos) : 0;
+      var order = [];
+      var seenOrder = {};
+      (Array.isArray(sv.order) ? sv.order : []).forEach(function(v){
+        var n = Number(v);
+        if(isFinite(n) && n >= 0 && Math.floor(n) === n && !seenOrder[n]){
+          seenOrder[n] = true;
+          order.push(n);
+        }
+      });
+      var sequential = order.every(function(n, i){ return n === i; });
+      var entry = {};
+      if(known.length) entry.known = known;
+      if(unknown.length) entry.unknown = unknown;
+      if(pos) entry.pos = pos;
+      if(order.length && !sequential) entry.order = order;
+      if(Object.keys(entry).length) out[deck] = entry;
+    });
+    return out;
+  }
+  function canonicalOs(os){
+    if(!os || typeof os !== "object" || Array.isArray(os)) return null;
+    var out = {};
+    Object.keys(OS_DEFAULTS).forEach(function(k){
+      if(os[k] !== undefined && os[k] !== OS_DEFAULTS[k]) out[k] = clone(os[k]);
+    });
+    ["iconOrder","dockOrder"].forEach(function(k){
+      if(!Array.isArray(os[k]) || !os[k].length) return;
+      var order = os[k].filter(function(key){ return DEFAULT_ORDER.indexOf(key) >= 0; });
+      var isDefault = stableStringify(order) === stableStringify(DEFAULT_ORDER) ||
+        stableStringify(order) === stableStringify(OLD_DEFAULT_ORDER);
+      if(order.length && !isDefault) out[k] = order;
+    });
+    return Object.keys(out).length ? out : null;
+  }
+  function canonicalData(input){
+    var raw = parseDataInput(input);
+    var d = Store.normalizeData(clone(raw && typeof raw === "object" ? raw : {}));
+    var out = Store.defaults();
+    out.v = 1;
+    out.drill = sortedRecords(d.drill);
+    out.kanken = sortedRecords(d.kanken);
+    out.memo = d.memo;
+    out.todo = clone(d.todo);
+    out.todoNextId = d.todo.length ? Math.max(1, d.todoNextId) : 1;
+    out.todo.forEach(function(it){
+      if(it && Number(it.id) >= out.todoNextId) out.todoNextId = Number(it.id) + 1;
+    });
+    out.words = canonicalWords(d.words);
+    out.wordsDeck = d.wordsDeck || "english";
+    out.timetable = {};
+    Object.keys(d.timetable).sort().forEach(function(k){
+      var v = d.timetable[k];
+      if(typeof v === "string" && v.trim()) out.timetable[k] = v;
+    });
+    var defaultTimes = Store.defaults().timetableTimes;
+    out.timetableTimes = defaultTimes.map(function(def, i){
+      var t = d.timetableTimes[i];
+      return (typeof t === "string" && /^\d{2}:\d{2}$/.test(t)) ? t : def;
+    });
+    out.events = clone(d.events);
+    out.eventNextId = d.events.length ? Math.max(1, d.eventNextId) : 1;
+    out.events.forEach(function(ev){
+      if(ev && Number(ev.id) >= out.eventNextId) out.eventNextId = Number(ev.id) + 1;
+    });
+
+    var deletedSeedIds = [];
+    (d.schoolDeletedSeedIds || []).forEach(function(id){
+      if(typeof id === "string" && deletedSeedIds.indexOf(id) < 0) deletedSeedIds.push(id);
+    });
+    deletedSeedIds.sort();
+    var schoolItems = Array.isArray(d.schoolEvents) ? clone(d.schoolEvents) : null;
+    if(schoolItems){
+      schoolItems.sort(function(a, b){
+        var ad = String((a && a.date) || ""), bd = String((b && b.date) || "");
+        if(ad !== bd) return ad < bd ? -1 : 1;
+        var at = String((a && a.title) || ""), bt = String((b && b.title) || "");
+        if(at !== bt) return at < bt ? -1 : 1;
+        var ai = String((a && a.id) || ""), bi = String((b && b.id) || "");
+        return ai < bi ? -1 : (ai > bi ? 1 : 0);
+      });
+    }
+    var onlySeed = schoolItems && schoolItems.length === 1 && !deletedSeedIds.length &&
+      (schoolItems[0].seedId === "seed-shindan-2027" ||
+       String(schoolItems[0].id) === "seed-shindan-2027") &&
+      !schoolItems[0].userEdited;
+    if(!schoolItems || onlySeed){
+      out.schoolEvents = null;
+      out.schoolNextId = 1;
+      out.schoolSeedVersion = 0;
+      out.schoolDeletedSeedIds = [];
+    }else{
+      out.schoolEvents = schoolItems;
+      out.schoolNextId = Math.max(1, d.schoolNextId || 1);
+      schoolItems.forEach(function(it){
+        if(it && typeof it.id === "number" && it.id >= out.schoolNextId){
+          out.schoolNextId = it.id + 1;
+        }
+      });
+      out.schoolSeedVersion = d.schoolSeedVersion || 0;
+      out.schoolDeletedSeedIds = deletedSeedIds;
+    }
+    out.os = canonicalOs(d.os);
+    return out;
+  }
+  function hashData(data){
+    return hashString(stableStringify(canonicalData(data)));
+  }
+  function isMeaningfulData(data){
+    return stableStringify(canonicalData(data)) !==
+      stableStringify(canonicalData(Store.defaults()));
+  }
+  function statsForData(data){
+    var d = canonicalData(data);
+    var total = 0, correct = 0;
+    d.drill.concat(d.kanken).forEach(function(rec){
+      var t = Math.max(0, Number(rec && rec.total) || 0);
+      var c = Math.max(0, Number(rec && rec.correct) || 0);
+      total += t;
+      correct += Math.min(c, t);
+    });
+    return {total:total, correct:correct};
+  }
+  function latestRecordTime(data){
+    var d = canonicalData(data), latest = 0;
+    d.drill.concat(d.kanken).forEach(function(rec){
+      latest = Math.max(latest, parseTime(rec && rec.at));
+    });
+    return latest;
+  }
+  function dataSummary(data, updatedAt){
+    var d = canonicalData(data);
+    var stats = statsForData(d);
+    var openTodo = d.todo.filter(function(it){ return it && !it.done; }).length;
+    var schoolCount = Array.isArray(d.schoolEvents) ? d.schoolEvents.length : 0;
+    var knownWords = 0;
+    Object.keys(d.words).forEach(function(deck){
+      knownWords += (d.words[deck].known || []).length;
+    });
+    return [
+      ["更新", formatDateTime(updatedAt)],
+      ["解いた問題", stats.total + "問（正解 " + stats.correct + "問）"],
+      ["演習記録", (d.drill.length + d.kanken.length) + "回"],
+      ["メモ", d.memo.length + "文字"],
+      ["提出物", "未完了 " + openTodo + "件／全 " + d.todo.length + "件"],
+      ["予定", "カレンダー " + d.events.length + "件・学校 " + schoolCount + "件"],
+      ["単語帳", "覚えた " + knownWords + "枚"]
+    ];
+  }
+
+  /* ---------- 状態と表示 ---------- */
+  var overlay = el("accountOverlay");
+  var desktop = el("desktop");
+  var gateOverlay = el("gateOverlay");
+  var conflictOverlay = el("syncConflictOverlay");
+  var authBusy = false;
+  var syncBusy = false;
+  var rankingLoading = false;
+  var applyingRemote = false;
+  var pendingConflict = null;
+  var syncPromise = null;
+  var autoSyncTimer = null;
+  var hashCheckTimer = null;
+  var lastSyncCheckAt = 0;
+  var initialSyncDone = false;
+  var lastObservedHash = hashData(Store.data);
+  var statusState = {text:"", kind:""};
+
+  function gateLocked(){
+    return !!(gateOverlay && !gateOverlay.classList.contains("gate-hidden"));
+  }
+  function setDesktopInert(on){
+    if(desktop && "inert" in desktop) desktop.inert = !!on;
+  }
+  function setStatus(text, kind){
+    statusState = {text:text || "", kind:kind || ""};
+    document.querySelectorAll("[data-account-status]").forEach(function(node){
+      node.textContent = statusState.text;
+      node.className = "account-status" + (statusState.kind ? " " + statusState.kind : "");
+      node.hidden = !statusState.text;
+    });
+  }
+  function renderAccount(){
+    var title = document.querySelector("[data-account-title]");
+    var subtitle = document.querySelector("[data-account-subtitle]");
+    var avatar = document.querySelector("[data-account-avatar]");
+    var authCard = document.querySelector("[data-account-auth-card]");
+    var profile = document.querySelector("[data-account-profile]");
+    var stats = statsForData(Store.data);
+    if(title) title.textContent = session ? session.nickname : "アカウント";
+    if(subtitle){
+      subtitle.textContent = session
+        ? "@" + session.id + " ・ ログイン中。記録はサーバーと同期されます。"
+        : "ログインすると、記録を別の端末でも使えます。";
+    }
+    if(avatar){
+      if(session){
+        var chars = Array.from(session.nickname || session.id || "A");
+        avatar.textContent = chars.length ? chars[0] : "A";
+      }else{
+        avatar.innerHTML = ACCOUNT_ICON;
+      }
+    }
+    if(authCard) authCard.hidden = !!session;
+    if(profile) profile.hidden = !session;
+    var totalEl = document.querySelector("[data-account-total]");
+    var correctEl = document.querySelector("[data-account-correct]");
+    var rateEl = document.querySelector("[data-account-rate]");
+    if(totalEl) totalEl.textContent = String(stats.total);
+    if(correctEl) correctEl.textContent = String(stats.correct);
+    if(rateEl) rateEl.textContent = stats.total
+      ? Math.round(stats.correct / stats.total * 100) + "%" : "—";
+    var syncLine = document.querySelector("[data-account-sync-line]");
+    if(syncLine){
+      syncLine.textContent = pendingConflict
+        ? "同期方法の確認待ちです。どちらを使うか選ぶまで、自動同期は止まっています。"
+        : (meta.lastSyncAt
+          ? "最終同期：" + formatDateTime(meta.lastSyncAt)
+          : "まだ同期していません。");
+    }
+    var syncBtn = el("accountSyncBtn");
+    if(syncBtn){
+      syncBtn.disabled = syncBusy || authBusy || !!pendingConflict;
+      syncBtn.textContent = syncBusy ? "同期中…" : "今すぐ同期";
+    }
+    var resolveBtn = el("accountResolveBtn");
+    if(resolveBtn){
+      resolveBtn.hidden = !pendingConflict;
+      resolveBtn.disabled = syncBusy || authBusy;
+    }
+    var logoutBtn = el("accountLogoutBtn");
+    if(logoutBtn) logoutBtn.disabled = syncBusy || authBusy;
+    var rankingBtn = el("rankingRefreshBtn");
+    if(rankingBtn){
+      rankingBtn.disabled = rankingLoading;
+      rankingBtn.textContent = rankingLoading ? "更新中…" : "更新";
+    }
+    document.querySelectorAll("[data-auth-form] button[type='submit']").forEach(function(btn){
+      btn.disabled = authBusy || syncBusy;
+    });
+    var pendingPanel = el("accountPending");
+    if(pendingPanel) pendingPanel.hidden = !(session && pendingConflict);
+    var overlayAuth = overlay ? overlay.querySelector("[data-auth-root]") : null;
+    if(overlayAuth) overlayAuth.hidden = !!(session && pendingConflict);
+    setStatus(statusState.text, statusState.kind);
+  }
+  function hideLockScreen(){
+    var lock = el("lockScreen");
+    if(lock) lock.classList.add("os-lock-hidden");
+  }
+  function updateOverlayVisibility(focusInput){
+    if(!overlay) return;
+    if(session){
+      overlay.hidden = true;
+      overlay.setAttribute("aria-hidden", "true");
+      if("inert" in overlay) overlay.inert = true;
+      document.body.classList.remove("account-entry-open");
+      if(desktop) desktop.setAttribute("aria-hidden", String(gateLocked()));
+      setDesktopInert(gateLocked());
+      return;
+    }
+    overlay.hidden = false;
+    var locked = gateLocked();
+    overlay.setAttribute("aria-hidden", String(locked));
+    if("inert" in overlay) overlay.inert = locked;
+    document.body.classList.add("account-entry-open");
+    if(desktop){
+      if(document.activeElement && desktop.contains(document.activeElement) &&
+         document.activeElement.blur){
+        document.activeElement.blur();
+      }
+      desktop.setAttribute("aria-hidden", "true");
+    }
+    setDesktopInert(true);
+    if(focusInput && !locked){
+      var input = overlay.querySelector("[data-auth-form='login'] input[name='id']");
+      if(input) setTimeout(function(){ input.focus({preventScroll:true}); }, 60);
+    }
+  }
+  function showOverlay(focusInput){
+    updateOverlayVisibility(focusInput);
+    renderAccount();
+  }
+  function hideOverlay(){
+    updateOverlayVisibility(false);
+    renderAccount();
+  }
+  function closeAllWindows(){
+    if(typeof APPS !== "undefined"){
+      Object.keys(APPS).forEach(function(key){
+        var win = APPS[key].el;
+        if(!win) return;
+        win.classList.remove("is-active", "is-opening", "is-closing", "is-minimizing");
+        win.classList.add("is-closed");
+        win.classList.remove("is-minimized");
+        win.setAttribute("aria-hidden", "true");
+      });
+    }
+    if(typeof focusDesktop === "function") focusDesktop();
+    if(typeof updateDesktopState === "function") updateDesktopState();
+  }
+
+  /* ---------- API ---------- */
+  function apiError(message, status, network){
+    var err = new Error(message);
+    err.status = status || 0;
+    err.network = !!network;
+    return err;
+  }
+  async function api(path, options){
+    options = options || {};
+    var headers = {"Accept":"application/json"};
+    if(options.body !== undefined) headers["Content-Type"] = "application/json";
+    if(options.auth && session) headers["Authorization"] = "Bearer " + session.token;
+    var controller = null, timer = null;
+    if(window.AbortController){
+      controller = new AbortController();
+      timer = setTimeout(function(){ controller.abort(); }, 20000);
+    }
+    var response;
+    try{
+      response = await fetch(API_BASE + path, {
+        method:options.method || "GET",
+        headers:headers,
+        body:options.body !== undefined ? JSON.stringify(options.body) : undefined,
+        signal:controller ? controller.signal : undefined,
+        cache:"no-store"
+      });
+    }catch(e){
+      throw apiError("サーバーに接続できませんでした。通信環境を確認してください。この端末のデータはそのまま使えます。", 0, true);
+    }finally{
+      if(timer) clearTimeout(timer);
+    }
+    var text = "";
+    try{ text = await response.text(); }catch(e){}
+    var data = null;
+    if(text){
+      try{ data = JSON.parse(text); }catch(e){ data = null; }
+    }
+    if(!response.ok){
+      var message = data && typeof data.error === "string" && data.error
+        ? data.error
+        : "サーバーでエラーが起きました（" + response.status + "）。少し待ってからもう一度試してください。";
+      throw apiError(message, response.status, false);
+    }
+    return data || {};
+  }
+
+  /* ---------- 同期 ---------- */
+  function ownerHashFor(id){
+    return hashString("owner:" + id);
+  }
+  function setSyncBase(hash, serverUpdated){
+    if(!session) return;
+    meta.ownerHash = ownerHashFor(session.id);
+    meta.baseHash = hash;
+    meta.lastSyncAt = Date.now();
+    meta.serverUpdated = serverUpdated || meta.lastSyncAt;
+    saveMeta();
+  }
+  async function uploadLocal(context, localData, localHash){
+    localData = localData || canonicalData(Store.data);
+    localHash = localHash || hashData(localData);
+    await api("/api/sync", {
+      method:"POST",
+      auth:true,
+      body:{data:localData, stats:statsForData(localData)}
+    });
+    lastObservedHash = localHash;
+    if(!meta.localModifiedAt) meta.localModifiedAt = Date.now();
+    setSyncBase(localHash, Date.now());
+    setStatus("同期しました。この端末のデータをサーバーへ保存しました。", "success");
+    renderAccount();
+    fetchRanking();
+    return {resolved:true, action:"upload"};
+  }
+  function applyRemote(remote, remoteData, remoteHash, remoteUpdated){
+    applyingRemote = true;
+    try{
+      Store.replaceData(remoteData);
+    }finally{
+      applyingRemote = false;
+    }
+    lastObservedHash = hashData(Store.data);
+    meta.localModifiedAt = remoteUpdated || Date.now();
+    setSyncBase(remoteHash, remoteUpdated || Date.now());
+    setStatus("同期しました。サーバーのデータをこの端末へ反映しました。", "success");
+    renderAccount();
+    fetchRanking();
+    return {resolved:true, action:"download"};
+  }
+  function summaryHtml(rows){
+    return rows.map(function(row){
+      return "<li>" + escHtml(row[0]) + "：<b>" + escHtml(row[1]) + "</b></li>";
+    }).join("");
+  }
+  function showConflictDialog(){
+    if(!pendingConflict || !conflictOverlay) return;
+    var localData = canonicalData(Store.data);
+    var remoteData = canonicalData(pendingConflict.remote && pendingConflict.remote.data);
+    var localUpdated = meta.localModifiedAt || latestRecordTime(localData);
+    var remoteUpdated = parseTime(pendingConflict.remote && pendingConflict.remote.updated) ||
+      latestRecordTime(remoteData);
+    var newer = "";
+    if(localUpdated && remoteUpdated && Math.abs(localUpdated - remoteUpdated) > 1000){
+      newer = localUpdated > remoteUpdated ? "local" : "server";
+    }
+    pendingConflict.newer = newer;
+    el("conflictServerSummary").innerHTML = summaryHtml(dataSummary(remoteData, remoteUpdated));
+    el("conflictLocalSummary").innerHTML = summaryHtml(dataSummary(localData, localUpdated));
+    var serverOption = el("conflictServerOption");
+    var localOption = el("conflictLocalOption");
+    serverOption.classList.toggle("is-newer", newer === "server");
+    localOption.classList.toggle("is-newer", newer === "local");
+    serverOption.querySelector("[data-conflict-newer]").hidden = newer !== "server";
+    localOption.querySelector("[data-conflict-newer]").hidden = newer !== "local";
+    var serverBtn = el("conflictUseServer");
+    var localBtn = el("conflictUseLocal");
+    serverBtn.className = newer === "server" ? "primary" : "ghost";
+    localBtn.className = newer === "local" ? "primary" : "ghost";
+    el("syncConflictLead").textContent = newer
+      ? "この端末とサーバーで、保存されている内容が違います。「新しい方」と表示された方を優先するのがおすすめです。選ばなかった方の内容は、もう一方で上書きされます。"
+      : "この端末とサーバーで、保存されている内容が違います。更新時刻だけではどちらが新しいか決められないため、内容を見て選んでください。選ばなかった方の内容は、もう一方で上書きされます。";
+    conflictOverlay.hidden = false;
+    renderAccount();
+    setTimeout(function(){
+      (newer === "local" ? localBtn : serverBtn).focus({preventScroll:true});
+    }, 60);
+  }
+  function requestConflict(remote, context){
+    pendingConflict = {remote:remote, context:context, choiceResolve:null, newer:""};
+    showConflictDialog();
+    setStatus("この端末とサーバーのデータが違います。どちらを使うか選んでください。", "warning");
+    renderAccount();
+    return new Promise(function(resolve){
+      if(pendingConflict) pendingConflict.choiceResolve = resolve;
+    });
+  }
+  function reopenConflict(){
+    if(!pendingConflict) return Promise.resolve("none");
+    showConflictDialog();
+    return new Promise(function(resolve){
+      pendingConflict.choiceResolve = resolve;
+    });
+  }
+  async function chooseConflict(choice){
+    if(!pendingConflict) return;
+    var pending = pendingConflict;
+    var resolve = pending.choiceResolve;
+    if(conflictOverlay) conflictOverlay.hidden = true;
+    if(choice === "later"){
+      pending.choiceResolve = null;
+      setStatus("同期方法の確認をあとにしました。アカウント画面からいつでも選べます。", "warning");
+      renderAccount();
+      updateOverlayVisibility(false);
+      if(resolve) resolve("later");
+      return;
+    }
+    pendingConflict = null;
+    syncBusy = true;
+    renderAccount();
+    try{
+      if(choice === "server"){
+        var remoteData = canonicalData(pending.remote && pending.remote.data);
+        applyRemote(
+          pending.remote,
+          remoteData,
+          hashData(remoteData),
+          parseTime(pending.remote && pending.remote.updated) || latestRecordTime(remoteData)
+        );
+      }else{
+        await uploadLocal("conflict");
+      }
+      if(resolve) resolve(choice);
+      if(session && overlay && !overlay.hidden){
+        hideLockScreen();
+        hideOverlay();
+      }
+    }catch(e){
+      pendingConflict = pending;
+      pending.choiceResolve = null;
+      setStatus(e.message || "同期できませんでした。", "error");
+      renderAccount();
+      updateOverlayVisibility(false);
+      if(resolve) resolve("error");
+    }finally{
+      syncBusy = false;
+      renderAccount();
+    }
+  }
+  async function reconcileRemote(remote, context){
+    var localData = canonicalData(Store.data);
+    var localHash = hashData(localData);
+    var remoteData = canonicalData(remote && remote.data);
+    var remoteHash = hashData(remoteData);
+    var remoteUpdated = parseTime(remote && remote.updated) || latestRecordTime(remoteData);
+    lastSyncCheckAt = Date.now();
+    if(localHash === remoteHash){
+      setSyncBase(localHash, remoteUpdated || Date.now());
+      setStatus("同期済みです。この端末とサーバーのデータは同じです。", "success");
+      renderAccount();
+      return {resolved:true, action:"same"};
+    }
+    var localMeaningful = isMeaningfulData(localData);
+    var remoteMeaningful = isMeaningfulData(remoteData);
+    var ownerMismatch = !!(meta.ownerHash && session && meta.ownerHash !== ownerHashFor(session.id));
+    var baseHash = (!ownerMismatch && meta.baseHash) ? meta.baseHash : "";
+    if(baseHash){
+      var localChanged = localHash !== baseHash;
+      var remoteChanged = remoteHash !== baseHash;
+      if(localChanged && !remoteChanged){
+        if(context === "auto" && !localMeaningful && remoteMeaningful){
+          setStatus("この端末のデータは空です。サーバーのデータも消す場合は、アカウント画面で「今すぐ同期」を押してください。", "warning");
+          renderAccount();
+          return {resolved:false, held:true};
+        }
+        return uploadLocal(context, localData, localHash);
+      }
+      if(remoteChanged && !localChanged){
+        return applyRemote(remote, remoteData, remoteHash, remoteUpdated);
+      }
+      if(localChanged && remoteChanged){
+        var bothChoice = await requestConflict(remote, context);
+        return {resolved:bothChoice !== "later" && bothChoice !== "error", action:bothChoice};
+      }
+    }
+    if(!remoteMeaningful && localMeaningful){
+      if(ownerMismatch){
+        var ownerChoice = await requestConflict(remote, context);
+        return {resolved:ownerChoice !== "later" && ownerChoice !== "error", action:ownerChoice};
+      }
+      return uploadLocal(context, localData, localHash);
+    }
+    if(remoteMeaningful && !localMeaningful){
+      return applyRemote(remote, remoteData, remoteHash, remoteUpdated);
+    }
+    if(!localMeaningful && !remoteMeaningful){
+      return uploadLocal(context, localData, localHash);
+    }
+    var choice = await requestConflict(remote, context);
+    return {resolved:choice !== "later" && choice !== "error", action:choice};
+  }
+  function handleSessionExpired(context){
+    session = null;
+    saveSession();
+    pendingConflict = null;
+    setStatus("ログインの有効期限が切れました。もう一度ログインしてください。", "error");
+    renderAccount();
+    var accountWin = el("winAccount");
+    var accountOpen = accountWin && !accountWin.classList.contains("is-closed");
+    if(context === "initial" || context === "login" || context === "register" || accountOpen){
+      closeAllWindows();
+      showOverlay(true);
+    }
+  }
+  async function syncCheck(context, force){
+    if(!session) return {resolved:false, noSession:true};
+    if(pendingConflict){
+      if(context === "manual" || context === "login" || context === "register"){
+        var choice = await reopenConflict();
+        return {resolved:choice !== "later" && choice !== "error", action:choice};
+      }
+      return {resolved:false, conflict:true};
+    }
+    if(syncPromise) return syncPromise;
+    if(!force && Date.now() - lastSyncCheckAt < 15000){
+      return {resolved:true, skipped:true};
+    }
+    syncBusy = true;
+    renderAccount();
+    syncPromise = (async function(){
+      try{
+        var remote = await api("/api/sync", {method:"GET", auth:true});
+        return await reconcileRemote(remote, context || "manual");
+      }catch(e){
+        if(e.status === 401){
+          handleSessionExpired(context);
+          return {resolved:false, authError:true, error:e};
+        }
+        setStatus(e.message || "同期できませんでした。この端末のデータはそのまま使えます。", "error");
+        renderAccount();
+        return {resolved:false, error:e};
+      }finally{
+        syncBusy = false;
+        syncPromise = null;
+        renderAccount();
+      }
+    })();
+    return syncPromise;
+  }
+  function scheduleAutoSync(){
+    if(!session || pendingConflict || gateLocked()) return;
+    clearTimeout(autoSyncTimer);
+    autoSyncTimer = setTimeout(function(){
+      autoSyncTimer = null;
+      if(session && !pendingConflict && !gateLocked()){
+        syncCheck("auto", true);
+      }
+    }, 1500);
+  }
+  Store.onSave(function(){
+    if(applyingRemote){
+      lastObservedHash = hashData(Store.data);
+      return;
+    }
+    clearTimeout(hashCheckTimer);
+    hashCheckTimer = setTimeout(function(){
+      var currentHash = hashData(Store.data);
+      if(currentHash === lastObservedHash) return;
+      lastObservedHash = currentHash;
+      meta.localModifiedAt = Date.now();
+      saveMeta();
+      renderAccount();
+      scheduleAutoSync();
+    }, 250);
+  });
+
+  /* ---------- ランキング ---------- */
+  function renderRanking(rows){
+    var body = el("rankingBody");
+    if(!body) return;
+    if(!rows.length){
+      body.innerHTML = '<p class="ranking-empty">まだランキングに載っている人がいません。ログインして同期すると、ここに表示されます。</p>';
+      return;
+    }
+    var html = '<table class="ranking-table"><thead><tr>' +
+      '<th class="rank-col" scope="col">順位</th><th scope="col">ニックネーム</th>' +
+      '<th class="num-col" scope="col">解いた問題</th><th class="num-col rate-col" scope="col">正答率</th>' +
+      '</tr></thead><tbody>';
+    var lastRank = 0, lastTotal = null, lastCorrect = null;
+    rows.forEach(function(row, index){
+      var total = Math.max(0, Number(row.total) || 0);
+      var correct = Math.min(total, Math.max(0, Number(row.correct) || 0));
+      var rank = (total === lastTotal && correct === lastCorrect) ? lastRank : index + 1;
+      lastRank = rank; lastTotal = total; lastCorrect = correct;
+      var isYou = !!(session && row.id === session.id);
+      var nickname = typeof row.nickname === "string" && row.nickname ? row.nickname : row.id;
+      html += '<tr' + (isYou ? ' class="is-you"' : "") + '>' +
+        '<td class="rank-col">' + rank + '</td>' +
+        '<td><span class="ranking-name">' + escHtml(nickname) + '</span>' +
+        (isYou ? '<span class="ranking-you">あなた</span>' : "") +
+        '<span class="ranking-id">@' + escHtml(row.id) + '</span></td>' +
+        '<td class="num-col"><b>' + total + '</b>問<br><span class="ranking-id">正解 ' + correct + '問</span></td>' +
+        '<td class="num-col rate-col"><b>' + (total ? Math.round(correct / total * 100) + "%" : "—") + '</b></td>' +
+        '</tr>';
+    });
+    html += "</tbody></table>";
+    body.innerHTML = html;
+  }
+  async function fetchRanking(){
+    if(rankingLoading) return;
+    rankingLoading = true;
+    renderAccount();
+    try{
+      var data = await api("/api/ranking", {method:"GET"});
+      var rows = Array.isArray(data.ranking) ? data.ranking.slice() : [];
+      rows = rows.filter(function(row){ return row && typeof row.id === "string" && row.id; });
+      rows.sort(function(a, b){
+        var totalDiff = (Number(b.total) || 0) - (Number(a.total) || 0);
+        if(totalDiff) return totalDiff;
+        var correctDiff = (Number(b.correct) || 0) - (Number(a.correct) || 0);
+        if(correctDiff) return correctDiff;
+        return String(a.nickname || a.id).localeCompare(String(b.nickname || b.id), "ja");
+      });
+      renderRanking(rows);
+    }catch(e){
+      var body = el("rankingBody");
+      if(body){
+        body.innerHTML = '<div class="ranking-error">' +
+          escHtml(e.message || "ランキングを読み込めませんでした。") +
+          '<div class="account-actions" style="margin-top:12px">' +
+          '<button type="button" class="ghost" data-ranking-retry>もう一度読み込む</button></div></div>';
+      }
+    }finally{
+      rankingLoading = false;
+      renderAccount();
+    }
+  }
+
+  /* ---------- ログイン／登録／ログアウト ---------- */
+  async function afterAuth(mode){
+    saveSession();
+    initialSyncDone = true;
+    setStatus((mode === "register" ? "アカウントを作りました。" : "ログインしました。") +
+      "データを同期しています…", "success");
+    renderAccount();
+    var result = await syncCheck(mode, true);
+    if(result.authError){
+      showOverlay(true);
+      return;
+    }
+    if(!result.resolved && pendingConflict){
+      updateOverlayVisibility(false);
+      renderAccount();
+      return;
+    }
+    hideLockScreen();
+    hideOverlay();
+    fetchRanking();
+  }
+  async function authenticate(mode, values){
+    var payload = mode === "register"
+      ? {id:values.id, password:values.password, nickname:values.nickname}
+      : {id:values.id, password:values.password};
+    var data = await api("/api/" + mode, {method:"POST", body:payload});
+    if(!data.token || !data.id){
+      throw apiError("ログイン情報を確認できませんでした。もう一度試してください。", 0, false);
+    }
+    session = {
+      token:String(data.token),
+      id:String(data.id),
+      nickname:typeof data.nickname === "string" && data.nickname
+        ? data.nickname : (values.nickname || String(data.id))
+    };
+    await afterAuth(mode);
+  }
+  function logout(){
+    clearTimeout(autoSyncTimer);
+    autoSyncTimer = null;
+    session = null;
+    saveSession();
+    pendingConflict = null;
+    if(conflictOverlay) conflictOverlay.hidden = true;
+    document.querySelectorAll("[data-auth-form] input[name='password'], [data-auth-form] input[name='passwordConfirm']").forEach(function(input){
+      input.value = "";
+      input.type = "password";
+    });
+    closeAllWindows();
+    setStatus("ログアウトしました。再度使うにはログインしてください。", "");
+    showOverlay(true);
+    fetchRanking();
+  }
+  function setAuthTab(root, mode){
+    root.querySelectorAll("[data-auth-tab]").forEach(function(btn){
+      btn.setAttribute("aria-selected", String(btn.getAttribute("data-auth-tab") === mode));
+    });
+    root.querySelectorAll("[data-auth-form]").forEach(function(form){
+      form.hidden = form.getAttribute("data-auth-form") !== mode;
+    });
+  }
+  document.querySelectorAll("[data-auth-root]").forEach(function(root){
+    root.querySelectorAll("[data-auth-tab]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        setAuthTab(root, btn.getAttribute("data-auth-tab"));
+        var form = root.querySelector("[data-auth-form='" + btn.getAttribute("data-auth-tab") + "']");
+        var input = form ? form.querySelector("input[name='id']") : null;
+        if(input) setTimeout(function(){ input.focus({preventScroll:true}); }, 30);
+      });
+    });
+    root.querySelectorAll("[data-toggle-password]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var row = btn.closest(".password-row");
+        var input = row ? row.querySelector("input") : null;
+        if(!input) return;
+        var show = input.type === "password";
+        input.type = show ? "text" : "password";
+        btn.textContent = show ? "隠す" : "表示";
+        btn.setAttribute("aria-label", show ? "パスワードを隠す" : "パスワードを表示する");
+        input.focus({preventScroll:true});
+      });
+    });
+    root.querySelectorAll("[data-auth-form]").forEach(function(form){
+      form.addEventListener("submit", async function(event){
+        event.preventDefault();
+        if(authBusy || syncBusy) return;
+        var mode = form.getAttribute("data-auth-form");
+        var idInput = form.querySelector("input[name='id']");
+        var passwordInput = form.querySelector("input[name='password']");
+        var nicknameInput = form.querySelector("input[name='nickname']");
+        var confirmInput = form.querySelector("input[name='passwordConfirm']");
+        var values = {
+          id:idInput ? idInput.value.trim() : "",
+          password:passwordInput ? passwordInput.value : "",
+          nickname:nicknameInput ? nicknameInput.value.trim() : ""
+        };
+        function fail(message, input){
+          setStatus(message, "error");
+          renderAccount();
+          if(input) input.focus({preventScroll:true});
+        }
+        if(!/^[A-Za-z0-9]{3,20}$/.test(values.id)){
+          fail("アカウントIDは英数字3〜20文字で入力してください。", idInput);
+          return;
+        }
+        if(mode === "register" && !values.nickname){
+          fail("ニックネームを入力してください。", nicknameInput);
+          return;
+        }
+        if(values.password.length < 6){
+          fail("パスワードは6文字以上で入力してください。", passwordInput);
+          return;
+        }
+        if(mode === "register" && confirmInput && values.password !== confirmInput.value){
+          fail("確認用パスワードが一致しません。", confirmInput);
+          return;
+        }
+        authBusy = true;
+        setStatus(mode === "register" ? "アカウントを作成しています…" : "ログインしています…", "");
+        renderAccount();
+        try{
+          await authenticate(mode, values);
+          document.querySelectorAll("[data-auth-form] input[name='password'], [data-auth-form] input[name='passwordConfirm']").forEach(function(input){
+            input.value = "";
+            input.type = "password";
+          });
+          document.querySelectorAll("[data-toggle-password]").forEach(function(btn){
+            btn.textContent = "表示";
+          });
+        }catch(e){
+          var message = e.message || "ログインできませんでした。";
+          if(mode === "register" && e.status === 409){
+            message = "このアカウントIDはすでに使われています。別のIDにするか、ログインしてください。";
+          }else if(mode === "login" && e.status === 401){
+            message = "アカウントIDまたはパスワードが違います。";
+          }
+          setStatus(message, "error");
+          if(passwordInput) passwordInput.value = "";
+          if(confirmInput) confirmInput.value = "";
+        }finally{
+          authBusy = false;
+          renderAccount();
+        }
+      });
+    });
+  });
+
+  var pendingResolveBtn = el("accountPendingResolve");
+  if(pendingResolveBtn) pendingResolveBtn.addEventListener("click", function(){ reopenConflict(); });
+  var pendingLogoutBtn = el("accountPendingLogout");
+  if(pendingLogoutBtn) pendingLogoutBtn.addEventListener("click", logout);
+  var syncBtn = el("accountSyncBtn");
+  if(syncBtn) syncBtn.addEventListener("click", function(){ syncCheck("manual", true); });
+  var resolveBtn = el("accountResolveBtn");
+  if(resolveBtn) resolveBtn.addEventListener("click", function(){ reopenConflict(); });
+  var logoutBtn = el("accountLogoutBtn");
+  if(logoutBtn) logoutBtn.addEventListener("click", logout);
+  var rankingBtn = el("rankingRefreshBtn");
+  if(rankingBtn) rankingBtn.addEventListener("click", fetchRanking);
+  var rankingBody = el("rankingBody");
+  if(rankingBody){
+    rankingBody.addEventListener("click", function(event){
+      if(event.target.closest && event.target.closest("[data-ranking-retry]")) fetchRanking();
+    });
+  }
+  var conflictServerBtn = el("conflictUseServer");
+  if(conflictServerBtn) conflictServerBtn.addEventListener("click", function(){ chooseConflict("server"); });
+  var conflictLocalBtn = el("conflictUseLocal");
+  if(conflictLocalBtn) conflictLocalBtn.addEventListener("click", function(){ chooseConflict("local"); });
+  var conflictLaterBtn = el("conflictLater");
+  if(conflictLaterBtn) conflictLaterBtn.addEventListener("click", function(){ chooseConflict("later"); });
+
+  document.addEventListener("keydown", function(event){
+    if(event.key !== "Tab") return;
+    var modal = null;
+    if(conflictOverlay && !conflictOverlay.hidden) modal = conflictOverlay;
+    else if(overlay && !overlay.hidden && !gateLocked()) modal = overlay;
+    if(!modal) return;
+    var focusable = Array.prototype.slice.call(modal.querySelectorAll(
+      "button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex='-1'])"
+    )).filter(function(node){
+      return !node.hidden && node.getClientRects().length &&
+        window.getComputedStyle(node).visibility !== "hidden";
+    });
+    if(!focusable.length) return;
+    var first = focusable[0], last = focusable[focusable.length - 1];
+    if(event.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))){
+      event.preventDefault();
+      last.focus();
+    }else if(!event.shiftKey && (document.activeElement === last || !modal.contains(document.activeElement))){
+      event.preventDefault();
+      first.focus();
+    }
+  });
+
+  window.renderAccount = function(){
+    renderAccount();
+    fetchRanking();
+    if(session && !gateLocked() && Date.now() - lastSyncCheckAt > 20000){
+      syncCheck("open", false);
+    }
+  };
+
+  function onGateChanged(){
+    var locked = gateLocked();
+    updateOverlayVisibility(!locked && !session);
+    if(locked) return;
+    if(session){
+      if(!initialSyncDone){
+        initialSyncDone = true;
+        syncCheck("initial", true);
+      }else if(Date.now() - lastSyncCheckAt > 30000){
+        syncCheck("gate", false);
+      }
+      fetchRanking();
+    }
+  }
+  if(gateOverlay && window.MutationObserver){
+    new MutationObserver(onGateChanged).observe(gateOverlay, {
+      attributes:true, attributeFilter:["class"]
+    });
+  }
+  window.addEventListener("online", function(){
+    if(session && !gateLocked() && !pendingConflict) syncCheck("online", true);
+    fetchRanking();
+  });
+  document.addEventListener("visibilitychange", function(){
+    if(!document.hidden && session && !gateLocked() && !pendingConflict &&
+       Date.now() - lastSyncCheckAt > 30000){
+      syncCheck("focus", false);
+    }
+  });
+  window.addEventListener("pagehide", function(){
+    if(!session || pendingConflict) return;
+    try{
+      var localData = canonicalData(Store.data);
+      var localHash = hashData(localData);
+      var ownerMismatch = !!(meta.ownerHash && meta.ownerHash !== ownerHashFor(session.id));
+      if(ownerMismatch || localHash === meta.baseHash) return;
+      if(!isMeaningfulData(localData) && meta.baseHash) return;
+      fetch(API_BASE + "/api/sync", {
+        method:"POST",
+        headers:{
+          "Content-Type":"application/json",
+          "Authorization":"Bearer " + session.token
+        },
+        body:JSON.stringify({data:localData, stats:statsForData(localData)}),
+        keepalive:true
+      }).catch(function(){});
+    }catch(e){}
+  });
+
+  renderAccount();
+  updateOverlayVisibility(false);
+  if(!gateLocked()){
+    if(session){
+      initialSyncDone = true;
+      syncCheck("initial", true);
+      fetchRanking();
+    }else{
+      updateOverlayVisibility(true);
+    }
   }
 })();
 </script>
