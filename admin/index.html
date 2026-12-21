@@ -31,6 +31,7 @@
   }
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{
   margin:0;background:var(--bg);color:var(--ink);
@@ -367,6 +368,7 @@ body.unlocked .lock-screen{display:none}
   background:var(--red-soft);border-radius:11px;padding:10px 13px;
 }
 .lock-card .btn{min-height:48px}
+.lock-reset{margin-top:10px}
 </style>
 </head>
 <body>
@@ -377,7 +379,7 @@ body.unlocked .lock-screen{display:none}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path><circle cx="12" cy="16" r="1.4" fill="currentColor" stroke="none"></circle></svg>
     </div>
     <h1 id="lockTitle">ドリル管理<span class="dot">.</span></h1>
-    <p class="lock-sub">パスワードを入力してください。</p>
+    <p class="lock-sub">パスワードを入力してください。保存済みの管理者トークンは、このパスワードで復号されます。</p>
     <label class="f-label" for="lockPassword">パスワード</label>
     <div class="lock-field">
       <input id="lockPassword" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="パスワード">
@@ -385,14 +387,9 @@ body.unlocked .lock-screen{display:none}
     </div>
     <p class="lock-error" id="lockError" role="alert" hidden>パスワードが違います。もう一度入力してください。</p>
     <button class="btn primary block" id="lockSubmit" type="submit">開く</button>
+    <button class="btn danger block lock-reset" id="lockResetSavedToken" type="button" hidden>保存済みトークンを消去して開く</button>
   </form>
 </div>
-<script>
-try {
-  if (sessionStorage.getItem("drill-admin-unlocked-v1") === "1") document.body.classList.add("unlocked");
-} catch (e) { /* sessionStorageが使えない環境では毎回入力 */ }
-</script>
-
 <header>
   <div class="head-in">
     <div class="head-row">
@@ -531,7 +528,7 @@ try {
 
 <footer>
   接続先：<span class="mono">https://drill-api.hiro-guitar0000.workers.dev</span><br>
-  トークンはこの端末のブラウザ内にだけ保存され、管理APIへの送信に使われます。共有端末では使い終わったら「消去」を押してください。
+  トークンはパスワードで暗号化してこの端末のブラウザ内にだけ保存され、開くたびにパスワードで復号されます。共有端末では使い終わったら「消去」を押してください。
 </footer>
 
 <!-- 確認モーダル -->
@@ -547,11 +544,17 @@ try {
 <script>
 "use strict";
 var API = "https://drill-api.hiro-guitar0000.workers.dev";
-var TOKEN_KEY = "drill-admin-token";
+var LEGACY_TOKEN_KEY = "drill-admin-token";
+var ENCRYPTED_TOKEN_KEY = "drill-admin-token-encrypted-v1";
+var LEGACY_UNLOCK_KEY = "drill-admin-unlocked-v1";
+var TOKEN_KDF_ITERATIONS = 600000;
+var TOKEN_AAD = "drill-admin-token-v1";
 var $ = function(id){ return document.getElementById(id); };
 
 var state = {
   token: "",
+  tokenKey: null,       // パスワード由来の鍵素材。メモリ内だけに保持する
+  tokenSaving: false,
   users: null,          // null = 未取得
   annServer: null,      // サーバー上の内容
   annDraft: null,       // 編集中の下書き
@@ -629,7 +632,7 @@ function errorHTML(msg, retryId){
 }
 function needTokenHTML(){
   return '<div class="state"><div class="big">管理者トークンが必要です</div>' +
-    '<p>上の入力欄に管理者トークンを入れて「接続」を押してください。<br>トークンはこの端末に保存されるので、次回からは自動で接続します。</p></div>';
+    '<p>上の入力欄に管理者トークンを入れて「接続」を押してください。<br>トークンはパスワードで暗号化してこの端末に保存され、次回はパスワード入力後に復号して接続します。</p></div>';
 }
 
 /* ---------------- API ---------------- */
@@ -717,26 +720,157 @@ function ensureLoaded(name){
   if (name === "rank") loadRank();
 }
 
-/* ---------------- token ---------------- */
-function saveToken(){
-  state.token = $("token").value.trim();
+/* ---------------- token (encrypted storage) ---------------- */
+function hasSecureCrypto(){
+  return !!(window.isSecureContext && window.crypto && crypto.subtle &&
+    crypto.getRandomValues && window.TextEncoder && window.TextDecoder);
+}
+function bytesToBase64(bytes){
+  var binary = "";
+  var chunkSize = 0x8000;
+  for (var i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+function base64ToBytes(value){
+  if (typeof value !== "string" || !value) throw new Error("保存データが壊れています");
+  var binary = atob(value);
+  var bytes = new Uint8Array(binary.length);
+  for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+function importPasswordKey(password){
+  if (!hasSecureCrypto()) {
+    return Promise.reject(new Error("この環境では安全な暗号化を利用できません。HTTPSで開いてください。"));
+  }
+  return crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    "PBKDF2",
+    false,
+    ["deriveKey"]
+  );
+}
+function deriveTokenKey(baseKey, salt, iterations){
+  return crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt: salt, iterations: iterations, hash: "SHA-256" },
+    baseKey,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+function encryptToken(token, baseKey){
+  var salt = crypto.getRandomValues(new Uint8Array(16));
+  var iv = crypto.getRandomValues(new Uint8Array(12));
+  return deriveTokenKey(baseKey, salt, TOKEN_KDF_ITERATIONS).then(function(key){
+    return crypto.subtle.encrypt(
+      { name: "AES-GCM", iv: iv, additionalData: new TextEncoder().encode(TOKEN_AAD) },
+      key,
+      new TextEncoder().encode(token)
+    );
+  }).then(function(ciphertext){
+    return JSON.stringify({
+      v: 1,
+      kdf: "PBKDF2",
+      hash: "SHA-256",
+      iterations: TOKEN_KDF_ITERATIONS,
+      salt: bytesToBase64(salt),
+      cipher: "AES-GCM",
+      iv: bytesToBase64(iv),
+      data: bytesToBase64(new Uint8Array(ciphertext))
+    });
+  });
+}
+function decryptToken(recordText, baseKey){
+  var record;
+  try { record = JSON.parse(recordText); }
+  catch (e) { return Promise.reject(new Error("保存済みトークンの形式が壊れています")); }
+  if (!record || record.v !== 1 || record.kdf !== "PBKDF2" ||
+      record.hash !== "SHA-256" || record.cipher !== "AES-GCM" ||
+      !Number.isInteger(record.iterations) ||
+      record.iterations < 100000 || record.iterations > 2000000) {
+    return Promise.reject(new Error("保存済みトークンの形式が壊れています"));
+  }
+  var salt, iv, data;
   try {
-    if (state.token) localStorage.setItem(TOKEN_KEY, state.token);
-    else localStorage.removeItem(TOKEN_KEY);
-  } catch (e) { /* 保存できない環境ではそのまま使う */ }
+    salt = base64ToBytes(record.salt);
+    iv = base64ToBytes(record.iv);
+    data = base64ToBytes(record.data);
+  } catch (e) {
+    return Promise.reject(new Error("保存済みトークンの形式が壊れています"));
+  }
+  if (salt.length < 16 || salt.length > 64 || iv.length < 12 || iv.length > 16 || !data.length) {
+    return Promise.reject(new Error("保存済みトークンの形式が壊れています"));
+  }
+  return deriveTokenKey(baseKey, salt, record.iterations).then(function(key){
+    return crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: iv, additionalData: new TextEncoder().encode(TOKEN_AAD) },
+      key,
+      data
+    );
+  }).then(function(plaintext){
+    return new TextDecoder().decode(plaintext);
+  });
+}
+function storageGet(key){
+  try { return localStorage.getItem(key); } catch (e) { return null; }
+}
+function storageRemove(key){
+  try { localStorage.removeItem(key); return true; } catch (e) { return false; }
+}
+function clearStoredToken(){
+  storageRemove(ENCRYPTED_TOKEN_KEY);
+  storageRemove(LEGACY_TOKEN_KEY);
+  try { sessionStorage.removeItem(LEGACY_UNLOCK_KEY); } catch (e) { /* 旧解除フラグが消せなくても使わない */ }
+}
+function saveEncryptedToken(token){
+  if (!state.tokenKey) {
+    return Promise.reject(new Error("パスワードで解除されていないため保存できません"));
+  }
+  return encryptToken(token, state.tokenKey).then(function(record){
+    localStorage.setItem(ENCRYPTED_TOKEN_KEY, record);
+    storageRemove(LEGACY_TOKEN_KEY);
+  });
 }
 function connect(){
-  saveToken();
-  if (!state.token) { setStatus("", "未接続"); toast("トークンを入力してください", true); return; }
-  state.loaded = {};
-  loadUsers().then(function(ok){
-    if (ok) {
-      state.loaded.users = true;
-      toast("接続しました");
-      // 開いている他タブも読み直す
-      var active = document.querySelector('.tab[aria-selected="true"]').dataset.tab;
-      if (active !== "users") ensureLoaded(active);
-    }
+  if (state.tokenSaving) return;
+  var entered = $("token").value.trim();
+  state.token = entered;
+  if (!entered) {
+    clearStoredToken();
+    setStatus("", "未接続");
+    renderUsers();
+    toast("トークンを入力してください", true);
+    return;
+  }
+  state.tokenSaving = true;
+  $("connectBtn").disabled = true;
+  $("clearToken").disabled = true;
+  $("connectBtn").textContent = "暗号化中…";
+  saveEncryptedToken(entered).then(function(){
+    return true;
+  }, function(){
+    return false;
+  }).then(function(saved){
+    state.tokenSaving = false;
+    $("connectBtn").disabled = false;
+    $("clearToken").disabled = false;
+    $("connectBtn").textContent = "接続";
+    state.loaded = {};
+    return loadUsers().then(function(ok){
+      if (ok) {
+        state.loaded.users = true;
+        toast(saved ? "接続しました（トークンは暗号化保存済み）" :
+          "接続しました。ただしトークンを暗号化保存できませんでした", !saved);
+        // 開いている他タブも読み直す
+        var active = document.querySelector('.tab[aria-selected="true"]').dataset.tab;
+        if (active !== "users") ensureLoaded(active);
+      } else if (!saved) {
+        toast("トークンを暗号化保存できませんでした。この画面ではそのまま使えます", true);
+      }
+    });
   });
 }
 $("connectBtn").addEventListener("click", connect);
@@ -748,12 +882,15 @@ $("toggleToken").addEventListener("click", function(){
   this.textContent = show ? "隠す" : "表示";
 });
 $("clearToken").addEventListener("click", function(){
+  if (state.tokenSaving) return;
   $("token").value = "";
-  saveToken();
+  state.token = "";
+  clearStoredToken();
   setStatus("", "未接続");
   state.users = null; state.chat = null; state.loaded = {};
   renderUsers(); renderChat();
-  toast("トークンを消去しました");
+  toast("保存済みトークンを消去しました");
+  $("token").focus();
 });
 
 /* ---------------- users ---------------- */
@@ -1302,8 +1439,8 @@ document.addEventListener("click", function(e){
 
 /* ---------------- password lock ---------------- */
 var LOCK_HASH = "8959e4a0a406afc1fdf50ae85f373207c1dd256471a2e1285ce64fc80c8ebe21";
-var LOCK_KEY = "drill-admin-unlocked-v1";
 var appStarted = false;
+var pendingUnlockKey = null;
 
 function sha256HexSync(input){
   var K = [
@@ -1363,9 +1500,75 @@ function sha256Hex(text){
   }
   return Promise.resolve(sha256HexSync(text));
 }
-function unlockApp(){
+function lockErrorWithCode(message, code){
+  var err = new Error(message);
+  err.code = code;
+  return err;
+}
+function showLockError(message){
+  var error = $("lockError");
+  error.textContent = message;
+  error.hidden = false;
+  var card = $("lockForm");
+  card.classList.remove("shake");
+  void card.offsetWidth;
+  card.classList.add("shake");
+}
+function finishUnlock(baseKey, token, notice){
+  pendingUnlockKey = null;
+  state.tokenKey = baseKey;
+  state.token = token || "";
+  $("token").value = state.token;
+  $("lockPassword").value = "";
+  $("lockError").hidden = true;
+  $("lockResetSavedToken").hidden = true;
+  $("lockSubmit").disabled = false;
+  $("lockSubmit").textContent = "開く";
   document.body.classList.add("unlocked");
-  startApp();
+  startApp(notice);
+}
+function unlockWithPassword(password){
+  return sha256Hex(password).then(function(hash){
+    if (hash !== LOCK_HASH) {
+      throw lockErrorWithCode("パスワードが違います。もう一度入力してください。", "wrong-password");
+    }
+    if (!hasSecureCrypto()) {
+      throw lockErrorWithCode(
+        "パスワードは合っていますが、この環境では安全な暗号化を利用できません。HTTPSで開いてください。",
+        "crypto-unavailable"
+      );
+    }
+    $("lockSubmit").textContent = "復号中…";
+    return importPasswordKey(password).then(function(baseKey){
+      var encrypted = storageGet(ENCRYPTED_TOKEN_KEY);
+      var legacy = storageGet(LEGACY_TOKEN_KEY);
+      if (encrypted) {
+        return decryptToken(encrypted, baseKey).then(function(token){
+          if (legacy) storageRemove(LEGACY_TOKEN_KEY);
+          return { baseKey: baseKey, token: token.trim(), notice: "decrypted" };
+        }, function(){
+          pendingUnlockKey = baseKey;
+          throw lockErrorWithCode(
+            "パスワードは合っていますが、保存済みトークンを復号できませんでした。保存データが壊れているか、別のパスワードで暗号化されています。",
+            "decrypt-failed"
+          );
+        });
+      }
+      if (legacy && legacy.trim()) {
+        var legacyToken = legacy.trim();
+        state.tokenKey = baseKey;
+        return saveEncryptedToken(legacyToken).then(function(){
+          storageRemove(LEGACY_TOKEN_KEY);
+          return { baseKey: baseKey, token: legacyToken, notice: "migrated" };
+        }, function(){
+          storageRemove(LEGACY_TOKEN_KEY);
+          return { baseKey: baseKey, token: legacyToken, notice: "migration-save-failed" };
+        });
+      }
+      if (legacy) storageRemove(LEGACY_TOKEN_KEY);
+      return { baseKey: baseKey, token: "", notice: "empty" };
+    });
+  });
 }
 $("toggleLockPassword").addEventListener("click", function(){
   var input = $("lockPassword");
@@ -1374,51 +1577,74 @@ $("toggleLockPassword").addEventListener("click", function(){
   this.textContent = show ? "隠す" : "表示";
   input.focus();
 });
+$("lockPassword").addEventListener("input", function(){
+  if (pendingUnlockKey) {
+    pendingUnlockKey = null;
+    $("lockResetSavedToken").hidden = true;
+  }
+});
+$("lockResetSavedToken").addEventListener("click", function(){
+  if (!pendingUnlockKey) return;
+  clearStoredToken();
+  finishUnlock(pendingUnlockKey, "", "reset");
+});
 $("lockForm").addEventListener("submit", function(ev){
   ev.preventDefault();
   var btn = $("lockSubmit");
+  var password = $("lockPassword").value;
+  pendingUnlockKey = null;
+  $("lockResetSavedToken").hidden = true;
+  $("lockError").hidden = true;
   btn.disabled = true;
   btn.textContent = "確認中…";
-  sha256Hex($("lockPassword").value).then(function(hash){
-    if (hash === LOCK_HASH) {
-      try { sessionStorage.setItem(LOCK_KEY, "1"); } catch (e) { /* 保存できなくてもこの画面では開く */ }
-      $("lockPassword").value = "";
-      $("lockError").hidden = true;
-      unlockApp();
-    } else {
-      btn.disabled = false;
-      btn.textContent = "開く";
-      $("lockError").hidden = false;
-      var card = $("lockForm");
-      card.classList.remove("shake");
-      void card.offsetWidth;
-      card.classList.add("shake");
-      $("lockPassword").select();
+  unlockWithPassword(password).then(function(result){
+    finishUnlock(result.baseKey, result.token, result.notice);
+  }).catch(function(err){
+    btn.disabled = false;
+    btn.textContent = "開く";
+    showLockError(err && err.message ? err.message : "開けませんでした。もう一度入力してください。");
+    if (err && err.code === "decrypt-failed" && pendingUnlockKey) {
+      $("lockResetSavedToken").hidden = false;
     }
+    $("lockPassword").select();
   });
 });
 
 /* ---------------- init ---------------- */
-function startApp(){
+function startApp(notice){
   if (appStarted) return;
   appStarted = true;
   renderRoomChips();
   setDefaultAnnDate();
   setAnnType("notice");
-  try { state.token = localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { state.token = ""; }
   if (state.token) {
-    $("token").value = state.token;
     state.loaded.users = true;
-    loadUsers().then(function(ok){ if (ok) toast("保存済みトークンで接続しました"); });
+    loadUsers().then(function(ok){
+      if (ok) {
+        if (notice === "migrated") {
+          toast("旧保存トークンを暗号化して接続しました");
+        } else if (notice === "migration-save-failed") {
+          toast("接続しました。旧平文は消去しましたが、暗号化保存できませんでした", true);
+        } else {
+          toast("保存済みトークンを復号して接続しました");
+        }
+      } else if (notice === "migration-save-failed") {
+        toast("旧平文は消去しましたが、暗号化保存できませんでした", true);
+      } else if (notice === "migrated") {
+        toast("旧保存トークンを暗号化しました");
+      }
+    });
   } else {
+    setStatus("", "未接続");
     $("userArea").innerHTML = needTokenHTML();
+    if (notice === "reset") {
+      toast("保存済みトークンを消去しました。新しいトークンを入力してください");
+    }
+    $("token").focus();
   }
 }
-if (document.body.classList.contains("unlocked")) {
-  startApp();
-} else {
-  $("lockPassword").focus();
-}
+try { sessionStorage.removeItem(LEGACY_UNLOCK_KEY); } catch (e) { /* 旧解除フラグは使わない */ }
+$("lockPassword").focus();
 </script>
 </body>
 </html>
