@@ -4,8 +4,15 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='3' y='3' width='58' height='58' rx='14' fill='%23ffffff' stroke='%23d6dae1' stroke-width='2'/%3E%3Crect x='14' y='15' width='26' height='5' rx='2.5' fill='%23c7d7ea'/%3E%3Crect x='14' y='26' width='18' height='5' rx='2.5' fill='%23dde6f2'/%3E%3Cpath d='M16 42l9 9L48 28' fill='none' stroke='%230071e3' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='3' y='3' width='58' height='58' rx='14' fill='%23ffffff' stroke='%23d6dae1' stroke-width='2'/%3E%3Crect x='14' y='15' width='26' height='5' rx='2.5' fill='%23c7d7ea'/%3E%3Crect x='14' y='26' width='18' height='5' rx='2.5' fill='%23dde6f2'/%3E%3Cpath d='M16 42l9 9L48 28' fill='none' stroke='%230071e3' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<meta name="theme-color" content="#0071e3" />
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="過去問ドリル" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='3' y='3' width='58' height='58' rx='15' fill='%230071e3' stroke='%23003d7a' stroke-width='6'/%3E%3Cpath d='M15 34l12 12L50 17' fill='none' stroke='%23ffffff' stroke-width='11' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
 <title>過去問ドリル（公開版）</title>
 <style>
   :root{
@@ -1899,6 +1906,7 @@
   }
   .font-seg button[aria-pressed="true"]{border-color:var(--blue);background:var(--blue-tint);color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
   .settings-actions{display:flex;gap:10px;flex-wrap:wrap}
+  .pwa-install-btn{flex:0 0 auto;padding:11px 22px;font-size:15px}
   .settings-actions button{flex:1 1 180px}
 
 
@@ -3726,6 +3734,21 @@ try{
             </div>
           </div>
           <p class="app-note" style="margin-top:12px">デスクトップとドックのアイコンは、ドラッグ（スマホは長押ししてドラッグ）で並び替えできます。デスクトップを右クリック（長押し）すると、壁紙変更などのメニューが出ます。</p>
+        </section>
+
+        <section>
+          <h3>アプリ</h3>
+          <div class="settings-card">
+            <div class="settings-row">
+              <div class="sr-main">
+                <div class="sr-name">アプリをインストール</div>
+                <div class="sr-sub" id="pwaInstallSub">ホーム画面やデスクトップに追加して、アプリのように開けます</div>
+              </div>
+              <button type="button" class="primary pwa-install-btn" id="pwaInstallBtn" hidden>インストール</button>
+            </div>
+          </div>
+          <p class="app-note" id="pwaInstallNote" style="margin-top:12px" hidden></p>
+          <p class="app-status" id="pwaInstallStatus" aria-live="polite"></p>
         </section>
 
         <section>
@@ -16963,6 +16986,91 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   }, 1200);
   syncComposer();
 
+})();
+</script>
+
+<script>
+/* ===== PWA（インストール対応） =====
+   manifest.webmanifest / sw.js / icon-192.png / icon-512.png は
+   このページと同じフォルダに置く前提。無い環境（プレビュー等）では
+   静かに何もしない。 */
+(function(){
+  "use strict";
+  var btn = document.getElementById("pwaInstallBtn");
+  var sub = document.getElementById("pwaInstallSub");
+  var note = document.getElementById("pwaInstallNote");
+  var status = document.getElementById("pwaInstallStatus");
+  var deferredPrompt = null;
+
+  function isStandalone(){
+    return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+           window.navigator.standalone === true;
+  }
+  function isIos(){
+    return /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+           (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  }
+  function showInstalled(){
+    if(btn) btn.hidden = true;
+    if(sub) sub.textContent = "インストール済みです。ホーム画面やデスクトップのアイコンから開けます";
+    if(note) note.hidden = true;
+  }
+
+  if(isStandalone()){
+    showInstalled();
+  }else if(isIos() && note){
+    /* iOS Safariはbeforeinstallpromptが無いので手順を出す */
+    note.hidden = false;
+    note.textContent = "iPhone / iPadでは、Safariの共有ボタンから「ホーム画面に追加」を選ぶとインストールできます。";
+  }
+
+  window.addEventListener("beforeinstallprompt", function(e){
+    e.preventDefault();
+    deferredPrompt = e;
+    if(btn && !isStandalone()) btn.hidden = false;
+    if(note) note.hidden = true;
+  });
+
+  if(btn){
+    btn.addEventListener("click", function(){
+      if(!deferredPrompt) return;
+      var promptEvent = deferredPrompt;
+      deferredPrompt = null;
+      btn.disabled = true;
+      /* beforeinstallpromptイベントのインストール表示メソッド
+         （windowのダイアログ関数とは別物） */
+      promptEvent["prompt"]();
+      promptEvent.userChoice.then(function(choice){
+        btn.disabled = false;
+        if(choice && choice.outcome === "accepted"){
+          btn.hidden = true;
+          if(status) status.textContent = "インストールしています…";
+        }else{
+          /* プロンプトは一度きりなので、次にbeforeinstallpromptが
+             来るまでボタンは隠す */
+          btn.hidden = true;
+          if(status) status.textContent = "インストールをキャンセルしました。ブラウザのメニューからも追加できます。";
+        }
+      }).catch(function(){
+        btn.disabled = false;
+      });
+    });
+  }
+
+  window.addEventListener("appinstalled", function(){
+    deferredPrompt = null;
+    showInstalled();
+    if(status) status.textContent = "インストールが完了しました。";
+  });
+
+  /* サービスワーカー登録（https / localhost のみ。失敗しても無視） */
+  if("serviceWorker" in navigator &&
+     (location.protocol === "https:" || location.hostname === "localhost" ||
+      location.hostname === "127.0.0.1")){
+    window.addEventListener("load", function(){
+      navigator.serviceWorker.register("sw.js").catch(function(){});
+    });
+  }
 })();
 </script>
 </body>
