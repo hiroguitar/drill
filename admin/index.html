@@ -1,0 +1,1252 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>ドリル管理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#eef1f6; --panel:#ffffff; --panel2:#f4f6fa; --ink:#141a24; --sub:#5b6b80;
+  --line:#dde3ec; --blue:#0a6cff; --blue-ink:#ffffff; --blue-soft:#e3efff;
+  --red:#d92d20; --red-soft:#ffe9e7; --green:#0a8a4b; --green-soft:#e2f5ea;
+  --amber:#b54708; --amber-soft:#fff0dd; --gold:#b8860b;
+  --purple:#6941c6; --purple-soft:#efe9ff;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px -12px rgba(16,24,40,.18);
+  --radius:16px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0b0e14; --panel:#151a24; --panel2:#1b2230; --ink:#eef2f8; --sub:#93a3ba;
+    --line:#273144; --blue:#2f8bff; --blue-soft:#12294d;
+    --red:#ff6b5e; --red-soft:#3a1714; --green:#3ecf8e; --green-soft:#0f2e20;
+    --amber:#ffb224; --amber-soft:#33230a; --gold:#f5c542;
+    --purple:#b79cff; --purple-soft:#2a1e4d;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 28px -14px rgba(0,0,0,.7);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Noto Sans JP",-apple-system,"Hiragino Sans","Yu Gothic UI",sans-serif;
+  padding-bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 32px);
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+
+/* ---------- header ---------- */
+header{
+  position:sticky;top:0;z-index:30;
+  background:color-mix(in srgb,var(--bg) 86%,transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.head-in{max-width:980px;margin:0 auto;padding:14px 16px 0}
+.head-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.head-row h1{font-size:19px;font-weight:900;margin:0;letter-spacing:.02em}
+.head-row h1 .dot{color:var(--blue)}
+.status{
+  margin-left:auto;display:inline-flex;align-items:center;gap:7px;
+  font-size:12px;font-weight:700;color:var(--sub);
+  background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;
+}
+.status .lamp{width:9px;height:9px;border-radius:50%;background:#98a5b8;flex:none}
+.status.ok{color:var(--green)} .status.ok .lamp{background:var(--green)}
+.status.err{color:var(--red)} .status.err .lamp{background:var(--red)}
+.status.busy .lamp{background:var(--amber);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.status.busy .lamp{animation:none}}
+
+.token-bar{display:flex;gap:8px;margin:12px 0 14px;flex-wrap:wrap}
+.token-bar .field{
+  flex:1 1 220px;display:flex;align-items:center;gap:8px;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0 6px 0 12px;
+}
+.token-bar label{font-size:12px;font-weight:700;color:var(--sub);white-space:nowrap}
+.token-bar input{
+  flex:1;min-width:0;border:0;background:transparent;outline:none;
+  min-height:42px;font-family:"JetBrains Mono",monospace;font-size:14px;
+}
+.icon-btn{
+  border:0;background:transparent;color:var(--sub);border-radius:9px;
+  min-width:38px;min-height:38px;font-size:13px;font-weight:700;padding:0 8px;
+}
+.icon-btn:hover{background:var(--panel2);color:var(--ink)}
+.btn{
+  border:1px solid var(--line);background:var(--panel);border-radius:12px;
+  min-height:44px;padding:0 16px;font-weight:700;font-size:14px;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+}
+.btn:hover{border-color:var(--sub)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:var(--blue-ink)}
+.btn.danger{background:var(--red-soft);border-color:transparent;color:var(--red)}
+.btn.good{background:var(--green-soft);border-color:transparent;color:var(--green)}
+.btn.small{min-height:38px;padding:0 13px;font-size:13px;border-radius:10px}
+.btn.block{width:100%}
+
+/* ---------- tabs ---------- */
+nav.tabs{display:flex;gap:6px;padding-bottom:12px}
+@media(max-width:640px){
+  nav.tabs{display:grid;grid-template-columns:1fr 1fr}
+  .tab{padding:0 8px;font-size:13.5px}
+}
+.tab{
+  flex:1 0 auto;border:1px solid var(--line);background:var(--panel);color:var(--sub);
+  border-radius:12px;min-height:44px;padding:0 16px;font-weight:700;font-size:14px;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;
+}
+.tab .count{
+  font-size:11px;font-weight:900;background:var(--panel2);color:var(--sub);
+  border-radius:999px;padding:1px 8px;
+}
+.tab[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.tab[aria-selected="true"] .count{background:color-mix(in srgb,var(--bg) 22%,transparent);color:var(--bg)}
+
+main{max-width:980px;margin:0 auto;padding:18px 16px 0}
+section.panel{display:none}
+section.panel.active{display:block}
+
+/* ---------- stats ---------- */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+@media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+.stat .num{font-size:26px;font-weight:900;line-height:1.1}
+.stat .lbl{font-size:12px;font-weight:700;color:var(--sub);margin-top:3px}
+.stat.alert .num{color:var(--red)}
+
+/* ---------- toolbar ---------- */
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar .search{
+  flex:1 1 200px;display:flex;align-items:center;gap:8px;background:var(--panel);
+  border:1px solid var(--line);border-radius:12px;padding:0 12px;
+}
+.toolbar .search input{flex:1;min-width:0;border:0;background:transparent;outline:none;min-height:44px;font-size:15px}
+.toolbar select{
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  min-height:44px;padding:0 10px;font-weight:700;font-size:13px;
+}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{
+  border:1px solid var(--line);background:var(--panel);color:var(--sub);border-radius:999px;
+  min-height:38px;padding:0 15px;font-weight:700;font-size:13px;
+}
+.chip[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+
+/* ---------- cards / lists ---------- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.user-list{display:grid;gap:10px}
+@media(min-width:760px){.user-list{grid-template-columns:1fr 1fr}}
+.user{padding:15px 16px;display:flex;flex-direction:column;gap:11px}
+.user.banned{border-color:color-mix(in srgb,var(--red) 45%,var(--line))}
+.user-top{display:flex;align-items:center;gap:11px;min-width:0}
+.avatar{
+  width:42px;height:42px;border-radius:13px;flex:none;display:grid;place-items:center;
+  background:var(--blue-soft);color:var(--blue);font-weight:900;font-size:17px;
+}
+.user.banned .avatar{background:var(--red-soft);color:var(--red)}
+.user-name{font-weight:900;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.user-id{font-size:12px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{
+  margin-left:auto;flex:none;font-size:11px;font-weight:900;border-radius:999px;padding:4px 10px;
+  background:var(--green-soft);color:var(--green);
+}
+.badge.ban{background:var(--red-soft);color:var(--red)}
+.user-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.user-stats div{background:var(--panel2);border-radius:11px;padding:8px 10px;text-align:center}
+.user-stats b{display:block;font-size:16px}
+.user-stats span{font-size:11px;font-weight:700;color:var(--sub)}
+.rate-bar{height:6px;border-radius:99px;background:var(--panel2);overflow:hidden}
+.rate-bar i{display:block;height:100%;background:var(--blue);border-radius:99px}
+.user-meta{font-size:12px;color:var(--sub);display:flex;gap:14px;flex-wrap:wrap}
+.user-actions{display:flex;gap:8px}
+.user-actions .btn{flex:1}
+
+/* ---------- announcements ---------- */
+.ann-layout{display:grid;gap:14px}
+@media(min-width:820px){.ann-layout{grid-template-columns:1fr 360px;align-items:start}}
+.ann-form{padding:16px;display:flex;flex-direction:column;gap:11px}
+.ann-form h2,.box-title{font-size:15px;font-weight:900;margin:0}
+.f-label{font-size:12px;font-weight:700;color:var(--sub);display:block;margin-bottom:5px}
+.f-input{
+  width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:11px;
+  min-height:44px;padding:9px 12px;font-size:15px;outline:none;
+}
+.f-input:focus{border-color:var(--blue)}
+textarea.f-input{min-height:84px;resize:vertical;line-height:1.55}
+.ann-list{display:grid;gap:10px}
+.ann{padding:14px 16px;display:flex;gap:13px;align-items:flex-start}
+.ann-date{
+  flex:none;text-align:center;background:var(--blue-soft);color:var(--blue);
+  border-radius:12px;padding:7px 10px;min-width:58px;
+}
+.ann-date b{display:block;font-size:17px;line-height:1.15}
+.ann-date span{font-size:11px;font-weight:700}
+.ann-body{flex:1;min-width:0}
+.ann-title{font-weight:900;font-size:15px;overflow-wrap:anywhere}
+.ann-text{font-size:13.5px;color:var(--sub);line-height:1.6;margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ann .del{flex:none}
+.type-picker{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+@media(min-width:480px){.type-picker{grid-template-columns:repeat(5,1fr)}}
+.type-btn{
+  border:1px solid var(--line);background:var(--panel2);color:var(--sub);border-radius:12px;
+  min-height:52px;padding:7px 4px;font-weight:700;font-size:12.5px;line-height:1.35;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+}
+.type-btn .t-icon{font-size:17px;line-height:1}
+.type-btn[aria-pressed="true"]{border-width:2px;padding:6px 3px}
+.type-btn[data-ann-type="notice"][aria-pressed="true"]{background:var(--blue-soft);border-color:var(--blue);color:var(--blue)}
+.type-btn[data-ann-type="schedule"][aria-pressed="true"]{background:var(--green-soft);border-color:var(--green);color:var(--green)}
+.type-btn[data-ann-type="timetable"][aria-pressed="true"]{background:var(--purple-soft);border-color:var(--purple);color:var(--purple)}
+.type-btn[data-ann-type="test"][aria-pressed="true"]{background:var(--amber-soft);border-color:var(--amber);color:var(--amber)}
+.type-btn[data-ann-type="important"][aria-pressed="true"]{background:var(--red-soft);border-color:var(--red);color:var(--red)}
+.type-note{font-size:12.5px;color:var(--sub);line-height:1.6;background:var(--panel2);border-radius:11px;padding:9px 12px}
+.type-note.important{background:var(--red-soft);color:var(--red);font-weight:700}
+.ann-form.is-important{border-color:var(--red);box-shadow:0 0 0 2px var(--red-soft),var(--shadow)}
+textarea.f-input.big{min-height:196px;line-height:1.75;font-family:"JetBrains Mono","Noto Sans JP",monospace;font-size:14px}
+.ann-group{margin-bottom:18px}
+.ann-group:last-child{margin-bottom:0}
+.ann-group-head{display:flex;align-items:center;gap:8px;margin:0 2px 9px;font-size:14px;font-weight:900}
+.ann-group-head .g-count{font-size:11px;font-weight:900;background:var(--panel);border:1px solid var(--line);color:var(--sub);border-radius:999px;padding:1px 9px}
+.ann-group-head .g-note{font-size:11.5px;font-weight:700;color:var(--sub)}
+.ann-group-head.important{color:var(--red)}
+.ann-badge{font-size:11px;font-weight:900;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.ann-badge.notice{background:var(--blue-soft);color:var(--blue)}
+.ann-badge.schedule{background:var(--green-soft);color:var(--green)}
+.ann-badge.timetable{background:var(--purple-soft);color:var(--purple)}
+.ann-badge.test{background:var(--amber-soft);color:var(--amber)}
+.ann-badge.important{background:var(--red);color:#fff}
+.ann-title-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ann-days{font-size:11.5px;font-weight:900;color:var(--amber)}
+.ann[data-type="schedule"] .ann-date{background:var(--green-soft);color:var(--green)}
+.ann[data-type="timetable"] .ann-date{background:var(--purple-soft);color:var(--purple)}
+.ann[data-type="test"] .ann-date{background:var(--amber-soft);color:var(--amber)}
+.ann[data-type="important"]{border:2px solid var(--red);background:color-mix(in srgb,var(--red-soft) 45%,var(--panel))}
+.ann[data-type="important"] .ann-date{background:var(--red);color:#fff}
+.ann[data-type="important"] .ann-title{font-size:16.5px}
+.ann[data-type="important"] .ann-text{color:var(--ink);font-weight:500}
+.ann-text.timetable-body{
+  background:var(--panel2);border-radius:11px;padding:10px 13px;margin-top:8px;
+  font-family:"JetBrains Mono","Noto Sans JP",monospace;font-size:13.5px;line-height:1.75;color:var(--ink);
+}
+.dirty-note{
+  display:none;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--amber);
+  background:var(--amber-soft);border-radius:12px;padding:11px 14px;margin-bottom:12px;
+}
+.dirty-note.show{display:flex}
+.publish-row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.publish-row .btn{flex:1 1 160px;min-height:48px}
+
+/* ---------- chat ---------- */
+.chat-box{padding:6px 16px 16px}
+.msg{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.msg:last-child{border-bottom:0}
+.msg .avatar{width:34px;height:34px;border-radius:11px;font-size:14px}
+.msg-main{flex:1;min-width:0}
+.msg-head{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.msg-name{font-weight:900;font-size:13.5px}
+.msg-time{font-size:11.5px;color:var(--sub)}
+.msg-text{font-size:14.5px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:1px}
+
+/* ---------- ranking ---------- */
+.rank-list{display:grid;gap:9px}
+.rank{padding:13px 16px;display:flex;align-items:center;gap:13px}
+.rank-no{
+  width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;
+  background:var(--panel2);font-weight:900;font-size:15px;color:var(--sub);
+}
+.rank.top1 .rank-no{background:var(--gold);color:#fff}
+.rank.top2 .rank-no{background:#9aa7b8;color:#fff}
+.rank.top3 .rank-no{background:#c47b4a;color:#fff}
+.rank-main{flex:1;min-width:0}
+.rank-name{font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank-sub{font-size:12px;color:var(--sub);margin-top:1px}
+.rank-rate{text-align:right;flex:none}
+.rank-rate b{font-size:18px}
+.rank-rate span{display:block;font-size:11px;font-weight:700;color:var(--sub)}
+
+/* ---------- states ---------- */
+.state{
+  text-align:center;padding:44px 20px;color:var(--sub);
+  background:var(--panel);border:1px dashed var(--line);border-radius:var(--radius);
+}
+.state .big{font-size:16px;font-weight:900;color:var(--ink);margin-bottom:6px}
+.state p{margin:0 0 14px;font-size:13.5px;line-height:1.65}
+.spinner{
+  width:26px;height:26px;margin:0 auto 12px;border-radius:50%;
+  border:3px solid var(--line);border-top-color:var(--blue);animation:spin .7s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation:none}}
+.section-head{display:flex;align-items:center;gap:10px;margin:0 0 13px;flex-wrap:wrap}
+.section-head h2{font-size:16px;font-weight:900;margin:0}
+.section-head .hint{font-size:12.5px;color:var(--sub)}
+.section-head .spacer{flex:1}
+footer{max-width:980px;margin:26px auto 0;padding:0 16px;font-size:12px;color:var(--sub);line-height:1.7}
+footer .mono{overflow-wrap:anywhere}
+
+/* ---------- modal & toast ---------- */
+.modal-wrap{
+  position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center;
+  background:rgba(5,10,20,.55);padding:14px;
+  padding-bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 14px);
+}
+.modal-wrap.open{display:flex}
+@media(min-width:640px){.modal-wrap{align-items:center}}
+.modal{
+  background:var(--panel);border-radius:20px;width:100%;max-width:440px;padding:22px;
+  box-shadow:0 24px 60px -18px rgba(0,0,0,.5);
+}
+.modal h3{margin:0 0 8px;font-size:17px;font-weight:900}
+.modal p{margin:0 0 16px;font-size:14px;line-height:1.7;color:var(--sub)}
+.modal p b{color:var(--ink)}
+.modal-btns{display:flex;gap:9px}
+.modal-btns .btn{flex:1;min-height:48px}
+.temp-pass{
+  display:flex;align-items:center;gap:9px;background:var(--panel2);border:1px dashed var(--line);
+  border-radius:13px;padding:8px 8px 8px 16px;margin-bottom:16px;
+}
+.temp-pass code{flex:1;font-family:"JetBrains Mono",monospace;font-size:19px;font-weight:700;letter-spacing:.06em;overflow-wrap:anywhere}
+#toast{
+  position:fixed;left:50%;transform:translate(-50%,16px);z-index:70;opacity:0;pointer-events:none;
+  bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 18px);
+  background:var(--ink);color:var(--bg);font-weight:700;font-size:13.5px;
+  border-radius:999px;padding:12px 20px;max-width:calc(100vw - 32px);text-align:center;
+  transition:opacity .22s,transform .22s;box-shadow:0 14px 34px -10px rgba(0,0,0,.45);
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.err{background:var(--red);color:#fff}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-in">
+    <div class="head-row">
+      <h1>ドリル管理<span class="dot">.</span></h1>
+      <span class="status" id="status"><span class="lamp"></span><span id="statusText">未接続</span></span>
+    </div>
+    <div class="token-bar">
+      <div class="field">
+        <label for="token">管理者トークン</label>
+        <input id="token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="トークンを貼り付け">
+        <button class="icon-btn" id="toggleToken" type="button" aria-label="トークンの表示を切り替え">表示</button>
+      </div>
+      <button class="btn primary" id="connectBtn" type="button">接続</button>
+      <button class="btn" id="clearToken" type="button">消去</button>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="管理メニュー">
+      <button class="tab" role="tab" data-tab="users" aria-selected="true" type="button">ユーザー <span class="count" id="userCount">–</span></button>
+      <button class="tab" role="tab" data-tab="ann" aria-selected="false" type="button">配信 <span class="count" id="annCount">–</span></button>
+      <button class="tab" role="tab" data-tab="chat" aria-selected="false" type="button">チャット</button>
+      <button class="tab" role="tab" data-tab="rank" aria-selected="false" type="button">ランキング</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ===== ユーザー ===== -->
+  <section class="panel active" id="panel-users">
+    <div class="stats">
+      <div class="stat"><div class="num" id="stUsers">–</div><div class="lbl">登録ユーザー</div></div>
+      <div class="stat alert"><div class="num" id="stBanned">–</div><div class="lbl">BAN中</div></div>
+      <div class="stat"><div class="num" id="stAnswers">–</div><div class="lbl">総解答数</div></div>
+      <div class="stat"><div class="num" id="stRate">–</div><div class="lbl">全体の正答率</div></div>
+    </div>
+    <div class="toolbar">
+      <div class="search">
+        <span aria-hidden="true">🔍</span>
+        <input id="userSearch" type="search" placeholder="名前・IDで検索" autocomplete="off">
+      </div>
+      <select id="userFilter" aria-label="絞り込み">
+        <option value="all">全員</option>
+        <option value="active">通常のみ</option>
+        <option value="banned">BAN中のみ</option>
+      </select>
+      <select id="userSort" aria-label="並び替え">
+        <option value="updated">更新が新しい順</option>
+        <option value="created-new">登録が新しい順</option>
+        <option value="created-old">登録が古い順</option>
+        <option value="total">解答数が多い順</option>
+        <option value="rate">正答率が高い順</option>
+        <option value="name">名前順</option>
+      </select>
+      <button class="btn" id="reloadUsers" type="button">↻ 更新</button>
+    </div>
+    <div id="userArea"></div>
+  </section>
+
+  <!-- ===== お知らせ・予定 ===== -->
+  <section class="panel" id="panel-ann">
+    <div class="dirty-note" id="dirtyNote">⚠️ 未配信の変更があります。「全員に配信する」を押すまで反映されません。</div>
+    <div class="ann-layout">
+      <div>
+        <div class="section-head">
+          <h2>配信中の一覧</h2>
+          <span class="hint" id="annHint"></span>
+          <span class="spacer"></span>
+          <button class="btn small" id="reloadAnn" type="button">↻ 再読み込み</button>
+        </div>
+        <div id="annArea"></div>
+        <div class="publish-row">
+          <button class="btn primary" id="publishAnn" type="button" disabled>全員に配信する</button>
+          <button class="btn" id="discardAnn" type="button" disabled>変更を取り消す</button>
+        </div>
+      </div>
+      <form class="card ann-form" id="annForm">
+        <h2 id="annFormTitle">新しく追加</h2>
+        <div>
+          <span class="f-label">種類</span>
+          <div class="type-picker" role="group" aria-label="配信の種類">
+            <button class="type-btn" type="button" data-ann-type="notice" aria-pressed="true"><span class="t-icon" aria-hidden="true">📢</span>お知らせ</button>
+            <button class="type-btn" type="button" data-ann-type="schedule" aria-pressed="false"><span class="t-icon" aria-hidden="true">📅</span>予定</button>
+            <button class="type-btn" type="button" data-ann-type="timetable" aria-pressed="false"><span class="t-icon" aria-hidden="true">🕐</span>時間割</button>
+            <button class="type-btn" type="button" data-ann-type="test" aria-pressed="false"><span class="t-icon" aria-hidden="true">📝</span>テスト</button>
+            <button class="type-btn" type="button" data-ann-type="important" aria-pressed="false"><span class="t-icon" aria-hidden="true">⚠️</span>大事な連絡</button>
+          </div>
+        </div>
+        <div class="type-note" id="annTypeHint"></div>
+        <div>
+          <label class="f-label" for="annDate" id="annDateLabel">日付</label>
+          <input class="f-input" id="annDate" type="date">
+        </div>
+        <div>
+          <label class="f-label" for="annTitle">タイトル</label>
+          <input class="f-input" id="annTitle" type="text" placeholder="例：冬休みのお知らせ" maxlength="80" required>
+        </div>
+        <div>
+          <label class="f-label" for="annText" id="annTextLabel">本文（任意）</label>
+          <textarea class="f-input" id="annText" placeholder="本文を入力" maxlength="500"></textarea>
+        </div>
+        <button class="btn primary block" type="submit" id="annSubmit">一覧に追加</button>
+        <button class="btn block" type="button" id="annCancelEdit" hidden>編集をやめる</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===== チャット ===== -->
+  <section class="panel" id="panel-chat">
+    <div class="toolbar">
+      <div class="chips" id="roomChips"></div>
+    </div>
+    <div class="toolbar">
+      <div class="search">
+        <span aria-hidden="true">💬</span>
+        <input id="customRoom" type="text" placeholder="部屋名を直接入力（カスタム部屋）" autocomplete="off">
+      </div>
+      <button class="btn" id="openCustomRoom" type="button">この部屋を開く</button>
+      <button class="btn" id="reloadChat" type="button">↻ 更新</button>
+    </div>
+    <div class="section-head">
+      <h2 id="chatTitle">チャット履歴</h2>
+      <span class="hint" id="chatHint"></span>
+    </div>
+    <div id="chatArea"></div>
+  </section>
+
+  <!-- ===== ランキング ===== -->
+  <section class="panel" id="panel-rank">
+    <div class="section-head">
+      <h2>みんなの成績</h2>
+      <span class="hint" id="rankHint"></span>
+      <span class="spacer"></span>
+      <button class="btn small" id="reloadRank" type="button">↻ 更新</button>
+    </div>
+    <div id="rankArea"></div>
+  </section>
+</main>
+
+<footer>
+  接続先：<span class="mono">https://drill-api.hiro-guitar0000.workers.dev</span><br>
+  トークンはこの端末のブラウザ内にだけ保存され、管理APIへの送信に使われます。共有端末では使い終わったら「消去」を押してください。
+</footer>
+
+<!-- 確認モーダル -->
+<div class="modal-wrap" id="modalWrap" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <h3 id="modalTitle"></h3>
+    <div id="modalBody"></div>
+    <div class="modal-btns" id="modalBtns"></div>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+var API = "https://drill-api.hiro-guitar0000.workers.dev";
+var TOKEN_KEY = "drill-admin-token";
+var $ = function(id){ return document.getElementById(id); };
+
+var state = {
+  token: "",
+  users: null,          // null = 未取得
+  annServer: null,      // サーバー上の内容
+  annDraft: null,       // 編集中の下書き
+  editingAnnId: null,
+  room: "雑談",
+  chat: null,
+  ranking: null,
+  loaded: {}            // タブごとの初回読み込み済みフラグ
+};
+
+/* ---------------- util ---------------- */
+function esc(s){
+  return String(s == null ? "" : s)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+function num(v){ var n = Number(v); return isFinite(n) ? n : 0; }
+function rateOf(u){ var t = num(u.total); return t > 0 ? num(u.correct) / t * 100 : 0; }
+function parseDate(v){
+  if (v == null || v === "") return null;
+  if (typeof v === "number" || /^\d+$/.test(String(v))) {
+    var n = Number(v);
+    if (n < 1e12) n *= 1000; // 秒 → ミリ秒
+    var d = new Date(n);
+    return isNaN(d) ? null : d;
+  }
+  var d2 = new Date(String(v).replace(" ", "T"));
+  return isNaN(d2) ? null : d2;
+}
+function fmtDate(v){
+  var d = parseDate(v); if (!d) return "—";
+  return d.getFullYear() + "/" + (d.getMonth()+1) + "/" + d.getDate();
+}
+function fmtDateTime(v){
+  var d = parseDate(v); if (!d) return "—";
+  var p = function(n){ return (n < 10 ? "0" : "") + n; };
+  return (d.getMonth()+1) + "/" + d.getDate() + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+function timeVal(v){ var d = parseDate(v); return d ? d.getTime() : 0; }
+function initial(name){
+  var s = String(name || "?").trim();
+  return s ? s.charAt(0).toUpperCase() : "?";
+}
+function pickList(data, keys){
+  if (Array.isArray(data)) return data;
+  if (data && typeof data === "object") {
+    for (var i = 0; i < keys.length; i++) {
+      if (Array.isArray(data[keys[i]])) return data[keys[i]];
+    }
+  }
+  return [];
+}
+
+var toastTimer = null;
+function toast(msg, isErr){
+  var t = $("toast");
+  t.textContent = msg;
+  t.className = "show" + (isErr ? " err" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.className = ""; }, 3400);
+}
+function setStatus(kind, text){
+  $("status").className = "status" + (kind ? " " + kind : "");
+  $("statusText").textContent = text;
+}
+function loadingHTML(msg){
+  return '<div class="state"><div class="spinner"></div><p>' + esc(msg) + '</p></div>';
+}
+function emptyHTML(title, msg){
+  return '<div class="state"><div class="big">' + esc(title) + '</div><p>' + esc(msg) + '</p></div>';
+}
+function errorHTML(msg, retryId){
+  return '<div class="state"><div class="big">読み込めませんでした</div><p>' + esc(msg) +
+    '</p><button class="btn" type="button" data-retry="' + esc(retryId) + '">もう一度試す</button></div>';
+}
+function needTokenHTML(){
+  return '<div class="state"><div class="big">管理者トークンが必要です</div>' +
+    '<p>上の入力欄に管理者トークンを入れて「接続」を押してください。<br>トークンはこの端末に保存されるので、次回からは自動で接続します。</p></div>';
+}
+
+/* ---------------- API ---------------- */
+function api(path, opts){
+  opts = opts || {};
+  var headers = {};
+  if (path.indexOf("/api/admin/") === 0 && state.token) headers["X-Admin-Token"] = state.token;
+  var init = { method: opts.method || "GET", headers: headers };
+  if (opts.body !== undefined) {
+    headers["Content-Type"] = "application/json";
+    init.body = JSON.stringify(opts.body);
+  }
+  return fetch(API + path, init).then(function(res){
+    return res.text().then(function(text){
+      var data = null;
+      try { data = text ? JSON.parse(text) : null; } catch (e) { /* JSONでない応答 */ }
+      if (!res.ok) {
+        var msg = (data && (data.error || data.message)) || text || "";
+        if (res.status === 401 || res.status === 403) {
+          throw new Error("認証に失敗しました（" + res.status + "）。トークンが合っているか確認してください。");
+        }
+        throw new Error("サーバーエラー（" + res.status + "）" + (msg ? "：" + String(msg).slice(0, 160) : ""));
+      }
+      return data;
+    });
+  }, function(){
+    throw new Error("サーバーに接続できませんでした。通信環境を確認してください。");
+  });
+}
+
+/* ---------------- modal ---------------- */
+var modalResolve = null;
+function closeModal(val){
+  $("modalWrap").classList.remove("open");
+  if (modalResolve) { var r = modalResolve; modalResolve = null; r(val); }
+}
+function confirmModal(title, bodyHTML, okLabel, okClass){
+  return new Promise(function(resolve){
+    modalResolve = resolve;
+    $("modalTitle").textContent = title;
+    $("modalBody").innerHTML = "<p>" + bodyHTML + "</p>";
+    $("modalBtns").innerHTML =
+      '<button class="btn" type="button" id="mCancel">やめる</button>' +
+      '<button class="btn ' + (okClass || "primary") + '" type="button" id="mOk">' + esc(okLabel) + "</button>";
+    $("modalWrap").classList.add("open");
+    $("mCancel").onclick = function(){ closeModal(false); };
+    $("mOk").onclick = function(){ closeModal(true); };
+    $("mOk").focus();
+  });
+}
+function infoModal(title, bodyHTML){
+  return new Promise(function(resolve){
+    modalResolve = resolve;
+    $("modalTitle").textContent = title;
+    $("modalBody").innerHTML = bodyHTML;
+    $("modalBtns").innerHTML = '<button class="btn primary" type="button" id="mOk">閉じる</button>';
+    $("modalWrap").classList.add("open");
+    $("mOk").onclick = function(){ closeModal(true); };
+    $("mOk").focus();
+  });
+}
+$("modalWrap").addEventListener("click", function(e){
+  if (e.target === this) closeModal(false);
+});
+document.addEventListener("keydown", function(e){
+  if (e.key === "Escape" && $("modalWrap").classList.contains("open")) closeModal(false);
+});
+
+/* ---------------- tabs ---------------- */
+var tabs = document.querySelectorAll(".tab");
+tabs.forEach(function(tab){
+  tab.addEventListener("click", function(){
+    tabs.forEach(function(t){ t.setAttribute("aria-selected", t === tab ? "true" : "false"); });
+    document.querySelectorAll("section.panel").forEach(function(p){ p.classList.remove("active"); });
+    $("panel-" + tab.dataset.tab).classList.add("active");
+    ensureLoaded(tab.dataset.tab);
+  });
+});
+function ensureLoaded(name){
+  if (state.loaded[name]) return;
+  state.loaded[name] = true;
+  if (name === "users") loadUsers();
+  if (name === "ann") loadAnn();
+  if (name === "chat") loadChat();
+  if (name === "rank") loadRank();
+}
+
+/* ---------------- token ---------------- */
+function saveToken(){
+  state.token = $("token").value.trim();
+  try {
+    if (state.token) localStorage.setItem(TOKEN_KEY, state.token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch (e) { /* 保存できない環境ではそのまま使う */ }
+}
+function connect(){
+  saveToken();
+  if (!state.token) { setStatus("", "未接続"); toast("トークンを入力してください", true); return; }
+  state.loaded = {};
+  loadUsers().then(function(ok){
+    if (ok) {
+      state.loaded.users = true;
+      toast("接続しました");
+      // 開いている他タブも読み直す
+      var active = document.querySelector('.tab[aria-selected="true"]').dataset.tab;
+      if (active !== "users") ensureLoaded(active);
+    }
+  });
+}
+$("connectBtn").addEventListener("click", connect);
+$("token").addEventListener("keydown", function(e){ if (e.key === "Enter") connect(); });
+$("toggleToken").addEventListener("click", function(){
+  var input = $("token");
+  var show = input.type === "password";
+  input.type = show ? "text" : "password";
+  this.textContent = show ? "隠す" : "表示";
+});
+$("clearToken").addEventListener("click", function(){
+  $("token").value = "";
+  saveToken();
+  setStatus("", "未接続");
+  state.users = null; state.chat = null; state.loaded = {};
+  renderUsers(); renderChat();
+  toast("トークンを消去しました");
+});
+
+/* ---------------- users ---------------- */
+function loadUsers(){
+  if (!state.token) { $("userArea").innerHTML = needTokenHTML(); setStatus("", "未接続"); return Promise.resolve(false); }
+  setStatus("busy", "接続中…");
+  $("userArea").innerHTML = loadingHTML("ユーザー一覧を読み込んでいます…");
+  return api("/api/admin/users").then(function(data){
+    state.users = pickList(data, ["users", "data", "items"]);
+    setStatus("ok", "接続中");
+    renderUsers();
+    return true;
+  }).catch(function(err){
+    state.users = null;
+    setStatus("err", "接続エラー");
+    $("userArea").innerHTML = errorHTML(err.message, "users");
+    updateStats();
+    return false;
+  });
+}
+function updateStats(){
+  var users = state.users || [];
+  var banned = users.filter(function(u){ return !!u.banned; }).length;
+  var total = users.reduce(function(s,u){ return s + num(u.total); }, 0);
+  var correct = users.reduce(function(s,u){ return s + num(u.correct); }, 0);
+  $("stUsers").textContent = state.users ? users.length : "–";
+  $("stBanned").textContent = state.users ? banned : "–";
+  $("stAnswers").textContent = state.users ? total.toLocaleString() : "–";
+  $("stRate").textContent = state.users ? (total ? Math.round(correct / total * 100) + "%" : "—") : "–";
+  $("userCount").textContent = state.users ? users.length : "–";
+}
+function visibleUsers(){
+  var q = $("userSearch").value.trim().toLowerCase();
+  var filter = $("userFilter").value;
+  var sort = $("userSort").value;
+  var list = (state.users || []).filter(function(u){
+    if (filter === "banned" && !u.banned) return false;
+    if (filter === "active" && u.banned) return false;
+    if (!q) return true;
+    return String(u.nickname || "").toLowerCase().indexOf(q) >= 0 ||
+           String(u.id || "").toLowerCase().indexOf(q) >= 0;
+  });
+  list.sort(function(a, b){
+    switch (sort) {
+      case "created-new": return timeVal(b.created) - timeVal(a.created);
+      case "created-old": return timeVal(a.created) - timeVal(b.created);
+      case "total": return num(b.total) - num(a.total);
+      case "rate": return rateOf(b) - rateOf(a) || num(b.total) - num(a.total);
+      case "name": return String(a.nickname || "").localeCompare(String(b.nickname || ""), "ja");
+      default: return timeVal(b.updated) - timeVal(a.updated);
+    }
+  });
+  return list;
+}
+function renderUsers(){
+  updateStats();
+  if (!state.token) { $("userArea").innerHTML = needTokenHTML(); return; }
+  if (!state.users) return; // 読み込み中／エラー表示はそのまま
+  var list = visibleUsers();
+  if (!state.users.length) {
+    $("userArea").innerHTML = emptyHTML("ユーザーはまだいません", "アカウントが作られると、ここに一覧表示されます。");
+    return;
+  }
+  if (!list.length) {
+    $("userArea").innerHTML = emptyHTML("該当するユーザーがいません", "検索ワードや絞り込みを変えてみてください。");
+    return;
+  }
+  $("userArea").innerHTML = '<div class="user-list">' + list.map(function(u){
+    var banned = !!u.banned;
+    var rate = Math.round(rateOf(u));
+    return '<article class="card user' + (banned ? " banned" : "") + '">' +
+      '<div class="user-top">' +
+        '<div class="avatar">' + esc(initial(u.nickname || u.id)) + "</div>" +
+        '<div style="min-width:0"><div class="user-name">' + esc(u.nickname || "（名前なし）") + "</div>" +
+        '<div class="user-id mono">ID: ' + esc(u.id) + "</div></div>" +
+        '<span class="badge' + (banned ? " ban" : "") + '">' + (banned ? "BAN中" : "通常") + "</span>" +
+      "</div>" +
+      '<div class="user-stats">' +
+        "<div><b>" + num(u.total).toLocaleString() + "</b><span>解答数</span></div>" +
+        "<div><b>" + num(u.correct).toLocaleString() + "</b><span>正解数</span></div>" +
+        "<div><b>" + (num(u.total) ? rate + "%" : "—") + "</b><span>正答率</span></div>" +
+      "</div>" +
+      '<div class="rate-bar"><i style="width:' + rate + '%"></i></div>' +
+      '<div class="user-meta"><span>登録 ' + fmtDate(u.created) + "</span><span>最終更新 " + fmtDateTime(u.updated) + "</span></div>" +
+      '<div class="user-actions">' +
+        '<button class="btn small ' + (banned ? "good" : "danger") + '" type="button" data-ban="' + esc(u.id) + '">' +
+          (banned ? "BANを解除" : "BANする") + "</button>" +
+        '<button class="btn small" type="button" data-reset="' + esc(u.id) + '">仮パスワード発行</button>' +
+      "</div></article>";
+  }).join("") + "</div>";
+}
+$("userSearch").addEventListener("input", renderUsers);
+$("userFilter").addEventListener("change", renderUsers);
+$("userSort").addEventListener("change", renderUsers);
+$("reloadUsers").addEventListener("click", loadUsers);
+$("userArea").addEventListener("click", function(e){
+  var banBtn = e.target.closest("[data-ban]");
+  var resetBtn = e.target.closest("[data-reset]");
+  if (banBtn) toggleBan(banBtn.dataset.ban, banBtn);
+  if (resetBtn) resetPassword(resetBtn.dataset.reset, resetBtn);
+});
+function findUser(id){
+  return (state.users || []).filter(function(u){ return String(u.id) === String(id); })[0];
+}
+function toggleBan(id, btn){
+  var u = findUser(id); if (!u) return;
+  var toBan = !u.banned;
+  var name = u.nickname || id;
+  confirmModal(
+    toBan ? "BANしますか？" : "BANを解除しますか？",
+    toBan
+      ? "<b>" + esc(name) + "</b>（ID: " + esc(id) + "）をBANします。ログインできなくなります。"
+      : "<b>" + esc(name) + "</b>（ID: " + esc(id) + "）のBANを解除します。再びログインできるようになります。",
+    toBan ? "BANする" : "解除する",
+    toBan ? "danger" : "primary"
+  ).then(function(ok){
+    if (!ok) return;
+    btn.disabled = true;
+    api("/api/admin/ban", { method: "POST", body: { id: u.id, banned: toBan } })
+      .then(function(){
+        u.banned = toBan;
+        renderUsers();
+        toast(toBan ? name + " をBANしました" : name + " のBANを解除しました");
+      })
+      .catch(function(err){ btn.disabled = false; toast(err.message, true); });
+  });
+}
+function resetPassword(id, btn){
+  var u = findUser(id); if (!u) return;
+  var name = u.nickname || id;
+  confirmModal(
+    "仮パスワードを発行しますか？",
+    "<b>" + esc(name) + "</b>（ID: " + esc(id) + "）のパスワードをリセットして、仮パスワードを発行します。今のパスワードは使えなくなります。",
+    "発行する", "primary"
+  ).then(function(ok){
+    if (!ok) return;
+    btn.disabled = true;
+    api("/api/admin/reset-password", { method: "POST", body: { id: u.id } })
+      .then(function(data){
+        btn.disabled = false;
+        var pass = data && (data.password || data.tempPassword || data.temporaryPassword || data.newPassword);
+        if (!pass) { toast("発行しましたが、仮パスワードが応答に含まれていませんでした", true); return; }
+        infoModal("仮パスワードを発行しました",
+          "<p><b>" + esc(name) + "</b> の仮パスワードです。本人に伝えて、ログイン後に変更してもらってください。この画面を閉じると再表示できません。</p>" +
+          '<div class="temp-pass"><code id="tempPass">' + esc(pass) + '</code>' +
+          '<button class="btn small primary" type="button" id="copyPass">コピー</button></div>'
+        );
+        var copyBtn = $("copyPass");
+        if (copyBtn) copyBtn.onclick = function(){
+          var done = function(){ copyBtn.textContent = "コピー済み"; };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(String(pass)).then(done, function(){ toast("コピーできませんでした。長押しで選択してください", true); });
+          } else {
+            var range = document.createRange();
+            range.selectNodeContents($("tempPass"));
+            var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+            toast("選択しました。コピーしてください");
+          }
+        };
+      })
+      .catch(function(err){ btn.disabled = false; toast(err.message, true); });
+  });
+}
+
+/* ---------------- announcements ---------------- */
+var ANN_TYPES = {
+  notice:    { label: "お知らせ",   icon: "📢", order: 4 },
+  schedule:  { label: "予定",       icon: "📅", order: 3 },
+  timetable: { label: "時間割",     icon: "🕐", order: 1 },
+  test:      { label: "テスト",     icon: "📝", order: 2 },
+  important: { label: "大事な連絡", icon: "⚠️", order: 0 }
+};
+var ANN_GROUP_ORDER = ["important", "timetable", "test", "schedule", "notice"];
+var selectedAnnType = "notice";
+function annTypeOf(a){ return ANN_TYPES[a && a.type] ? a.type : "notice"; }
+function normalizeAnn(a){
+  return {
+    id: a.id != null ? String(a.id) : "ann-" + Math.random().toString(36).slice(2, 10),
+    type: ANN_TYPES[a.type] ? a.type : "notice", // typeなしの既存データはお知らせ扱い
+    date: String(a.date || "").slice(0, 10),
+    title: String(a.title || ""),
+    text: String(a.text || a.body || "")
+  };
+}
+function sortAnn(list){
+  return list.slice().sort(function(a, b){
+    var byType = ANN_TYPES[annTypeOf(a)].order - ANN_TYPES[annTypeOf(b)].order;
+    if (byType) return byType;
+    return String(a.date || "9999-99-99").localeCompare(String(b.date || "9999-99-99")) ||
+           String(a.title).localeCompare(String(b.title), "ja");
+  });
+}
+var ANN_FORM_CONF = {
+  notice: {
+    dateLabel: "日付（任意）", dateRequired: false,
+    titlePh: "例：冬休みのお知らせ",
+    textLabel: "本文（任意）", textPh: "例：冬休み中も毎日10問解いてみよう！",
+    hint: "通常のお知らせとして配信されます。", big: false, max: 500
+  },
+  schedule: {
+    dateLabel: "日付（必須）", dateRequired: true,
+    titlePh: "例：正月",
+    textLabel: "本文（任意）", textPh: "例：あけましておめでとう！今日はゆっくり休んでね。",
+    hint: "日付つきの予定として、カレンダーなどに表示されます。", big: false, max: 500
+  },
+  timetable: {
+    dateLabel: "適用開始日（任意）", dateRequired: false,
+    titlePh: "例：今週の時間割",
+    textLabel: "時間割の内容（必須）",
+    textPh: "月曜\n1限 国語\n2限 数学\n3限 理科\n4限 英語\n\n火曜\n1限 社会\n2限 体育\n…",
+    hint: "改行や空白はそのまま表示されます。1行に1教科ずつ書くと見やすいです。",
+    big: true, max: 2000
+  },
+  test: {
+    dateLabel: "テスト日（必須）", dateRequired: true,
+    titlePh: "例：学習の診断",
+    textLabel: "範囲・持ち物など（任意）",
+    textPh: "例：数学は教科書p.80〜120。コンパスと定規を持ってくること。",
+    hint: "テストは別枠で表示されます。テスト日は必須です。", big: false, max: 500
+  },
+  important: {
+    dateLabel: "日付（任意）", dateRequired: false,
+    titlePh: "例：明日は休校です",
+    textLabel: "連絡内容（任意）",
+    textPh: "例：大雪のため明日は休校になりました。家で安全に過ごしてください。",
+    hint: "⚠️ 大事な連絡は、みんなのウィジェットの1番上に目立って表示されます。",
+    big: false, max: 500
+  }
+};
+function setAnnType(type){
+  selectedAnnType = ANN_TYPES[type] ? type : "notice";
+  var conf = ANN_FORM_CONF[selectedAnnType];
+  document.querySelectorAll("[data-ann-type]").forEach(function(btn){
+    btn.setAttribute("aria-pressed", btn.dataset.annType === selectedAnnType ? "true" : "false");
+  });
+  $("annForm").classList.toggle("is-important", selectedAnnType === "important");
+  $("annDateLabel").textContent = conf.dateLabel;
+  $("annDate").required = conf.dateRequired;
+  if (conf.dateRequired && !$("annDate").value) setDefaultAnnDate();
+  $("annTitle").placeholder = conf.titlePh;
+  $("annTextLabel").textContent = conf.textLabel;
+  $("annText").placeholder = conf.textPh;
+  $("annText").classList.toggle("big", conf.big);
+  $("annText").maxLength = conf.max;
+  var hint = $("annTypeHint");
+  hint.textContent = conf.hint;
+  hint.className = "type-note" + (selectedAnnType === "important" ? " important" : "");
+}
+document.querySelectorAll("[data-ann-type]").forEach(function(btn){
+  btn.addEventListener("click", function(){ setAnnType(btn.dataset.annType); });
+});
+function annDirty(){
+  return JSON.stringify(sortAnn(state.annDraft || [])) !== JSON.stringify(sortAnn(state.annServer || []));
+}
+function loadAnn(){
+  $("annArea").innerHTML = loadingHTML("お知らせを読み込んでいます…");
+  return api("/api/announcements").then(function(data){
+    state.annServer = pickList(data, ["announcements", "data", "items"]).map(normalizeAnn);
+    state.annDraft = state.annServer.map(function(a){ return Object.assign({}, a); });
+    cancelEdit();
+    renderAnn();
+  }).catch(function(err){
+    $("annArea").innerHTML = errorHTML(err.message, "ann");
+  });
+}
+function renderAnn(){
+  var draft = sortAnn(state.annDraft || []);
+  $("annCount").textContent = state.annDraft ? draft.length : "–";
+  $("dirtyNote").classList.toggle("show", annDirty());
+  $("publishAnn").disabled = !annDirty();
+  $("discardAnn").disabled = !annDirty();
+  var importantCount = draft.filter(function(a){ return annTypeOf(a) === "important"; }).length;
+  $("annHint").textContent = draft.length
+    ? draft.length + "件" + (importantCount ? "・大事な連絡" + importantCount + "件" : "")
+    : "";
+  if (!draft.length) {
+    $("annArea").innerHTML = emptyHTML("配信中のものはまだありません",
+      "右のフォーム（スマホでは下）で種類を選んで追加し、「全員に配信する」を押してください。時間割・テスト・大事な連絡もここから送れます。");
+    return;
+  }
+  var today = new Date(); today.setHours(0,0,0,0);
+  $("annArea").innerHTML = ANN_GROUP_ORDER.map(function(type){
+    var items = draft.filter(function(a){ return annTypeOf(a) === type; });
+    if (!items.length) return "";
+    var meta = ANN_TYPES[type];
+    var note = type === "important" ? '<span class="g-note">ウィジェットの1番上に表示</span>' : "";
+    return '<div class="ann-group"><h3 class="ann-group-head ' + type + '">' +
+      "<span aria-hidden=\"true\">" + meta.icon + "</span>" + meta.label +
+      '<span class="g-count">' + items.length + "件</span>" + note + "</h3>" +
+      '<div class="ann-list">' + items.map(function(a){
+        var d = a.date ? parseDate(a.date) : null;
+        var past = d && d < today && (type === "schedule" || type === "test");
+        var badge = d
+          ? "<b>" + (d.getMonth()+1) + "/" + d.getDate() + "</b><span>" +
+            "日月火水木金土".charAt(d.getDay()) + "曜 " + d.getFullYear() + "</span>"
+          : "<b>" + meta.icon + "</b><span>" + meta.label + "</span>";
+        var days = "";
+        if (d && type === "test") {
+          var diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - today) / 86400000);
+          days = '<span class="ann-days">' +
+            (diff > 0 ? "あと" + diff + "日" : diff === 0 ? "今日！" : "終了") + "</span>";
+        }
+        return '<article class="card ann" data-type="' + type + '"' + (past ? ' style="opacity:.55"' : "") + ">" +
+          '<div class="ann-date">' + badge + "</div>" +
+          '<div class="ann-body"><div class="ann-title-row">' +
+            '<span class="ann-badge ' + type + '">' + meta.icon + " " + meta.label + "</span>" +
+            '<span class="ann-title">' + esc(a.title || "（タイトルなし）") + "</span>" + days +
+          "</div>" +
+          (a.text ? '<div class="ann-text' + (type === "timetable" ? " timetable-body" : "") + '">' + esc(a.text) + "</div>" : "") +
+          "</div>" +
+          '<div style="display:flex;flex-direction:column;gap:6px;flex:none">' +
+            '<button class="btn small" type="button" data-edit-ann="' + esc(a.id) + '">編集</button>' +
+            '<button class="btn small danger del" type="button" data-del-ann="' + esc(a.id) + '">削除</button>' +
+          "</div></article>";
+      }).join("") + "</div></div>";
+  }).join("");
+}
+$("annArea").addEventListener("click", function(e){
+  var del = e.target.closest("[data-del-ann]");
+  var edit = e.target.closest("[data-edit-ann]");
+  if (del) {
+    var target = (state.annDraft || []).filter(function(a){ return a.id === del.dataset.delAnn; })[0];
+    if (!target) return;
+    confirmModal("削除しますか？",
+      ANN_TYPES[annTypeOf(target)].label + "「<b>" + esc(target.title) + "</b>」" +
+      (target.date ? "（" + esc(target.date) + "）" : "") +
+      "を一覧から削除します。配信するまでは全員の画面には残ります。",
+      "削除する", "danger"
+    ).then(function(ok){
+      if (!ok) return;
+      state.annDraft = state.annDraft.filter(function(a){ return a.id !== target.id; });
+      if (state.editingAnnId === target.id) cancelEdit();
+      renderAnn();
+      toast("削除しました（未配信）");
+    });
+  }
+  if (edit) {
+    var item = (state.annDraft || []).filter(function(a){ return a.id === edit.dataset.editAnn; })[0];
+    if (!item) return;
+    state.editingAnnId = item.id;
+    setAnnType(annTypeOf(item));
+    $("annDate").value = item.date;
+    $("annTitle").value = item.title;
+    $("annText").value = item.text;
+    $("annFormTitle").textContent = "編集中：" + ANN_TYPES[annTypeOf(item)].label + "「" + (item.title || "") + "」";
+    $("annSubmit").textContent = "変更を一覧に反映";
+    $("annCancelEdit").hidden = false;
+    $("annForm").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+});
+function cancelEdit(){
+  state.editingAnnId = null;
+  $("annForm").reset();
+  setAnnType("notice");
+  setDefaultAnnDate();
+  $("annFormTitle").textContent = "新しく追加";
+  $("annSubmit").textContent = "一覧に追加";
+  $("annCancelEdit").hidden = true;
+}
+function setDefaultAnnDate(){
+  var d = new Date();
+  var p = function(n){ return (n < 10 ? "0" : "") + n; };
+  $("annDate").value = d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate());
+}
+$("annCancelEdit").addEventListener("click", cancelEdit);
+$("annForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var item = {
+    id: state.editingAnnId || ("ann-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)),
+    type: selectedAnnType,
+    date: $("annDate").value,
+    title: $("annTitle").value.trim(),
+    text: $("annText").value.trim()
+  };
+  var conf = ANN_FORM_CONF[item.type];
+  if (!item.title) { toast("タイトルを入れてください", true); $("annTitle").focus(); return; }
+  if (conf.dateRequired && !item.date) {
+    toast(item.type === "test" ? "テスト日を入れてください" : "日付を入れてください", true);
+    $("annDate").focus(); return;
+  }
+  if (item.type === "timetable" && !item.text) {
+    toast("時間割の内容を書いてください", true); $("annText").focus(); return;
+  }
+  if (state.editingAnnId) {
+    state.annDraft = state.annDraft.map(function(a){ return a.id === item.id ? item : a; });
+    toast(ANN_TYPES[item.type].label + "を変更しました（未配信）");
+  } else {
+    state.annDraft = (state.annDraft || []).concat(item);
+    toast(ANN_TYPES[item.type].label + "を一覧に追加しました（未配信）");
+  }
+  cancelEdit();
+  renderAnn();
+});
+$("publishAnn").addEventListener("click", function(){
+  if (!state.token) { toast("先に管理者トークンで接続してください", true); return; }
+  if (!state.annDraft) { toast("先にお知らせを読み込んでください", true); return; }
+  var list = sortAnn(state.annDraft || []);
+  var breakdown = ANN_GROUP_ORDER.map(function(type){
+    var n = list.filter(function(a){ return annTypeOf(a) === type; }).length;
+    return n ? ANN_TYPES[type].label + n + "件" : "";
+  }).filter(Boolean).join("・");
+  confirmModal("全員に配信しますか？",
+    "合計 <b>" + list.length + "件</b>" + (breakdown ? "（" + breakdown + "）" : "") +
+    " を全ユーザーの画面に配信します。大事な連絡はウィジェットの1番上に出ます。今配信中の内容はこの一覧で置き換わります。",
+    "配信する", "primary"
+  ).then(function(ok){
+    if (!ok) return;
+    var btn = $("publishAnn");
+    btn.disabled = true; btn.textContent = "配信中…";
+    api("/api/admin/announcements", { method: "POST", body: { announcements: list } })
+      .then(function(){
+        state.annServer = list.map(function(a){ return Object.assign({}, a); });
+        btn.textContent = "全員に配信する";
+        renderAnn();
+        toast("配信しました 🎉");
+      })
+      .catch(function(err){
+        btn.textContent = "全員に配信する";
+        renderAnn();
+        toast(err.message, true);
+      });
+  });
+});
+$("discardAnn").addEventListener("click", function(){
+  state.annDraft = (state.annServer || []).map(function(a){ return Object.assign({}, a); });
+  cancelEdit();
+  renderAnn();
+  toast("変更を取り消しました");
+});
+$("reloadAnn").addEventListener("click", function(){
+  if (annDirty()) {
+    confirmModal("再読み込みしますか？", "未配信の変更は消えて、サーバー上の内容に戻ります。", "再読み込み", "primary")
+      .then(function(ok){ if (ok) loadAnn(); });
+  } else loadAnn();
+});
+
+/* ---------------- chat ---------------- */
+var ROOMS = ["雑談", "勉強", "質問", "その他"];
+function renderRoomChips(){
+  $("roomChips").innerHTML = ROOMS.map(function(r){
+    return '<button class="chip" type="button" data-room="' + esc(r) + '" aria-pressed="' +
+      (state.room === r ? "true" : "false") + '">' + esc(r) + "</button>";
+  }).join("");
+}
+$("roomChips").addEventListener("click", function(e){
+  var chip = e.target.closest("[data-room]");
+  if (!chip) return;
+  state.room = chip.dataset.room;
+  $("customRoom").value = "";
+  renderRoomChips();
+  loadChat();
+});
+$("openCustomRoom").addEventListener("click", function(){
+  var room = $("customRoom").value.trim();
+  if (!room) { toast("部屋名を入力してください", true); return; }
+  state.room = room;
+  renderRoomChips();
+  loadChat();
+});
+$("customRoom").addEventListener("keydown", function(e){
+  if (e.key === "Enter") $("openCustomRoom").click();
+});
+$("reloadChat").addEventListener("click", loadChat);
+function loadChat(){
+  $("chatTitle").textContent = "「" + state.room + "」の履歴";
+  if (!state.token) { $("chatArea").innerHTML = needTokenHTML(); $("chatHint").textContent = ""; return Promise.resolve(); }
+  $("chatArea").innerHTML = loadingHTML("「" + state.room + "」を読み込んでいます…");
+  return api("/api/admin/chat?room=" + encodeURIComponent(state.room)).then(function(data){
+    state.chat = pickList(data, ["messages", "chat", "data", "items"]);
+    renderChat();
+  }).catch(function(err){
+    state.chat = null;
+    $("chatHint").textContent = "";
+    $("chatArea").innerHTML = errorHTML(err.message, "chat");
+  });
+}
+function renderChat(){
+  if (!state.token) { $("chatArea").innerHTML = needTokenHTML(); return; }
+  if (!state.chat) return;
+  $("chatHint").textContent = state.chat.length + "件（古い順）";
+  if (!state.chat.length) {
+    $("chatArea").innerHTML = emptyHTML("メッセージはまだありません",
+      "「" + state.room + "」部屋にはまだ投稿がないか、部屋名が違うかもしれません。");
+    return;
+  }
+  var msgs = state.chat.slice().sort(function(a, b){
+    return timeVal(a.created || a.at || a.time || a.timestamp) -
+           timeVal(b.created || b.at || b.time || b.timestamp);
+  });
+  $("chatArea").innerHTML = '<div class="card chat-box">' + msgs.map(function(m){
+    var name = m.nickname || m.user || m.name || m.sender || m.userId || m.id || "不明";
+    var text = m.text != null ? m.text : (m.message != null ? m.message : (m.body || ""));
+    var when = m.created || m.at || m.time || m.timestamp;
+    return '<div class="msg"><div class="avatar">' + esc(initial(name)) + "</div>" +
+      '<div class="msg-main"><div class="msg-head"><span class="msg-name">' + esc(name) + "</span>" +
+      '<span class="msg-time">' + fmtDateTime(when) + "</span></div>" +
+      '<div class="msg-text">' + esc(text) + "</div></div></div>";
+  }).join("") + "</div>";
+}
+
+/* ---------------- ranking ---------------- */
+function loadRank(){
+  $("rankArea").innerHTML = loadingHTML("ランキングを読み込んでいます…");
+  return api("/api/ranking").then(function(data){
+    state.ranking = pickList(data, ["ranking", "users", "data", "items"]);
+    renderRank();
+  }).catch(function(err){
+    $("rankArea").innerHTML = errorHTML(err.message, "rank");
+  });
+}
+function renderRank(){
+  if (!state.ranking) return;
+  var list = state.ranking.slice().sort(function(a, b){
+    return num(b.correct) - num(a.correct) || rateOf(b) - rateOf(a);
+  });
+  $("rankHint").textContent = list.length ? list.length + "人" : "";
+  if (!list.length) {
+    $("rankArea").innerHTML = emptyHTML("ランキングはまだ空です", "誰かが問題を解くと、ここに成績が出ます。");
+    return;
+  }
+  var medals = ["🥇", "🥈", "🥉"];
+  $("rankArea").innerHTML = '<div class="rank-list">' + list.map(function(u, i){
+    var rate = Math.round(rateOf(u));
+    return '<article class="card rank' + (i < 3 ? " top" + (i+1) : "") + '">' +
+      '<div class="rank-no">' + (i < 3 ? medals[i] : (i + 1)) + "</div>" +
+      '<div class="avatar">' + esc(initial(u.nickname || u.id)) + "</div>" +
+      '<div class="rank-main"><div class="rank-name">' + esc(u.nickname || u.id || "（名前なし）") + "</div>" +
+      '<div class="rank-sub">' + num(u.total).toLocaleString() + "問中 " + num(u.correct).toLocaleString() + "問正解</div>" +
+      '<div class="rate-bar" style="margin-top:7px"><i style="width:' + rate + '%"></i></div></div>' +
+      '<div class="rank-rate"><b>' + (num(u.total) ? rate + "%" : "—") + "</b><span>正答率</span></div>" +
+      "</article>";
+  }).join("") + "</div>";
+}
+$("reloadRank").addEventListener("click", loadRank);
+
+/* ---------------- retry buttons ---------------- */
+document.addEventListener("click", function(e){
+  var btn = e.target.closest("[data-retry]");
+  if (!btn) return;
+  var kind = btn.dataset.retry;
+  if (kind === "users") loadUsers();
+  if (kind === "ann") loadAnn();
+  if (kind === "chat") loadChat();
+  if (kind === "rank") loadRank();
+});
+
+/* ---------------- init ---------------- */
+renderRoomChips();
+setDefaultAnnDate();
+setAnnType("notice");
+try { state.token = localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { state.token = ""; }
+if (state.token) {
+  $("token").value = state.token;
+  state.loaded.users = true;
+  loadUsers().then(function(ok){ if (ok) toast("保存済みトークンで接続しました"); });
+} else {
+  $("userArea").innerHTML = needTokenHTML();
+}
+</script>
+</body>
+</html>
