@@ -3,49 +3,132 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>過去問ドリル デバッグ</title>
+<title>drill/debug</title>
 <style>
-body{font-family:system-ui,sans-serif;margin:16px;line-height:1.6;color:#111}
-h1{font-size:20px} h2{font-size:16px;margin-top:24px}
-pre{background:#f4f4f5;padding:12px;border-radius:8px;overflow:auto;white-space:pre-wrap;word-break:break-all}
-button{padding:8px 14px;border-radius:8px;border:1px solid #ccc;background:#fff;margin:4px 4px 4px 0}
-.danger{color:#b91c1c;border-color:#fca5a5}
+*{box-sizing:border-box}
+body{font-family:ui-monospace,Menlo,Consolas,monospace;margin:0;background:#0a0f0a;color:#7dff8a;line-height:1.55;font-size:13px}
+main{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:16px;margin:0 0 4px} h2{font-size:13px;margin:22px 0 6px;color:#b6ffc0}
+.dim{color:#4d7a55}.warn{color:#ffd166}.err{color:#ff6b6b}
+pre{background:#0f1a10;border:1px solid #1e3a22;border-radius:6px;padding:10px;overflow:auto;white-space:pre-wrap;word-break:break-all;margin:0}
+button,input{font:inherit;background:#0f1a10;color:#7dff8a;border:1px solid #2c5a34;border-radius:6px;padding:7px 12px;margin:3px 3px 3px 0}
+button:active{background:#1a2f1c}.danger{color:#ff6b6b;border-color:#6b2a2a}
+#lock{max-width:420px;margin:18vh auto;padding:20px;border:1px solid #1e3a22;border-radius:10px;background:#0d150e}
+#lock input{width:100%;margin:10px 0}
+a{color:#7dd3ff}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #1e3a22;padding:5px 8px;text-align:left;word-break:break-all}
 </style>
 </head>
 <body>
-<h1>過去問ドリル デバッグ</h1>
-<p>このページは同じブラウザに保存された学習記録などの確認用です。</p>
-<h2>環境</h2>
-<pre id="env"></pre>
-<h2>localStorage（このサイト分）</h2>
-<pre id="store"></pre>
-<h2>操作</h2>
-<button onclick="location.reload()">再読み込み</button>
-<button onclick="copyAll()">全部コピー</button>
-<button class="danger" onclick="clearAll()">保存データを全部消す</button>
-<p><a href="../">ドリルに戻る</a></p>
+<div id="lock">
+<h1>$ drill/debug</h1>
+<p class="dim">password required</p>
+<input id="pw" type="password" autocomplete="current-password" placeholder="password">
+<button id="unlock">unlock</button>
+<p id="msg" class="err"></p>
+</div>
+<main id="app" hidden>
+<h1>$ drill/debug <span class="dim" id="clock"></span></h1>
+<p class="dim">過去問ドリル公開版 デバッグコンソール</p>
+
+<h2>[env]</h2><pre id="env"></pre>
+<h2>[performance]</h2><pre id="perf"></pre>
+<h2>[storage summary]</h2><div id="summary"></div>
+<h2>[localStorage dump]</h2><pre id="store"></pre>
+<h2>[console / errors]</h2><pre id="logs"></pre>
+<h2>[actions]</h2>
+<button onclick="location.reload()">reload</button>
+<button onclick="copyAll()">copy report</button>
+<button onclick="downloadReport()">download .txt</button>
+<button onclick="testStorage()">storage test</button>
+<button onclick="ping()">ping ../</button>
+<button class="danger" onclick="clearAll()">clear storage</button>
+<button onclick="lockAgain()">lock</button>
+<p><a href="../">../ drill</a></p>
+</main>
 <script>
-const env={ua:navigator.userAgent,lang:navigator.language,online:navigator.onLine,
-screen:screen.width+'x'+screen.height,viewport:innerWidth+'x'+innerHeight,
-time:new Date().toISOString(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone};
-document.getElementById('env').textContent=JSON.stringify(env,null,2);
-let out=[];
-try{
- for(let i=0;i<localStorage.length;i++){
-  const k=localStorage.key(i);const v=localStorage.getItem(k)||'';
-  out.push(k+' ('+v.length+'文字)\n'+(v.length>2000?v.slice(0,2000)+'…':v));
- }
-}catch(e){out.push('localStorageが使えません: '+e.message)}
-document.getElementById('store').textContent=out.length?out.join('\n\n'):'（保存データなし）';
-function copyAll(){
- const t=document.getElementById('env').textContent+'\n\n'+document.getElementById('store').textContent;
- navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>alert('コピーしました'));
+const HASH='8959e4a0a406afc1fdf50ae85f373207c1dd256471a2e1285ce64fc80c8ebe21';
+const logs=[];
+['log','warn','error'].forEach(k=>{const o=console[k];console[k]=(...a)=>{logs.push(k+': '+a.join(' '));o(...a);renderLogs()}});
+addEventListener('error',e=>{logs.push('error: '+e.message);renderLogs()});
+function renderLogs(){const el=document.getElementById('logs');if(el)el.textContent=logs.join('\n')||'(none)'}
+async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+ return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function tryUnlock(){
+ const v=document.getElementById('pw').value;
+ if(await sha(v)===HASH){sessionStorage.setItem('drill-debug','1');show()}
+ else document.getElementById('msg').textContent='access denied';
+}
+document.getElementById('unlock').onclick=tryUnlock;
+document.getElementById('pw').addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock()});
+function lockAgain(){sessionStorage.removeItem('drill-debug');location.reload()}
+function show(){
+ document.getElementById('lock').hidden=true;
+ document.getElementById('app').hidden=false;
+ setInterval(()=>document.getElementById('clock').textContent=new Date().toLocaleTimeString(),500);
+ const env={ua:navigator.userAgent,platform:navigator.platform,lang:navigator.language,
+  online:navigator.onLine,cookie:navigator.cookieEnabled,
+  screen:screen.width+'x'+screen.height+' @'+devicePixelRatio+'x',
+  viewport:innerWidth+'x'+innerHeight,touch:'ontouchstart' in window,
+  time:new Date().toISOString(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone,
+  url:location.href,referrer:document.referrer||'(none)'};
+ document.getElementById('env').textContent=JSON.stringify(env,null,2);
+ const nav=performance.getEntriesByType('navigation')[0];
+ const perf=nav?{dns:Math.round(nav.domainLookupEnd-nav.domainLookupStart)+'ms',
+  tcp:Math.round(nav.connectEnd-nav.connectStart)+'ms',
+  ttfb:Math.round(nav.responseStart-nav.requestStart)+'ms',
+  dom:Math.round(nav.domContentLoadedEventEnd)+'ms',
+  load:Math.round(nav.loadEventEnd)+'ms',
+  transfer:(nav.transferSize/1024).toFixed(1)+'KB'}:{note:'no navigation entry'};
+ if(performance.memory)perf.jsHeap=(performance.memory.usedJSHeapSize/1048576).toFixed(1)+'MB';
+ document.getElementById('perf').textContent=JSON.stringify(perf,null,2);
+ renderStorage();renderLogs();
+ console.log('debug console ready');
+}
+function renderStorage(){
+ let rows='',out=[],total=0;
+ try{
+  for(let i=0;i<localStorage.length;i++){
+   const k=localStorage.key(i),v=localStorage.getItem(k)||'';total+=k.length+v.length;
+   rows+='<tr><td>'+k+'</td><td>'+v.length+'</td></tr>';
+   out.push(k+' ('+v.length+' chars)\n'+(v.length>3000?v.slice(0,3000)+'…':v));
+  }
+ }catch(e){out.push('localStorage unavailable: '+e.message)}
+ document.getElementById('summary').innerHTML=
+  '<p class="dim">keys: '+localStorage.length+' / total: '+(total/1024).toFixed(1)+'KB</p>'+
+  (rows?'<table><tr><th>key</th><th>chars</th></tr>'+rows+'</table>':'<p>(empty)</p>');
+ document.getElementById('store').textContent=out.join('\n\n')||'(empty)';
+}
+function report(){
+ return ['== env ==',document.getElementById('env').textContent,
+ '== performance ==',document.getElementById('perf').textContent,
+ '== localStorage ==',document.getElementById('store').textContent,
+ '== logs ==',document.getElementById('logs').textContent].join('\n\n');
+}
+function copyAll(){navigator.clipboard&&navigator.clipboard.writeText(report()).then(()=>console.log('report copied'))}
+function downloadReport(){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([report()],{type:'text/plain'}));
+ a.download='drill-debug.txt';a.click();
+}
+function testStorage(){
+ try{localStorage.setItem('__debug_test','ok');const v=localStorage.getItem('__debug_test');
+ localStorage.removeItem('__debug_test');console.log('storage test: '+(v==='ok'?'OK':'FAIL'))}
+ catch(e){console.error('storage test: '+e.message)}
+ renderStorage();
+}
+async function ping(){
+ const t=performance.now();
+ try{const r=await fetch('../',{cache:'no-store'});
+ console.log('ping ../ -> '+r.status+' in '+Math.round(performance.now()-t)+'ms')}
+ catch(e){console.error('ping failed: '+e.message)}
 }
 function clearAll(){
  if(!confirm('このサイトの保存データを全部消しますか？学習記録も消えます。'))return;
  try{localStorage.clear()}catch(e){}
- alert('消しました');location.reload();
+ console.warn('storage cleared');renderStorage();
 }
+if(sessionStorage.getItem('drill-debug')==='1')show();
 </script>
 </body>
 </html>
