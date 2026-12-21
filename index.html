@@ -2181,6 +2181,30 @@
   .chat-presence-dot.is-unknown{background:var(--muted);box-shadow:none;opacity:.55}
   .chat-presence-self{color:var(--muted);font-size:12px}
   .chat-presence-note{color:var(--muted)}
+  .chat-presence-voice{display:inline-flex;color:var(--ok);vertical-align:-2px}
+  .chat-presence-voice svg{width:13px;height:13px}
+  .chat-presence-voice.is-muted{color:var(--ng)}
+  /* ボイスチャット */
+  .chat-voice{
+    flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+    padding:8px 14px;border-bottom:1px solid var(--line);background:var(--win-bg);
+  }
+  .chat-voice-btn,.chat-voice-mute{
+    border:1px solid var(--line-strong);background:var(--paper2);color:var(--ink);
+    border-radius:999px;padding:6px 13px;min-height:36px;
+    font-size:13.5px;font-weight:700;display:inline-flex;align-items:center;gap:6px;
+  }
+  .chat-voice-btn svg,.chat-voice-mute svg{width:16px;height:16px;flex:0 0 auto}
+  .chat-voice-btn{background:var(--ok-bg);color:var(--ok);border-color:transparent}
+  .chat-voice-btn.joined{background:var(--ng-bg);color:var(--ng)}
+  .chat-voice-mute[hidden]{display:none}
+  .chat-voice-mute.muted{background:var(--ng-bg);color:var(--ng);border-color:transparent}
+  .chat-voice-btn:disabled,.chat-voice-mute:disabled{opacity:.55}
+  .chat-voice-status{
+    flex:1 1 140px;min-width:0;font-size:12.5px;color:var(--muted);
+    line-height:1.5;overflow-wrap:anywhere;
+  }
+  .chat-voice-status.is-error{color:var(--ng);font-weight:600}
   .chat-room-form{
     flex:0 0 auto;display:flex;gap:8px;padding:10px 14px;
     border-bottom:1px solid var(--line);background:var(--win-bg);
@@ -2283,7 +2307,7 @@
   .chat-send svg{width:21px;height:21px}
   .chat-send:disabled{opacity:.45;box-shadow:none}
   @media(max-width:620px){
-    .chat-rooms,.chat-room-form,.chat-presence{padding-left:11px;padding-right:11px}
+    .chat-rooms,.chat-room-form,.chat-presence,.chat-voice{padding-left:11px;padding-right:11px}
     .chat-list{padding:14px 13px 8px}
     .chat-msg{max-width:88%}
     .chat-form{padding-left:11px;padding-right:11px}
@@ -2291,7 +2315,7 @@
   @media print{
     #winChat .window-body{overflow:visible}
     .chat-list{overflow:visible}
-    .chat-form,.chat-new-btn,.chat-status,.chat-rooms,.chat-room-form,.chat-presence,.chat-mention-pop{display:none!important}
+    .chat-form,.chat-new-btn,.chat-status,.chat-rooms,.chat-room-form,.chat-presence,.chat-voice,.chat-mention-pop{display:none!important}
   }
 
   /* ===== ダークモード ===== */
@@ -3530,6 +3554,12 @@ try{
           </button>
         </div>
         <div class="chat-presence" id="chatPresence" aria-label="オンラインの人" hidden></div>
+        <div class="chat-voice" id="chatVoice">
+          <button type="button" class="chat-voice-btn" id="chatVoiceBtn" aria-pressed="false"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="24" y="6" width="16" height="30" rx="8"/><path d="M14 30a18 18 0 0 0 36 0"/><path d="M32 48v10"/><path d="M22 58h20"/></svg><span id="chatVoiceLabel">ボイチャ参加</span></button>
+          <button type="button" class="chat-voice-mute" id="chatVoiceMuteBtn" aria-pressed="false" hidden><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="24" y="6" width="16" height="30" rx="8"/><path d="M14 30a18 18 0 0 0 36 0"/><path d="M32 48v10"/><path d="M22 58h20"/><path d="M10 10l44 44"/></svg><span id="chatVoiceMuteLabel">ミュートする</span></button>
+          <span class="chat-voice-status" id="chatVoiceStatus" role="status" aria-live="polite"></span>
+          <div id="chatVoiceAudios" hidden></div>
+        </div>
         <form class="chat-room-form" id="chatRoomForm" hidden>
           <input class="chat-room-input" id="chatRoomInput" type="text" maxlength="20"
             placeholder="新しい部屋の名前（例：数学）" aria-label="新しい部屋の名前"
@@ -16125,6 +16155,10 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
    メッセージは吹き出しを強調する。入力欄で @ を打つと
    オンライン中の人＋最近の発言者から候補を選べて、自分宛
    メンションの新着はチャットを開いていても通知する。
+   ボイスチャットは同じWebSocketで参加状態とシグナリングを
+   やり取りし、同じ部屋で参加中の人同士がWebRTCで直接
+   つながる（メッシュ接続、STUNのみで無料）。部屋を切り替え
+   たりログアウトしたりしたら接続とマイクを止める。
    トークンはアカウントアプリと同じ localStorage の
    セッションを使う。 */
 (function(){
@@ -16147,7 +16181,12 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       chipsEl = el("chatRoomChips"), roomAddBtn = el("chatRoomAddBtn"),
       roomForm = el("chatRoomForm"), roomInput = el("chatRoomInput"),
       notifyBtn = el("chatNotifyBtn"), notifyLabel = el("chatNotifyLabel"),
-      presenceEl = el("chatPresence"), mentionPop = el("chatMentionPop");
+      presenceEl = el("chatPresence"), mentionPop = el("chatMentionPop"),
+      voiceBtn = el("chatVoiceBtn"), voiceLabel = el("chatVoiceLabel"),
+      voiceMuteBtn = el("chatVoiceMuteBtn"),
+      voiceMuteLabel = el("chatVoiceMuteLabel"),
+      voiceStatusEl = el("chatVoiceStatus"),
+      voiceAudiosEl = el("chatVoiceAudios");
   if(!win || !list || !form || !input) return;
 
   function storeGet(key){
@@ -16205,6 +16244,17 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   /* オンライン一覧：null は未受信（確認中）、配列は今の部屋に接続中の人 */
   var onlineUsers = null;
   var presenceSignature = "";
+  /* ボイスチャットの状態 */
+  var voiceJoined = false;
+  var voiceJoining = false;
+  var voiceMuted = false;
+  var voiceRoom = null;
+  var voiceSessionId = null;
+  var voiceGen = 0;          /* 参加・退出のたびに進める世代番号 */
+  var localStream = null;    /* 自分のマイク */
+  var voicePeers = {};       /* 相手ID -> {pc, audio, pendingIce, ...} */
+  var voiceError = "";
+  var voiceSyncTimer = null;
   /* メンション候補ポップアップの状態（閉じているときは null） */
   var mentionState = null;
 
@@ -16426,32 +16476,47 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     var seen = {};
     var out = [];
     list.forEach(function(entry){
-      var nickname = "", id = null;
+      var nickname = "", id = null, voice = false;
       if(typeof entry === "string"){
         nickname = entry;
       }else if(entry && typeof entry === "object"){
         if(typeof entry.nickname === "string") nickname = entry.nickname;
         if(entry.id != null && entry.id !== "") id = String(entry.id);
+        voice = entry.voice === true;
       }
       nickname = nickname.replace(/\s+/g, " ").trim().slice(0, 40).trim();
       if(!nickname) return;
       var key = id ? "id:" + id : "name:" + nickname;
-      if(seen[key]) return;
-      seen[key] = true;
+      if(seen[key]){
+        /* 同じ人の別タブ・別端末。どちらかでボイチャ参加中なら参加中 */
+        if(voice) seen[key].voice = true;
+        return;
+      }
       var mine = !!session &&
         (id ? id === String(session.id) : nickname === session.nickname);
-      out.push({nickname:nickname, mine:mine});
+      var user = {id:id, nickname:nickname, mine:mine, voice:voice};
+      seen[key] = user;
+      out.push(user);
     });
-    /* 自分を先頭へ（それ以外はサーバーの順のまま） */
-    out.sort(function(a, b){ return (b.mine ? 1 : 0) - (a.mine ? 1 : 0); });
+    /* 自分を先頭へ、次にボイチャ参加中の人（それ以外はサーバーの順） */
+    out.sort(function(a, b){
+      return ((b.mine ? 1 : 0) - (a.mine ? 1 : 0)) ||
+             ((b.voice ? 1 : 0) - (a.voice ? 1 : 0));
+    });
     return out;
   }
+  var MIC_ICON = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" ' +
+    'stroke-width="5" stroke-linecap="round" stroke-linejoin="round" ' +
+    'aria-hidden="true"><rect x="24" y="6" width="16" height="30" rx="8"/>' +
+    '<path d="M14 30a18 18 0 0 0 36 0"/><path d="M32 48v10"/>' +
+    '<path d="M22 58h20"/></svg>';
   function renderPresence(session){
     if(!presenceEl) return;
     if(session === undefined) session = getSession();
     if(!session || !wsSupported){
       presenceEl.hidden = true;
       presenceSignature = "";
+      updateVoiceUi(session);
       return;
     }
     var MAX_SHOWN = 24;
@@ -16470,14 +16535,26 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
         '<span class="chat-presence-note">いません</span></span>';
     }else{
       sig = onlineUsers.map(function(u){
-        return u.nickname + (u.mine ? "\u0001me" : "");
+        return u.nickname + (u.mine ? "\u0001me" : "") +
+          (u.voice ? "\u0001voice" : "") +
+          (u.mine && voiceMuted ? "\u0001muted" : "");
       }).join("\u0002");
       var shown = onlineUsers.slice(0, MAX_SHOWN);
       html = '<span class="chat-presence-label">オンライン：</span>' +
         shown.map(function(u){
+          var mic = "";
+          if(u.voice){
+            var mutedMine = u.mine && voiceMuted;
+            mic = '<span class="chat-presence-voice' +
+              (mutedMine ? " is-muted" : "") + '" title="' +
+              (mutedMine ? "ボイチャ参加中（ミュート中）" : "ボイチャ参加中") +
+              '" aria-label="' +
+              (mutedMine ? "ボイチャ参加中（ミュート中）" : "ボイチャ参加中") +
+              '">' + MIC_ICON + "</span>";
+          }
           return '<span class="chat-presence-user">' +
             '<span class="chat-presence-dot" aria-hidden="true"></span>' +
-            escHtml(u.nickname) +
+            escHtml(u.nickname) + mic +
             (u.mine ? '<span class="chat-presence-self">（自分）</span>' : "") +
             "</span>";
         }).join("、");
@@ -16486,14 +16563,426 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
           (onlineUsers.length - MAX_SHOWN) + "人</span>";
       }
     }
-    if(sig === presenceSignature && !presenceEl.hidden) return;
-    presenceSignature = sig;
-    presenceEl.innerHTML = html;
-    presenceEl.hidden = false;
+    if(sig !== presenceSignature || presenceEl.hidden){
+      presenceSignature = sig;
+      presenceEl.innerHTML = html;
+      presenceEl.hidden = false;
+    }
+    updateVoiceUi(session);
   }
   function clearPresence(session){
     onlineUsers = null;
     renderPresence(session);
+  }
+
+  /* ===== ボイスチャット（WebRTC） =====
+     参加状態と offer/answer/ICE はチャットのWebSocketで
+     中継してもらう。音声そのものは参加者同士が直接やり取り
+     するメッシュ接続で、STUNだけ使うので料金はかからない
+     （回線の相性によってはつながらない相手もいる）。音質は
+     控えめに上限を付けて、通信量を抑える。offer する側は
+     IDの小さい方に決めて、同時 offer の衝突を避ける。 */
+  function voiceSupported(){
+    return !!window.RTCPeerConnection &&
+      !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  }
+  function wsSend(obj){
+    if(!wsIsOpen()) return false;
+    try{ ws.send(JSON.stringify(obj)); return true; }catch(e){ return false; }
+  }
+  function sendVoiceState(on){
+    wsSend({type:"voice", on:!!on});
+  }
+  function sendSignal(to, data){
+    wsSend({type:"signal", to:String(to), data:data});
+  }
+  function isVoiceOfferer(peerId){
+    var session = getSession();
+    return !!session && String(session.id) < String(peerId);
+  }
+  function voiceCount(){
+    if(!onlineUsers) return voiceJoined ? 1 : 0;
+    var n = onlineUsers.filter(function(u){ return u.voice; }).length;
+    if(voiceJoined && n < 1) n = 1;
+    return n;
+  }
+  function updateVoiceUi(session){
+    if(!voiceBtn || !voiceLabel) return;
+    if(session === undefined) session = getSession();
+    var supported = voiceSupported();
+    voiceBtn.disabled = !session || !supported;
+    voiceLabel.textContent = voiceJoining ? "キャンセル"
+      : voiceJoined ? "ボイチャ退出" : "ボイチャ参加";
+    voiceBtn.classList.toggle("joined", voiceJoined);
+    voiceBtn.setAttribute("aria-pressed", voiceJoined ? "true" : "false");
+    if(voiceMuteBtn){
+      voiceMuteBtn.hidden = !voiceJoined;
+      voiceMuteBtn.classList.toggle("muted", voiceMuted);
+      voiceMuteBtn.setAttribute("aria-pressed", voiceMuted ? "true" : "false");
+      if(voiceMuteLabel){
+        voiceMuteLabel.textContent = voiceMuted ? "ミュート解除" : "ミュートする";
+      }
+    }
+    if(!voiceStatusEl) return;
+    var text;
+    if(voiceError){
+      text = voiceError;
+    }else if(!supported){
+      text = "このブラウザではボイチャを使えません。";
+    }else if(!session){
+      text = "ログインするとボイチャに参加できます。";
+    }else if(voiceJoining){
+      text = "マイクを確認しています…";
+    }else if(voiceJoined){
+      text = "ボイチャ参加中・" + voiceCount() + "人" +
+        (voiceMuted ? "（ミュート中）" : "") +
+        (wsIsOpen() ? "" : "（再接続待ち…）");
+    }else if(voiceCount() > 0){
+      text = "ボイチャに" + voiceCount() + "人参加中。";
+    }else{
+      text = "ボイチャはまだ誰も参加していません。";
+    }
+    voiceStatusEl.textContent = text;
+    voiceStatusEl.classList.toggle("is-error", !!voiceError);
+  }
+  function markSelfVoice(on){
+    if(!onlineUsers) return;
+    onlineUsers.forEach(function(u){ if(u.mine) u.voice = !!on; });
+  }
+  function playPeerAudio(audio){
+    if(!audio) return;
+    var p = null;
+    try{ p = audio.play(); }catch(e){}
+    if(p && typeof p.catch === "function"){
+      p.catch(function(){
+        voiceError = "相手の音声の再生がブロックされています。画面を一度タップしてください。";
+        updateVoiceUi();
+      });
+    }
+  }
+  function closeVoicePeer(peerId){
+    var peer = voicePeers[peerId];
+    if(!peer) return;
+    delete voicePeers[peerId];
+    peer.closed = true;
+    var pc = peer.pc;
+    pc.onicecandidate = pc.ontrack = null;
+    pc.oniceconnectionstatechange = pc.onconnectionstatechange = null;
+    try{ pc.close(); }catch(e){}
+    if(peer.audio){
+      try{ peer.audio.pause(); }catch(e){}
+      peer.audio.srcObject = null;
+      if(peer.audio.parentNode) peer.audio.parentNode.removeChild(peer.audio);
+    }
+  }
+  function closeAllVoicePeers(){
+    Object.keys(voicePeers).forEach(function(id){ closeVoicePeer(id); });
+  }
+  function createVoicePeer(peerId, nickname){
+    peerId = String(peerId);
+    if(voicePeers[peerId]) return voicePeers[peerId];
+    if(!voiceJoined || !localStream) return null;
+    var pc;
+    try{
+      pc = new RTCPeerConnection({
+        iceServers:[{urls:"stun:stun.l.google.com:19302"}]
+      });
+    }catch(e){ return null; }
+    var audio = document.createElement("audio");
+    audio.autoplay = true;
+    audio.playsInline = true;
+    audio.setAttribute("playsinline", "");
+    if(voiceAudiosEl) voiceAudiosEl.appendChild(audio);
+    var peer = {
+      id:peerId, nickname:nickname || "", pc:pc, audio:audio,
+      pendingIce:[], offering:false, restarted:false, closed:false,
+      createdAt:Date.now(),
+      /* presence で参加中と確認できた相手か。確認済みの相手が
+         presence から消えたら退出とみなしてすぐ切る */
+      seenInPresence:!!(onlineUsers && onlineUsers.some(function(u){
+        return u.id === peerId && u.voice;
+      }))
+    };
+    voicePeers[peerId] = peer;
+    localStream.getAudioTracks().forEach(function(track){
+      var sender = pc.addTrack(track, localStream);
+      /* 音質は控えめでよいので、送信ビットレートに上限を付ける */
+      try{
+        var params = sender.getParameters();
+        if(!params.encodings || !params.encodings.length) params.encodings = [{}];
+        params.encodings[0].maxBitrate = 24000;
+        var setP = sender.setParameters(params);
+        if(setP && typeof setP.catch === "function") setP.catch(function(){});
+      }catch(e){}
+    });
+    pc.onicecandidate = function(e){
+      if(!e.candidate) return;
+      var candidate = null;
+      try{
+        candidate = e.candidate.toJSON ? e.candidate.toJSON() : {
+          candidate:e.candidate.candidate,
+          sdpMid:e.candidate.sdpMid,
+          sdpMLineIndex:e.candidate.sdpMLineIndex
+        };
+      }catch(err){}
+      if(candidate) sendSignal(peerId, {kind:"ice", candidate:candidate});
+    };
+    pc.ontrack = function(e){
+      if(e.streams && e.streams[0]){
+        audio.srcObject = e.streams[0];
+      }else{
+        if(!audio.srcObject) audio.srcObject = new MediaStream();
+        try{ audio.srcObject.addTrack(e.track); }catch(err){}
+      }
+      playPeerAudio(audio);
+    };
+    pc.oniceconnectionstatechange = function(){
+      var state = pc.iceConnectionState;
+      if(state === "connected" || state === "completed"){
+        peer.restarted = false;
+        if(voiceError){
+          voiceError = "";
+          updateVoiceUi();
+        }
+      }else if(state === "failed"){
+        if(isVoiceOfferer(peerId) && !peer.restarted){
+          peer.restarted = true;
+          try{ if(pc.restartIce) pc.restartIce(); }catch(e){}
+          makeVoiceOffer(peer, true);
+        }else{
+          voiceError = "相手と音声接続できませんでした（回線の相性でつながらないことがあります）。";
+          updateVoiceUi();
+        }
+      }
+    };
+    pc.onconnectionstatechange = function(){
+      if(pc.connectionState === "closed") closeVoicePeer(peerId);
+    };
+    return peer;
+  }
+  function makeVoiceOffer(peer, iceRestart){
+    if(!peer || peer.closed || peer.offering) return;
+    if(voicePeers[peer.id] !== peer) return;
+    if(!isVoiceOfferer(peer.id)) return;
+    var pc = peer.pc;
+    if(pc.signalingState !== "stable") return;
+    peer.offering = true;
+    function done(){ peer.offering = false; }
+    pc.createOffer(iceRestart ? {iceRestart:true} : undefined)
+      .then(function(offer){
+        if(peer.closed || voicePeers[peer.id] !== peer) return null;
+        return pc.setLocalDescription(offer);
+      })
+      .then(function(){
+        if(peer.closed || voicePeers[peer.id] !== peer) return;
+        if(pc.localDescription){
+          sendSignal(peer.id, {kind:"offer", sdp:pc.localDescription.sdp});
+        }
+      })
+      .then(done, done);
+  }
+  function flushPendingIce(peer){
+    var queued = peer.pendingIce;
+    peer.pendingIce = [];
+    queued.forEach(function(candidate){
+      peer.pc.addIceCandidate(candidate).catch(function(){});
+    });
+  }
+  function handleVoiceSignal(from, fromNickname, data){
+    if(!voiceJoined || !localStream) return;
+    if(from == null || from === "") return;
+    from = String(from);
+    var session = getSession();
+    if(!session || from === String(session.id)) return;
+    if(!data || typeof data.kind !== "string") return;
+    if(data.kind === "offer" && typeof data.sdp === "string"){
+      var peer = createVoicePeer(from, fromNickname);
+      if(!peer) return;
+      if(fromNickname) peer.nickname = fromNickname;
+      var pc = peer.pc;
+      var chain = Promise.resolve();
+      if(pc.signalingState !== "stable"){
+        /* 同時 offer 等の衝突時は自分の offer を取り下げて受ける */
+        chain = pc.setLocalDescription({type:"rollback"})
+          .catch(function(){});
+      }
+      chain.then(function(){
+        return pc.setRemoteDescription({type:"offer", sdp:data.sdp});
+      }).then(function(){
+        flushPendingIce(peer);
+        return pc.createAnswer();
+      }).then(function(answer){
+        return pc.setLocalDescription(answer);
+      }).then(function(){
+        if(!peer.closed && pc.localDescription){
+          sendSignal(from, {kind:"answer", sdp:pc.localDescription.sdp});
+        }
+      }).catch(function(){});
+    }else if(data.kind === "answer" && typeof data.sdp === "string"){
+      var answerPeer = voicePeers[from];
+      if(!answerPeer) return;
+      if(answerPeer.pc.signalingState === "have-local-offer"){
+        answerPeer.pc.setRemoteDescription({type:"answer", sdp:data.sdp})
+          .then(function(){ flushPendingIce(answerPeer); })
+          .catch(function(){});
+      }
+    }else if(data.kind === "ice" && data.candidate){
+      var icePeer = voicePeers[from] || createVoicePeer(from, fromNickname);
+      if(!icePeer) return;
+      if(icePeer.pc.remoteDescription){
+        icePeer.pc.addIceCandidate(data.candidate).catch(function(){});
+      }else{
+        icePeer.pendingIce.push(data.candidate);
+      }
+    }
+  }
+  function scheduleVoiceSync(){
+    if(voiceSyncTimer) return;
+    voiceSyncTimer = setTimeout(function(){
+      voiceSyncTimer = null;
+      syncVoicePeers();
+    }, 4500);
+  }
+  /* presence のボイチャ参加者と接続を合わせる */
+  function syncVoicePeers(){
+    if(!voiceJoined || !localStream || !onlineUsers) return;
+    var desired = {};
+    onlineUsers.forEach(function(u){
+      if(u.voice && !u.mine && u.id) desired[u.id] = u;
+    });
+    Object.keys(voicePeers).forEach(function(id){
+      if(desired[id]) return;
+      /* シグナリングが presence より先に届いた相手は、まだ
+         presence に出ていないだけかもしれないので少し待つ。
+         presence で確認済みの相手が消えたら退出としてすぐ切る
+         （すぐ再参加したときに古い接続が残らないように） */
+      if(!voicePeers[id].seenInPresence &&
+         Date.now() - voicePeers[id].createdAt < 4000) scheduleVoiceSync();
+      else closeVoicePeer(id);
+    });
+    Object.keys(desired).forEach(function(id){
+      var peer = voicePeers[id] || createVoicePeer(id, desired[id].nickname);
+      if(!peer) return;
+      peer.seenInPresence = true;
+      peer.nickname = desired[id].nickname;
+      if(isVoiceOfferer(id) && !peer.pc.remoteDescription){
+        makeVoiceOffer(peer, false);
+      }
+    });
+    updateVoiceUi();
+  }
+  function micErrorMessage(err){
+    var name = err && err.name ? err.name : "";
+    if(name === "NotAllowedError" || name === "SecurityError"){
+      return "マイクが許可されませんでした。ブラウザのサイト設定でマイクを許可してから、もう一度「ボイチャ参加」を押してください。";
+    }
+    if(name === "NotFoundError" || name === "OverconstrainedError"){
+      return "マイクが見つかりませんでした。マイクのある端末で試してください。";
+    }
+    if(name === "NotReadableError" || name === "AbortError"){
+      return "マイクを使えませんでした。ほかのアプリがマイクを使っていないか確認してください。";
+    }
+    return "マイクを取得できませんでした。もう一度試してください。";
+  }
+  function joinVoice(){
+    if(voiceJoined || voiceJoining) return;
+    var session = getSession();
+    if(!session){
+      voiceError = "ログインするとボイチャに参加できます。";
+      updateVoiceUi(session);
+      return;
+    }
+    if(!voiceSupported()){
+      voiceError = window.isSecureContext === false
+        ? "ボイチャは安全な接続（https）のページでだけ使えます。"
+        : "このブラウザではボイチャを使えません。";
+      updateVoiceUi(session);
+      return;
+    }
+    voiceError = "";
+    voiceJoining = true;
+    var gen = ++voiceGen;
+    var room = currentRoom;
+    var sid = session.id;
+    updateVoiceUi(session);
+    navigator.mediaDevices.getUserMedia({
+      audio:{
+        echoCancellation:true,
+        noiseSuppression:true,
+        autoGainControl:true,
+        channelCount:1
+      },
+      video:false
+    }).then(function(stream){
+      var now = getSession();
+      if(gen !== voiceGen || room !== currentRoom ||
+         !now || now.id !== sid){
+        stream.getTracks().forEach(function(t){ t.stop(); });
+        return;
+      }
+      localStream = stream;
+      voiceJoined = true;
+      voiceJoining = false;
+      voiceMuted = false;
+      voiceRoom = room;
+      voiceSessionId = sid;
+      stream.getAudioTracks().forEach(function(track){
+        track.onended = function(){
+          if(localStream !== stream) return;
+          leaveVoice(true);
+          voiceError = "マイクが切断されたので、ボイチャから退出しました。";
+          updateVoiceUi();
+        };
+      });
+      markSelfVoice(true);
+      sendVoiceState(true);
+      if(!wsIsOpen()) ensureConnection(true);
+      renderPresence(now);
+      syncVoicePeers();
+      updateVoiceUi(now);
+    }).catch(function(err){
+      if(gen !== voiceGen) return;
+      voiceJoining = false;
+      voiceError = micErrorMessage(err);
+      updateVoiceUi();
+    });
+  }
+  /* 退出・部屋切り替え・ログアウトで接続とマイクを確実に止める */
+  function leaveVoice(notify){
+    voiceGen++;
+    if(voiceSyncTimer){
+      clearTimeout(voiceSyncTimer);
+      voiceSyncTimer = null;
+    }
+    var wasIn = voiceJoined || voiceJoining;
+    if(notify && wasIn) sendVoiceState(false);
+    voiceJoined = false;
+    voiceJoining = false;
+    voiceMuted = false;
+    voiceRoom = null;
+    voiceSessionId = null;
+    closeAllVoicePeers();
+    if(localStream){
+      localStream.getTracks().forEach(function(t){
+        t.onended = null;
+        try{ t.stop(); }catch(e){}
+      });
+      localStream = null;
+    }
+    if(wasIn){
+      markSelfVoice(false);
+      renderPresence();
+    }
+    updateVoiceUi();
+  }
+  function toggleVoiceMute(){
+    if(!voiceJoined || !localStream) return;
+    voiceMuted = !voiceMuted;
+    localStream.getAudioTracks().forEach(function(track){
+      track.enabled = !voiceMuted;
+    });
+    renderPresence();
+    updateVoiceUi();
   }
 
   function render(session, forceScroll){
@@ -16720,6 +17209,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   function syncSessionState(session){
     var id = session ? session.id : null;
     if(id === sessionId) return;
+    leaveVoice(true);
     sessionId = id;
     serverMessages = []; pending = []; rebuildDisplay();
     signature = "";
@@ -16741,7 +17231,10 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     return !!ws && ws.readyState === 1;
   }
   function disconnectWs(){
-    /* 切れたらオンライン一覧は未受信に戻す（古い一覧を残さない） */
+    /* 切れたらオンライン一覧は未受信に戻す（古い一覧を残さない）。
+       ボイチャの接続も切る（マイクは再接続に備えて残し、
+       部屋切り替え・ログアウト・退出では leaveVoice が止める） */
+    closeAllVoicePeers();
     clearPresence();
     if(wsReconnectTimer){
       clearTimeout(wsReconnectTimer);
@@ -16787,6 +17280,9 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     if(data.type === "presence" && Array.isArray(data.online)){
       onlineUsers = normalizePresence(data.online, session);
       renderPresence(session);
+      syncVoicePeers();
+    }else if(data.type === "signal"){
+      handleVoiceSignal(data.from, data.fromNickname, data.data);
     }else if(data.type === "history" && Array.isArray(data.messages)){
       var next = data.messages.filter(validMessage);
       applyServerMessages(next, session, false, 0);
@@ -16875,6 +17371,10 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     socket.onopen = function(){
       if(ws !== socket) return;
       wsReconnectDelay = 2000;
+      /* 再接続したらボイチャ参加中であることを伝え直す。
+         presence が届き次第 syncVoicePeers がつなぎ直す */
+      if(voiceJoined && voiceRoom === currentRoom) sendVoiceState(true);
+      updateVoiceUi();
     };
     socket.onmessage = function(ev){
       if(ws !== socket) return;
@@ -16883,6 +17383,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     socket.onclose = function(){
       if(ws !== socket) return;
       ws = null; wsSessionId = null; wsToken = null; wsRoom = null;
+      closeAllVoicePeers();
       clearPresence();
       var s = getSession();
       if(s && s.id === session.id) scheduleReconnect(session.id);
@@ -16991,6 +17492,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       renderRoomChips();
       return;
     }
+    leaveVoice(true);
     currentRoom = room;
     storeSet(ROOM_KEY, room);
     unreadByRoom[room] = 0;
@@ -17275,6 +17777,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     input.placeholder = session ? "「" + currentRoom + "」にメッセージ（@でメンション）" : "ログインすると送れます";
     var len = input.value.length;
     countEl.textContent = len >= MAX_LEN - 100 ? len + " / " + MAX_LEN : "";
+    updateVoiceUi(session);
   }
   function autoGrow(){
     input.style.height = "auto";
@@ -17422,6 +17925,34 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     }
   });
 
+  if(voiceBtn) voiceBtn.addEventListener("click", function(){
+    if(voiceJoined || voiceJoining){
+      voiceError = "";
+      leaveVoice(true);
+    }else{
+      joinVoice();
+    }
+  });
+  if(voiceMuteBtn) voiceMuteBtn.addEventListener("click", function(){
+    toggleVoiceMute();
+  });
+  /* 再生がブロックされていたら、次のタップで鳴らし直す */
+  document.addEventListener("pointerdown", function(){
+    if(!voiceJoined) return;
+    var retry = Object.keys(voicePeers).some(function(id){
+      return voicePeers[id].audio && voicePeers[id].audio.paused;
+    });
+    if(!retry) return;
+    voiceError = "";
+    Object.keys(voicePeers).forEach(function(id){
+      playPeerAudio(voicePeers[id].audio);
+    });
+    updateVoiceUi();
+  });
+  window.addEventListener("pagehide", function(){
+    leaveVoice(true);
+  });
+
   input.addEventListener("keydown", function(e){
     /* メンション候補が出ている間は、上下・Enter・Tab・Escを候補操作に使う。
        日本語入力の変換中は候補操作にも送信にも使わない */
@@ -17497,6 +18028,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   window.openChat = function(){
     ensureConnection(true);
     renderPresence();
+    updateVoiceUi();
     renderRoomChips();
     updateNotifyBtn();
     render(getSession(), true);
@@ -17522,8 +18054,8 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     tick++;
     var session = getSession();
     if(!session){
-      if(ws || wsReconnectTimer) disconnectWs();
       if(sessionId !== null) syncSessionState(null);
+      if(ws || wsReconnectTimer) disconnectWs();
       renderPresence(null);
       return;
     }
