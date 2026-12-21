@@ -15693,9 +15693,11 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
 <script>
 /* ================= アプリ：チャット =================
    ログイン中のアカウントで、みんなと同じ部屋で話す。
-   開いている間は2秒ごとに新着を取りに行き、閉じている間も
-   15秒ごとに確認して未読バッジを出す。自分の送信は応答を
-   待たずに先に表示し、サーバーの一覧に現れたら突き合わせて
+   ログイン中はWebSocketを常時接続し、新着は届いた瞬間に表示と
+   未読バッジへ反映する。切断したら数秒後に自動再接続し、
+   つながっていない間は従来どおり開いている間2秒ごと・
+   閉じている間15秒ごとのポーリングで補う。自分の送信は応答を
+   待たずに先に表示し、サーバーから戻ってきたら突き合わせて
    重複を消す。トークンはアカウントアプリと同じ
    sessionStorage のセッションを使う。 */
 (function(){
@@ -15725,6 +15727,15 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   var loadedOnce = false;
   var loadFailed = false;
   var sessionId = null;
+  /* WebSocket接続の状態 */
+  var ws = null;
+  var wsSessionId = null;
+  var wsToken = null;
+  var wsReconnectTimer = null;
+  var wsReconnectFor = null;
+  var wsReconnectDelay = 2000;
+  var wsSupported = ("WebSocket" in window);
+  var wsReceivedAt = {};   /* id -> WebSocketで受け取った時刻（取得との競合対策） */
 
   function escHtml(s){
     return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
@@ -15879,23 +15890,212 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     return fallback;
   }
 
+  /* サーバー確定分の一覧を画面へ反映する。HTTP取得・WebSocketの
+     履歴・WebSocketの新着1件、すべてここを通る。
+     preserveAfter が時刻のときは、その時刻より後にWebSocketで
+     受け取った分が一覧に含まれていなくても消さない
+     （取得開始時点の古い一覧で新着を上書きしないため）。 */
+  function applyServerMessages(next, session, forceScroll, preserveAfter){
+    hideStatus();
+    if(preserveAfter){
+      var nextIds = {};
+      next.forEach(function(m){ if(m.id != null) nextIds[String(m.id)] = true; });
+      var extras = serverMessages.filter(function(m){
+        return m.id != null && !nextIds[String(m.id)] &&
+               (wsReceivedAt[String(m.id)] || 0) > preserveAfter;
+      });
+      if(extras.length) next = next.concat(extras);
+    }
+    var nextSig = next.length + ":" +
+      (next.length ? String(next[next.length - 1].id) : "");
+    var changed = nextSig !== signature;
+    var hadNew = changed && loadedOnce && next.length > 0 &&
+      (!serverMessages.length ||
+       next[next.length - 1].id !== serverMessages[serverMessages.length - 1].id);
+    /* 楽観的表示の突き合わせ：前回なかったサーバー分の中に
+       同じ名前・同じ文面があれば、その送信は確定したものとして
+       仮表示を取り除く（同じ文面の連投でも件数分だけ消える） */
+    var knownIds = {};
+    serverMessages.forEach(function(m){
+      if(m.id != null) knownIds[String(m.id)] = true;
+    });
+    var fresh = next.filter(function(m){
+      return m.id == null || !knownIds[String(m.id)];
+    });
+    var pendingRemoved = 0;
+    if(pending.length && fresh.length){
+      pending = pending.filter(function(p){
+        for(var i = 0; i < fresh.length; i++){
+          if(fresh[i].nickname === p.nickname && fresh[i].text === p.text){
+            fresh.splice(i, 1);
+            pendingRemoved++;
+            return false;
+          }
+        }
+        return true;
+      });
+    }
+    /* 送信は成功したのに3分たっても現れない仮表示は片付ける */
+    var nowMs = Date.now();
+    var beforeExpire = pending.length;
+    pending = pending.filter(function(p){
+      return !(p.sent && nowMs - p.at > 180000);
+    });
+    pendingRemoved += beforeExpire - pending.length;
+    serverMessages = next;
+    rebuildDisplay();
+    signature = nextSig;
+    loadedOnce = true;
+    loadFailed = false;
+    if(lastSeenId === null && serverMessages.length){
+      lastSeenId = serverMessages[serverMessages.length - 1].id;
+    }
+    var displayChanged = changed || pendingRemoved > 0;
+    if(isChatVisible()){
+      if(displayChanged) render(session, forceScroll);
+      else if(forceScroll) scrollToBottom();
+      markRead();
+      if(hadNew && !nearBottom() && !forceScroll) newBtn.hidden = false;
+    }else{
+      unread = countUnread(session);
+      updateBadge();
+      if(displayChanged) render(session, false);
+    }
+  }
+
+  /* ログイン中アカウントが変わったら表示をリセットする。
+     別アカウント向けのWebSocket接続だけ切る（新しい接続は残す）。 */
+  function syncSessionState(session){
+    var id = session ? session.id : null;
+    if(id === sessionId) return;
+    sessionId = id;
+    serverMessages = []; pending = []; rebuildDisplay();
+    signature = "";
+    lastSeenId = null; unread = 0; loadedOnce = false; loadFailed = false;
+    wsReceivedAt = {};
+    updateBadge();
+    if(ws && wsSessionId !== id) disconnectWs();
+    if(!session && wsReconnectTimer) disconnectWs();
+    render(session, true);
+    syncComposer();
+  }
+
+  function wsIsOpen(){
+    return !!ws && ws.readyState === 1;
+  }
+  function disconnectWs(){
+    if(wsReconnectTimer){
+      clearTimeout(wsReconnectTimer);
+      wsReconnectTimer = null;
+      wsReconnectFor = null;
+    }
+    if(ws){
+      var socket = ws;
+      ws = null; wsSessionId = null; wsToken = null;
+      socket.onopen = socket.onmessage = socket.onclose = socket.onerror = null;
+      try{ socket.close(); }catch(e){}
+    }
+  }
+  function scheduleReconnect(forId){
+    if(!wsSupported || wsReconnectTimer) return;
+    wsReconnectFor = forId;
+    wsReconnectTimer = setTimeout(function(){
+      wsReconnectTimer = null;
+      wsReconnectFor = null;
+      ensureConnection(false);
+    }, wsReconnectDelay);
+    wsReconnectDelay = Math.min(wsReconnectDelay * 2, 15000);
+  }
+  function pruneWsReceived(){
+    var cutoff = Date.now() - 60000;
+    Object.keys(wsReceivedAt).forEach(function(id){
+      if(wsReceivedAt[id] < cutoff) delete wsReceivedAt[id];
+    });
+  }
+  function validMessage(m){
+    return !!m && typeof m.text === "string" && typeof m.nickname === "string";
+  }
+  function handleWsMessage(raw){
+    var session = getSession();
+    if(!session || session.id !== wsSessionId) return;
+    var data = null;
+    try{ data = JSON.parse(raw); }catch(e){ return; }
+    if(!data) return;
+    syncSessionState(session);
+    pruneWsReceived();
+    if(data.type === "history" && Array.isArray(data.messages)){
+      var next = data.messages.filter(validMessage);
+      var nowMs = Date.now();
+      next.forEach(function(m){
+        if(m.id != null) wsReceivedAt[String(m.id)] = nowMs;
+      });
+      applyServerMessages(next, session, false, 0);
+    }else if(data.type === "message" && validMessage(data.message)){
+      var m = data.message;
+      if(m.id != null){
+        var dup = serverMessages.some(function(x){
+          return x.id != null && String(x.id) === String(m.id);
+        });
+        if(dup) return;
+        wsReceivedAt[String(m.id)] = Date.now();
+      }
+      applyServerMessages(serverMessages.concat([m]), session, false, 0);
+    }
+  }
+  /* ログイン中はWebSocketを常時接続する。force のときは
+     再接続待ちを待たずにすぐつなぎ直す。 */
+  function ensureConnection(force){
+    var session = getSession();
+    syncSessionState(session);
+    if(!session){
+      if(ws || wsReconnectTimer) disconnectWs();
+      return;
+    }
+    if(!wsSupported) return;
+    if(ws && wsSessionId === session.id && wsToken === session.token &&
+       (ws.readyState === 0 || ws.readyState === 1)) return;
+    if(wsReconnectTimer && wsReconnectFor === session.id && !force) return;
+    if(ws) disconnectWs();
+    if(wsReconnectTimer){
+      clearTimeout(wsReconnectTimer);
+      wsReconnectTimer = null;
+      wsReconnectFor = null;
+    }
+    var socket;
+    try{
+      socket = new WebSocket(
+        "wss://drill-api.hiro-guitar0000.workers.dev/api/chat/ws?token=" +
+        encodeURIComponent(session.token));
+    }catch(e){
+      wsSupported = false;
+      return;
+    }
+    ws = socket;
+    wsSessionId = session.id;
+    wsToken = session.token;
+    socket.onopen = function(){
+      if(ws !== socket) return;
+      wsReconnectDelay = 2000;
+    };
+    socket.onmessage = function(ev){
+      if(ws !== socket) return;
+      handleWsMessage(ev.data);
+    };
+    socket.onclose = function(){
+      if(ws !== socket) return;
+      ws = null; wsSessionId = null; wsToken = null;
+      var s = getSession();
+      if(s && s.id === session.id) scheduleReconnect(session.id);
+    };
+    socket.onerror = function(){
+      try{ socket.close(); }catch(e){}
+    };
+  }
+
   function fetchMessages(forceScroll){
     var session = getSession();
-    if(!session){
-      if(sessionId !== null){
-        sessionId = null; serverMessages = []; pending = []; rebuildDisplay();
-        signature = "";
-        lastSeenId = null; unread = 0; loadedOnce = false; loadFailed = false;
-        updateBadge(); render(null, true); syncComposer();
-      }
-      return Promise.resolve();
-    }
-    if(session.id !== sessionId){
-      sessionId = session.id; serverMessages = []; pending = []; rebuildDisplay();
-      signature = "";
-      lastSeenId = null; unread = 0; loadedOnce = false; loadFailed = false;
-      updateBadge(); syncComposer();
-    }
+    syncSessionState(session);
+    if(!session) return Promise.resolve();
     if(fetching){
       /* 取得中に頼まれた分は、終わった直後にもう一度取りに行く */
       fetchQueued = true;
@@ -15903,6 +16103,8 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       return Promise.resolve();
     }
     fetching = true;
+    var fetchSessionId = session.id;
+    var fetchStartedAt = Date.now();
     function runQueued(){
       if(!fetchQueued) return;
       var fs = fetchQueuedScroll;
@@ -15913,72 +16115,20 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       headers:{"Authorization":"Bearer " + session.token}
     }).then(function(data){
       fetching = false;
-      hideStatus();
-      var next = (data && Array.isArray(data.messages)) ? data.messages.filter(function(m){
-        return m && typeof m.text === "string" && typeof m.nickname === "string";
-      }) : [];
-      var nextSig = next.length + ":" +
-        (next.length ? String(next[next.length - 1].id) : "");
-      var changed = nextSig !== signature;
-      var hadNew = changed && loadedOnce && next.length > 0 &&
-        (!serverMessages.length ||
-         next[next.length - 1].id !== serverMessages[serverMessages.length - 1].id);
-      /* 楽観的表示の突き合わせ：前回なかったサーバー分の中に
-         同じ名前・同じ文面があれば、その送信は確定したものとして
-         仮表示を取り除く（同じ文面の連投でも件数分だけ消える） */
-      var knownIds = {};
-      serverMessages.forEach(function(m){
-        if(m.id != null) knownIds[String(m.id)] = true;
-      });
-      var fresh = next.filter(function(m){
-        return m.id == null || !knownIds[String(m.id)];
-      });
-      var pendingRemoved = 0;
-      if(pending.length && fresh.length){
-        pending = pending.filter(function(p){
-          for(var i = 0; i < fresh.length; i++){
-            if(fresh[i].nickname === p.nickname && fresh[i].text === p.text){
-              fresh.splice(i, 1);
-              pendingRemoved++;
-              return false;
-            }
-          }
-          return true;
-        });
-      }
-      /* 送信は成功したのに3分たっても一覧に現れない仮表示は片付ける */
-      var nowMs = Date.now();
-      var beforeExpire = pending.length;
-      pending = pending.filter(function(p){
-        return !(p.sent && nowMs - p.at > 180000);
-      });
-      pendingRemoved += beforeExpire - pending.length;
-      serverMessages = next;
-      rebuildDisplay();
-      signature = nextSig;
-      loadedOnce = true;
-      loadFailed = false;
-      if(lastSeenId === null && serverMessages.length){
-        lastSeenId = serverMessages[serverMessages.length - 1].id;
-      }
-      var displayChanged = changed || pendingRemoved > 0;
-      if(isChatVisible()){
-        if(displayChanged) render(session, forceScroll);
-        else if(forceScroll) scrollToBottom();
-        markRead();
-        if(hadNew && !nearBottom() && !forceScroll) newBtn.hidden = false;
-      }else{
-        unread = countUnread(session);
-        updateBadge();
-        if(displayChanged) render(session, false);
-      }
+      if(sessionId !== fetchSessionId){ runQueued(); return; }
+      var next = (data && Array.isArray(data.messages))
+        ? data.messages.filter(validMessage) : [];
+      applyServerMessages(next, session, forceScroll, fetchStartedAt);
       runQueued();
     }).catch(function(err){
       fetching = false;
-      loadFailed = true;
-      if(isChatVisible()){
-        showStatus(errorMessage(err, "メッセージを読み込めませんでした。通信環境を確認してください。"));
-        if(!loadedOnce) render(session, true);
+      /* WebSocketで受け取れている間は、補助取得の失敗で騒がない */
+      if(sessionId === fetchSessionId && !wsIsOpen()){
+        loadFailed = true;
+        if(isChatVisible()){
+          showStatus(errorMessage(err, "メッセージを読み込めませんでした。通信環境を確認してください。"));
+          if(!loadedOnce) render(session, true);
+        }
       }
       runQueued();
     });
@@ -16032,7 +16182,15 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       body:JSON.stringify({text:text})
     }).then(function(){
       optimistic.sent = true;
-      return fetchMessages(false);
+      if(wsIsOpen()){
+        /* サーバーがWebSocketで即時配信するので取得は不要。
+           万一戻ってこなければ、数秒後に取得して突き合わせる */
+        setTimeout(function(){
+          if(pending.indexOf(optimistic) >= 0) fetchMessages(false);
+        }, 3000);
+      }else{
+        return fetchMessages(false);
+      }
     }).catch(function(err){
       pending = pending.filter(function(p){ return p !== optimistic; });
       rebuildDisplay();
@@ -16057,6 +16215,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   input.addEventListener("input", function(){ autoGrow(); syncComposer(); });
   retryBtn.addEventListener("click", function(){
     hideStatus();
+    ensureConnection(true);
     fetchMessages(true);
   });
   newBtn.addEventListener("click", function(){
@@ -16068,27 +16227,54 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   });
 
   window.openChat = function(){
+    ensureConnection(true);
     render(getSession(), true);
-    fetchMessages(true);
+    /* WebSocketで受け取れているなら取得は不要。
+       つながっていない／まだ何も受け取っていないときだけ取りに行く */
+    if(!wsIsOpen() || !loadedOnce) fetchMessages(true);
+    else markRead();
     syncComposer();
     if(window.innerWidth > 700){
       setTimeout(function(){ input.focus({preventScroll:true}); }, 60);
     }
   };
 
-  /* 開いている間は2秒ごと、閉じている間は15秒ごとに新着確認 */
+  /* 毎秒、ログイン状態と接続を見張る。WebSocketが開いていれば
+     新着は即時届くのでポーリングは止め、60秒に1回だけ
+     取りこぼし確認の取得をする。つながっていない間は従来どおり
+     開いている間2秒ごと・閉じている間15秒ごとに取りに行く。 */
   var tick = 0;
   setInterval(function(){
     tick++;
+    var session = getSession();
+    if(!session){
+      if(ws || wsReconnectTimer) disconnectWs();
+      if(sessionId !== null) syncSessionState(null);
+      return;
+    }
+    ensureConnection(false);
     if(document.visibilityState !== "visible") return;
-    if(!getSession()) return;
-    if(isChatVisible()){
+    if(wsIsOpen()){
+      if(tick % 60 === 0) fetchMessages(false);
+    }else if(isChatVisible()){
       if(tick % 2 === 0) fetchMessages(false);
     }else if(tick % 15 === 0){
       fetchMessages(false);
     }
   }, 1000);
-  setTimeout(function(){ fetchMessages(false); }, 1200);
+  window.addEventListener("online", function(){
+    ensureConnection(true);
+    if(!wsIsOpen()) fetchMessages(false);
+  });
+  document.addEventListener("visibilitychange", function(){
+    if(document.hidden) return;
+    ensureConnection(true);
+    if(!wsIsOpen()) fetchMessages(false);
+  });
+  ensureConnection(false);
+  setTimeout(function(){
+    if(!wsIsOpen() || !loadedOnce) fetchMessages(false);
+  }, 1200);
   syncComposer();
 })();
 </script>
