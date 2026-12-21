@@ -1582,90 +1582,7 @@
     .maintenance-icon svg,.maintenance-dots i{animation:none}
   }
 
-  /* ============================================================
-     合言葉ゲート（入口）
-     照合はSHA-256ハッシュのみ。合言葉そのものはコードに置かない。
-     ============================================================ */
-  .gate-overlay{
-    position:fixed;inset:0;z-index:1000;
-    display:flex;align-items:center;justify-content:center;
-    padding:24px 20px;
-    padding-bottom:max(24px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
-    background:
-      radial-gradient(110% 80% at 88% -18%,rgba(0,113,227,.20),rgba(0,113,227,0) 55%),
-      radial-gradient(90% 70% at -10% 108%,rgba(0,113,227,.10),rgba(0,113,227,0) 58%),
-      linear-gradient(158deg,#fbfbfd 0%,#f2f2f7 48%,#e9e9f0 100%);
-    color:#1d1d1f;
-  }
-  .gate-overlay.gate-hidden{display:none}
-  .gate-card{
-    width:min(420px,100%);
-    padding:40px 34px 32px;border-radius:24px;text-align:center;
-    background:rgba(255,255,255,.72);
-    border:1px solid rgba(255,255,255,.85);
-    box-shadow:0 28px 80px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.50);
-    -webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
-  }
-  .gate-card.gate-shake{animation:gate-shake .4s ease}
-  @keyframes gate-shake{
-    0%,100%{transform:translateX(0)}
-    20%{transform:translateX(-9px)}40%{transform:translateX(9px)}
-    60%{transform:translateX(-6px)}80%{transform:translateX(6px)}
-  }
-  .gate-icon{
-    width:72px;height:72px;margin:0 auto 20px;border-radius:19px;
-    display:grid;place-items:center;
-    background:linear-gradient(180deg,#0a84ff,#0055d4);
-    border:1px solid rgba(0,0,0,.12);
-    box-shadow:0 10px 26px rgba(0,85,212,.35),inset 0 1px 0 rgba(255,255,255,.40);
-  }
-  .gate-icon svg{width:40px;height:40px}
-  .gate-card h1{margin:0 0 10px;font-size:clamp(24px,5.5vw,30px);font-weight:700;letter-spacing:.02em;line-height:1.35}
-  .gate-card .gate-lead{margin:0 0 24px;font-size:15px;line-height:1.75;color:#6e6e73}
-  .gate-label{display:block;text-align:left;font-size:13px;font-weight:600;color:#6e6e73;margin:0 2px 7px}
-  .gate-field{
-    display:flex;align-items:stretch;gap:0;
-    background:#fff;border:1px solid rgba(0,0,0,.16);border-radius:13px;overflow:hidden;
-  }
-  .gate-field:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-tint)}
-  .gate-field input{
-    flex:1 1 auto;min-width:0;border:none;background:none;outline:none;
-    padding:13px 15px;font-size:16px;color:#1d1d1f;
-  }
-  .gate-field input::placeholder{color:#aeaeb2}
-  .gate-field button{
-    flex:0 0 auto;border:none;background:none;color:var(--blue);
-    padding:0 14px;font-size:14px;font-weight:600;min-height:44px;
-  }
-  .gate-error{margin:12px 2px 0;text-align:left;font-size:14px;font-weight:600;color:var(--ng)}
-  .gate-submit{
-    display:block;width:100%;margin-top:20px;padding:13px 20px;
-    border:none;border-radius:13px;background:var(--btn);color:#fff;
-    font-size:16px;font-weight:700;min-height:50px;
-    box-shadow:0 6px 18px rgba(0,113,227,.32);
-  }
-  .gate-submit:hover{background:var(--btn-hover)}
-  .gate-submit:disabled{opacity:.55;cursor:default}
-  .gate-note{margin:16px 0 0;font-size:13px;line-height:1.7;color:#6e6e73}
-  /* メニューバーのロックボタン（スマホでも押せるよう常時表示） */
-  .gate-lock-btn{
-    margin-left:auto;display:inline-flex;align-items:center;gap:5px;
-    border:none;background:rgba(0,0,0,.05);color:#1d1d1f;
-    padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:600;
-    line-height:1.5;min-height:0;white-space:nowrap;
-  }
-  .gate-lock-btn:hover{background:rgba(0,0,0,.10)}
-  .gate-lock-btn svg{width:13px;height:13px;flex:0 0 auto}
   .menubar .menu-clock{margin-left:0}
-  @media(max-width:700px){
-    .gate-card{padding:34px 24px 28px}
-    .gate-lock-btn span{display:none}
-    .gate-lock-btn{padding:5px 8px}
-  }
-  @media (prefers-reduced-motion: reduce){
-    .gate-card.gate-shake{animation:none}
-  }
-  @media print{.gate-overlay,.gate-lock-btn{display:none!important}}
 
   /* ============================================================
      OSレイヤー（設定・Spotlight・通知・コントロールセンター・
@@ -1734,7 +1651,6 @@
     font-variant-numeric:tabular-nums;pointer-events:none;
   }
   body.os-focus .os-badge{display:none}
-  .gate-lock-btn{margin-left:2px}
   button.menu-clock{
     border:none;background:none;color:inherit;min-height:0;cursor:pointer;
     font:inherit;border-radius:6px;padding:3px 6px;
@@ -2217,8 +2133,6 @@
   body.os-dark .today-lesson{background:rgba(255,255,255,.12)}
   body.os-dark .today-section:hover,body.os-dark .today-section:focus-visible{background:rgba(255,255,255,.12)}
   body.os-dark .desktop-hint{background:rgba(44,44,46,.72);border-color:rgba(255,255,255,.25);color:#f5f5f7}
-  body.os-dark .gate-lock-btn{background:rgba(255,255,255,.14);color:#f5f5f7}
-  body.os-dark .gate-lock-btn:hover{background:rgba(255,255,255,.22)}
   body.os-dark .os-status button:hover,body.os-dark .os-status button[aria-expanded="true"],
   body.os-dark button.menu-clock:hover{background:rgba(255,255,255,.16)}
   body.os-dark .menu-item>button:hover{background:rgba(255,255,255,.14)}
@@ -2226,11 +2140,6 @@
   body.os-dark .dock button::after{background:rgba(44,44,46,.96);color:#f5f5f7;border-color:rgba(255,255,255,.22)}
   body.os-dark .badge.subj{color:#f5f5f7}
   body.os-dark .school-date{background:rgba(255,105,97,.18);color:#ff9f97}
-  body.os-dark .gate-overlay{background:var(--wallpaper-bg);color:#f5f5f7}
-  body.os-dark .gate-card{background:rgba(44,44,46,.72);border-color:rgba(255,255,255,.25)}
-  body.os-dark .gate-card .gate-lead,body.os-dark .gate-label,body.os-dark .gate-note{color:#c7c7cc}
-  body.os-dark .gate-field{background:#1c1c1e;border-color:rgba(255,255,255,.25)}
-  body.os-dark .gate-field input{color:#f5f5f7}
 
   /* スマホ調整（ドックに設定が増えた分を詰める） */
   @media(max-width:700px){
@@ -2266,208 +2175,21 @@
 </head>
 <!-- システム調整中にする場合は body に class="maintenance" を付ける -->
 <body>
-<!-- 合言葉ゲート：正しい合言葉を入れるまでデスクトップは表示されない -->
-<div class="gate-overlay" id="gateOverlay" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
-  <form class="gate-card" id="gateForm" autocomplete="off">
-    <div class="gate-icon" aria-hidden="true">
-      <svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="28" width="36" height="26" rx="5" fill="rgba(255,255,255,.22)"/><path d="M22 28v-7a10 10 0 0 1 20 0v7"/><circle cx="32" cy="39" r="3.6" fill="#fff" stroke="none"/><path d="M32 42v5"/></svg>
-    </div>
-    <h1 id="gateTitle">合言葉を入力してください</h1>
-    <p class="gate-lead">このページは、合言葉を知っている人だけが使えます。</p>
-    <label class="gate-label" for="gateInput">合言葉</label>
-    <div class="gate-field">
-      <input id="gateInput" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="合言葉">
-      <button type="button" id="gateToggle" aria-label="合言葉を表示する">表示</button>
-    </div>
-    <p class="gate-error" id="gateError" role="alert" hidden>合言葉が違います。もう一度入力してください。</p>
-    <button class="gate-submit" id="gateSubmit" type="submit">入る</button>
-    <p class="gate-note">一度入力すれば、このブラウザでは次回から入力不要です。</p>
-  </form>
-</div>
 <script>
 "use strict";
-/* ================= 合言葉ゲート =================
-   合言葉そのものはコードに置かず、SHA-256ハッシュと照合する。
-   全角・半角や大文字小文字の違いも含め、完全一致したときだけ入れる。
-   一度入れたら localStorage に記録し、次回から入力不要にする。
-   保存されるのは現在の合言葉のハッシュそのものなので、合言葉を
-   変更すると旧合言葉で保存された解錠状態は一致しなくなり無効になる
-   （読み込み時に削除され、新しい合言葉の入力が改めて必要になる）。 */
-(function(){
-  var GATE_HASH = "f7c039161cd308c79c4c1fadb49fcdcb36310070a8232c3c73d8b7f9ce3d3d4d";
-  var GATE_KEY = "drill-gate-v2";
-  /* 旧バージョンの保存キー。新しい合言葉で解錠済みの場合だけ引き継ぎ、
-     旧合言葉の解錠状態はここで削除して無効にする。 */
-  var GATE_LEGACY_KEYS = ["drill-gate-v1"];
-  var overlay = document.getElementById("gateOverlay");
-  var form = document.getElementById("gateForm");
-  var input = document.getElementById("gateInput");
-  var error = document.getElementById("gateError");
-  var submit = document.getElementById("gateSubmit");
-  var toggle = document.getElementById("gateToggle");
-  if(!overlay || !form || !input) return;
-
-  function storedOk(){
-    try{
-      var ls = window.localStorage;
-      var current = ls.getItem(GATE_KEY);
-      for(var i = 0; i < GATE_LEGACY_KEYS.length; i++){
-        var legacy = ls.getItem(GATE_LEGACY_KEYS[i]);
-        if(legacy !== null){
-          /* 新しい合言葉で解錠済みの記録だけ引き継ぐ。
-             旧合言葉のハッシュ等、それ以外の保存状態は無効として消す。 */
-          if(current === null && legacy === GATE_HASH){
-            ls.setItem(GATE_KEY, GATE_HASH);
-            current = GATE_HASH;
-          }
-          ls.removeItem(GATE_LEGACY_KEYS[i]);
-        }
-      }
-      if(current !== null && current !== GATE_HASH){
-        /* 現在の合言葉と一致しない保存状態は残さず削除する */
-        ls.removeItem(GATE_KEY);
-        return false;
-      }
-      return current === GATE_HASH;
-    }catch(e){ return false; }
-  }
-  function setDesktopInert(on){
-    var d = document.getElementById("desktop");
-    if(d && "inert" in d) d.inert = on;
-  }
-  function unlock(){
-    overlay.classList.add("gate-hidden");
-    setDesktopInert(false);
-  }
-  function lock(){
-    try{
-      window.localStorage.removeItem(GATE_KEY);
-      for(var i = 0; i < GATE_LEGACY_KEYS.length; i++){
-        window.localStorage.removeItem(GATE_LEGACY_KEYS[i]);
-      }
-    }catch(e){}
-    input.value = "";
-    error.hidden = true;
-    overlay.classList.remove("gate-hidden");
-    setDesktopInert(true);
-    setTimeout(function(){ input.focus(); }, 50);
-  }
-  window.lockGate = lock;
-
-  /* crypto.subtle が使えない環境向けのSHA-256（フォールバック） */
-  function sha256Sync(text){
-    var K = [
-      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
-      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
-      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
-      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
-      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
-      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
-      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
-      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
-    var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
-    var bytes = unescape(encodeURIComponent(text));
-    var bitLen = bytes.length * 8;
-    var msg = bytes + "\x80";
-    while(msg.length % 64 !== 56) msg += "\x00";
-    /* 64bit長（合言葉は短いので上位32bitは0） */
-    msg += "\x00\x00\x00\x00" + String.fromCharCode(
-      (bitLen >>> 24) & 255, (bitLen >>> 16) & 255, (bitLen >>> 8) & 255, bitLen & 255);
-    function rr(x,n){ return (x >>> n) | (x << (32 - n)); }
-    var w = new Array(64);
-    for(var off = 0; off < msg.length; off += 64){
-      var i, t;
-      for(i = 0; i < 16; i++){
-        w[i] = (msg.charCodeAt(off + i*4) << 24) | (msg.charCodeAt(off + i*4 + 1) << 16) |
-               (msg.charCodeAt(off + i*4 + 2) << 8) | msg.charCodeAt(off + i*4 + 3);
-      }
-      for(i = 16; i < 64; i++){
-        var s0 = rr(w[i-15],7) ^ rr(w[i-15],18) ^ (w[i-15] >>> 3);
-        var s1 = rr(w[i-2],17) ^ rr(w[i-2],19) ^ (w[i-2] >>> 10);
-        w[i] = (w[i-16] + s0 + w[i-7] + s1) | 0;
-      }
-      var a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
-      for(i = 0; i < 64; i++){
-        var S1 = rr(e,6) ^ rr(e,11) ^ rr(e,25);
-        var ch = (e & f) ^ (~e & g);
-        t = (h + S1 + ch + K[i] + w[i]) | 0;
-        var S0 = rr(a,2) ^ rr(a,13) ^ rr(a,22);
-        var maj = (a & b) ^ (a & c) ^ (b & c);
-        var t2 = (S0 + maj) | 0;
-        h=g; g=f; f=e; e=(d+t)|0; d=c; c=b; b=a; a=(t+t2)|0;
-      }
-      H = [(H[0]+a)|0,(H[1]+b)|0,(H[2]+c)|0,(H[3]+d)|0,
-           (H[4]+e)|0,(H[5]+f)|0,(H[6]+g)|0,(H[7]+h)|0];
-    }
-    return H.map(function(x){
-      return ("00000000" + (x >>> 0).toString(16)).slice(-8);
-    }).join("");
-  }
-  function sha256(text){
-    if(window.crypto && crypto.subtle && crypto.subtle.digest && window.TextEncoder){
-      return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function(buf){
-        return Array.prototype.map.call(new Uint8Array(buf), function(b){
-          return ("0" + b.toString(16)).slice(-2);
-        }).join("");
-      }).catch(function(){ return sha256Sync(text); });
-    }
-    return Promise.resolve(sha256Sync(text));
-  }
-
-  if(storedOk()){
-    unlock();
-  }else{
-    document.addEventListener("DOMContentLoaded", function(){
-      if(!overlay.classList.contains("gate-hidden")){
-        setDesktopInert(true);
-        input.focus();
-      }
-    });
-  }
-
-  form.addEventListener("submit", function(ev){
-    ev.preventDefault();
-    submit.disabled = true;
-    /* 入力はそのまま照合する（空白の除去や表記の変換はしない） */
-    sha256(input.value).then(function(hash){
-      submit.disabled = false;
-      if(hash === GATE_HASH){
-        try{ window.localStorage.setItem(GATE_KEY, GATE_HASH); }catch(e){}
-        error.hidden = true;
-        input.value = "";
-        unlock();
-      }else{
-        error.hidden = false;
-        form.classList.remove("gate-shake");
-        void form.offsetWidth;
-        form.classList.add("gate-shake");
-        input.focus();
-        input.select();
-      }
-    });
-  });
-  input.addEventListener("input", function(){ error.hidden = true; });
-  toggle.addEventListener("click", function(){
-    var show = input.type === "password";
-    input.type = show ? "text" : "password";
-    toggle.textContent = show ? "隠す" : "表示";
-    toggle.setAttribute("aria-label", show ? "合言葉を隠す" : "合言葉を表示する");
-    input.focus();
-  });
-  /* メニューの「ロックする」とメニューバーのロックボタン */
-  document.addEventListener("click", function(ev){
-    var t = ev.target.closest ? ev.target.closest("#gateLockBtn,[data-menu-action=\"lock\"]") : null;
-    if(t) lock();
-  });
-})();
+/* 旧バージョンで保存された解錠状態を削除する */
+try{
+  window.localStorage.removeItem("drill-gate-v1");
+  window.localStorage.removeItem("drill-gate-v2");
+}catch(e){}
 </script>
 
-<!-- アカウント画面：合言葉ゲートのあと、デスクトップの前に表示する -->
+<!-- アカウント画面：開いた直後に表示し、ログインするまでデスクトップは使えない -->
 <div class="account-overlay" id="accountOverlay" role="dialog" aria-modal="true" aria-labelledby="accountOverlayTitle">
   <div class="account-login-card">
     <div class="account-login-icon" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="22" r="10" fill="rgba(255,255,255,.22)"/><path d="M13 53c3.5-11 10.5-16.5 19-16.5S47.5 42 51 53"/></svg></div>
     <h1 id="accountOverlayTitle">アカウントにログイン</h1>
-    <p class="account-login-lead">合言葉とは別の、自分のアカウントです。ログインすると、学習記録やメモなどがサーバーから読み込まれ、別の端末でも続きができます。初めての人は「新規登録」から作ってください。</p>
+    <p class="account-login-lead">自分のアカウントでログインしてください。ログインすると、学習記録やメモなどがサーバーから読み込まれ、別の端末でも続きができます。初めての人は「新規登録」から作ってください。</p>
     <p class="account-status" data-account-status role="status" aria-live="polite" hidden></p>
     <div data-auth-root>
       <div class="auth-tabs" role="tablist" aria-label="ログインと新規登録の切り替え">
@@ -2545,7 +2267,7 @@
 <!-- 明るさ調整の暗幕 -->
 <div class="os-dim" id="osDim" aria-hidden="true"></div>
 
-<!-- ロック画面：合言葉ゲートのあと、開いた直後の演出として表示する -->
+<!-- ロック画面：開いた直後の演出として表示する（アカウント画面が優先） -->
 <div class="lock-screen" id="lockScreen" role="dialog" aria-modal="true" aria-label="ロック画面">
   <div class="lock-date" id="lockDate"></div>
   <div class="lock-time" id="lockTime"></div>
@@ -2564,8 +2286,6 @@
           <button type="button" role="menuitem" data-menu-action="close-window"><span class="menu-check" aria-hidden="true"></span>ウィンドウを閉じる</button>
           <hr>
           <button type="button" role="menuitem" data-menu-action="show-desktop"><span class="menu-check" aria-hidden="true"></span>デスクトップを表示</button>
-          <hr>
-          <button type="button" role="menuitem" data-menu-action="lock"><span class="menu-check" aria-hidden="true"></span>ロックする（合言葉入力に戻る）</button>
         </div>
       </div>
       <div class="menu-item" data-menu="edit">
@@ -2621,7 +2341,6 @@
       <button type="button" id="statusControl" aria-label="コントロールセンターを開く" aria-haspopup="dialog" aria-expanded="false" title="コントロールセンター"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" aria-hidden="true"><path d="M10 22h26M46 22h8M10 42h8M28 42h26"/><circle cx="41" cy="22" r="6" fill="currentColor" stroke="none"/><circle cx="23" cy="42" r="6" fill="currentColor" stroke="none"/></svg></button>
       <button type="button" id="statusNotif" aria-label="通知センターを開く" aria-haspopup="dialog" aria-expanded="false" title="通知センター"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M32 9a15 15 0 0 1 15 15c0 12 4 16 7 19H10c3-3 7-7 7-19A15 15 0 0 1 32 9z"/><path d="M26 51a6 6 0 0 0 12 0"/></svg><span class="os-badge" id="notifBadge" style="display:none">0</span></button>
     </span>
-    <button type="button" class="gate-lock-btn" id="gateLockBtn" aria-label="ロックする（合言葉入力に戻る）" title="ロックする"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="28" width="36" height="26" rx="5"/><path d="M22 28v-7a10 10 0 0 1 20 0v7"/></svg><span>ロック</span></button>
     <button type="button" class="menu-clock" id="menuClock" aria-label="通知センターを開く" aria-haspopup="dialog" title="通知センター"></button>
   </header>
 
@@ -3576,7 +3295,7 @@
 
         <section class="account-card" data-account-auth-card>
           <h3>ログイン／新規登録</h3>
-          <p class="account-sub">合言葉とは別のアカウントです。ページを閉じるとログアウトされ、次回は再ログインが必要です。</p>
+          <p class="account-sub">ページを閉じるとログアウトされ、次回は再ログインが必要です。</p>
           <div data-auth-root>
       <div class="auth-tabs" role="tablist" aria-label="ログインと新規登録の切り替え">
         <button type="button" role="tab" data-auth-tab="login" aria-selected="true">ログイン</button>
@@ -13700,10 +13419,6 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   function dateLabel(d){
     return (d.getMonth() + 1) + "月" + d.getDate() + "日（" + DOW[d.getDay()] + "）";
   }
-  function gateLocked(){
-    var g = el("gateOverlay");
-    return !!(g && !g.classList.contains("gate-hidden"));
-  }
 
   /* ---------- 設定の保存 ---------- */
   var OS_DEFAULTS = {
@@ -14016,7 +13731,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     hideContextMenu();
   }
   function togglePanel(name){
-    if(gateLocked() || lockVisible()) return;
+    if(lockVisible()) return;
     var was = openPanelName === name;
     closePanels();
     if(was) return;
@@ -14447,7 +14162,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     }
   }
   function dismissLock(){
-    if(!lockVisible() || gateLocked()) return;
+    if(!lockVisible()) return;
     lockDismissed = true;
     lockScreen.classList.add("os-lock-dismissed");
     setTimeout(function(){
@@ -14484,7 +14199,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       lockStartY = null;
     });
     document.addEventListener("keydown", function(e){
-      if(lockVisible() && !gateLocked() &&
+      if(lockVisible() &&
          (e.key === "Enter" || e.key === " " || e.key === "Escape")){
         e.preventDefault();
         dismissLock();
@@ -14574,7 +14289,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     return {type:"desktop"};
   }
   function openContextAt(x, y, target){
-    if(gateLocked() || lockVisible()) return;
+    if(lockVisible()) return;
     var info = contextTargetInfo(target);
     if(!info) return;
     closePanels();
@@ -14751,11 +14466,10 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
 </script>
 <script>
 /* ================= アプリ：アカウント／同期／みんなの成績 =================
-   合言葉ゲートとは別に、自分のアカウントでログインして使う。
-   トークンは sessionStorage にだけ保存するので、ページを閉じると
-   次回は再ログインが必要になる。学習データ自体は既存の Store
-   （localStorage）に入り、ログイン中はサーバーと同期する。
-   合言葉の解錠状態とトークンは同期データに含めない。 */
+   自分のアカウントでログインして使う。トークンは sessionStorage
+   にだけ保存するので、ページを閉じると次回は再ログインが必要に
+   なる。学習データ自体は既存の Store（localStorage）に入り、
+   ログイン中はサーバーと同期する。トークンは同期データに含めない。 */
 (function(){
   "use strict";
   var API_BASE = "https://drill-api.hiro-guitar0000.workers.dev";
@@ -15059,7 +14773,6 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   /* ---------- 状態と表示 ---------- */
   var overlay = el("accountOverlay");
   var desktop = el("desktop");
-  var gateOverlay = el("gateOverlay");
   var conflictOverlay = el("syncConflictOverlay");
   var authBusy = false;
   var syncBusy = false;
@@ -15074,9 +14787,6 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   var lastObservedHash = hashData(Store.data);
   var statusState = {text:"", kind:""};
 
-  function gateLocked(){
-    return !!(gateOverlay && !gateOverlay.classList.contains("gate-hidden"));
-  }
   function setDesktopInert(on){
     if(desktop && "inert" in desktop) desktop.inert = !!on;
   }
@@ -15163,14 +14873,13 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       overlay.setAttribute("aria-hidden", "true");
       if("inert" in overlay) overlay.inert = true;
       document.body.classList.remove("account-entry-open");
-      if(desktop) desktop.setAttribute("aria-hidden", String(gateLocked()));
-      setDesktopInert(gateLocked());
+      if(desktop) desktop.setAttribute("aria-hidden", "false");
+      setDesktopInert(false);
       return;
     }
     overlay.hidden = false;
-    var locked = gateLocked();
-    overlay.setAttribute("aria-hidden", String(locked));
-    if("inert" in overlay) overlay.inert = locked;
+    overlay.setAttribute("aria-hidden", "false");
+    if("inert" in overlay) overlay.inert = false;
     document.body.classList.add("account-entry-open");
     if(desktop){
       if(document.activeElement && desktop.contains(document.activeElement) &&
@@ -15180,7 +14889,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       desktop.setAttribute("aria-hidden", "true");
     }
     setDesktopInert(true);
-    if(focusInput && !locked){
+    if(focusInput){
       var input = overlay.querySelector("[data-auth-form='login'] input[name='id']");
       if(input) setTimeout(function(){ input.focus({preventScroll:true}); }, 60);
     }
@@ -15497,11 +15206,11 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     return syncPromise;
   }
   function scheduleAutoSync(){
-    if(!session || pendingConflict || gateLocked()) return;
+    if(!session || pendingConflict) return;
     clearTimeout(autoSyncTimer);
     autoSyncTimer = setTimeout(function(){
       autoSyncTimer = null;
-      if(session && !pendingConflict && !gateLocked()){
+      if(session && !pendingConflict){
         syncCheck("auto", true);
       }
     }, 1500);
@@ -15761,7 +15470,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     if(event.key !== "Tab") return;
     var modal = null;
     if(conflictOverlay && !conflictOverlay.hidden) modal = conflictOverlay;
-    else if(overlay && !overlay.hidden && !gateLocked()) modal = overlay;
+    else if(overlay && !overlay.hidden) modal = overlay;
     if(!modal) return;
     var focusable = Array.prototype.slice.call(modal.querySelectorAll(
       "button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex='-1'])"
@@ -15783,36 +15492,17 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   window.renderAccount = function(){
     renderAccount();
     fetchRanking();
-    if(session && !gateLocked() && Date.now() - lastSyncCheckAt > 20000){
+    if(session && Date.now() - lastSyncCheckAt > 20000){
       syncCheck("open", false);
     }
   };
 
-  function onGateChanged(){
-    var locked = gateLocked();
-    updateOverlayVisibility(!locked && !session);
-    if(locked) return;
-    if(session){
-      if(!initialSyncDone){
-        initialSyncDone = true;
-        syncCheck("initial", true);
-      }else if(Date.now() - lastSyncCheckAt > 30000){
-        syncCheck("gate", false);
-      }
-      fetchRanking();
-    }
-  }
-  if(gateOverlay && window.MutationObserver){
-    new MutationObserver(onGateChanged).observe(gateOverlay, {
-      attributes:true, attributeFilter:["class"]
-    });
-  }
   window.addEventListener("online", function(){
-    if(session && !gateLocked() && !pendingConflict) syncCheck("online", true);
+    if(session && !pendingConflict) syncCheck("online", true);
     fetchRanking();
   });
   document.addEventListener("visibilitychange", function(){
-    if(!document.hidden && session && !gateLocked() && !pendingConflict &&
+    if(!document.hidden && session && !pendingConflict &&
        Date.now() - lastSyncCheckAt > 30000){
       syncCheck("focus", false);
     }
@@ -15839,14 +15529,12 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
 
   renderAccount();
   updateOverlayVisibility(false);
-  if(!gateLocked()){
-    if(session){
-      initialSyncDone = true;
-      syncCheck("initial", true);
-      fetchRanking();
-    }else{
-      updateOverlayVisibility(true);
-    }
+  if(session){
+    initialSyncDone = true;
+    syncCheck("initial", true);
+    fetchRanking();
+  }else{
+    updateOverlayVisibility(true);
   }
 })();
 </script>
