@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>過去問ドリル デバッグ</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:16px;line-height:1.6;color:#111}
+h1{font-size:20px} h2{font-size:16px;margin-top:24px}
+pre{background:#f4f4f5;padding:12px;border-radius:8px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+button{padding:8px 14px;border-radius:8px;border:1px solid #ccc;background:#fff;margin:4px 4px 4px 0}
+.danger{color:#b91c1c;border-color:#fca5a5}
+</style>
+</head>
+<body>
+<h1>過去問ドリル デバッグ</h1>
+<p>このページは同じブラウザに保存された学習記録などの確認用です。</p>
+<h2>環境</h2>
+<pre id="env"></pre>
+<h2>localStorage（このサイト分）</h2>
+<pre id="store"></pre>
+<h2>操作</h2>
+<button onclick="location.reload()">再読み込み</button>
+<button onclick="copyAll()">全部コピー</button>
+<button class="danger" onclick="clearAll()">保存データを全部消す</button>
+<p><a href="../">ドリルに戻る</a></p>
+<script>
+const env={ua:navigator.userAgent,lang:navigator.language,online:navigator.onLine,
+screen:screen.width+'x'+screen.height,viewport:innerWidth+'x'+innerHeight,
+time:new Date().toISOString(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone};
+document.getElementById('env').textContent=JSON.stringify(env,null,2);
+let out=[];
+try{
+ for(let i=0;i<localStorage.length;i++){
+  const k=localStorage.key(i);const v=localStorage.getItem(k)||'';
+  out.push(k+' ('+v.length+'文字)\n'+(v.length>2000?v.slice(0,2000)+'…':v));
+ }
+}catch(e){out.push('localStorageが使えません: '+e.message)}
+document.getElementById('store').textContent=out.length?out.join('\n\n'):'（保存データなし）';
+function copyAll(){
+ const t=document.getElementById('env').textContent+'\n\n'+document.getElementById('store').textContent;
+ navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>alert('コピーしました'));
+}
+function clearAll(){
+ if(!confirm('このサイトの保存データを全部消しますか？学習記録も消えます。'))return;
+ try{localStorage.clear()}catch(e){}
+ alert('消しました');location.reload();
+}
+</script>
+</body>
+</html>
