@@ -2117,6 +2117,47 @@
     flex:0 0 auto;border:1px solid currentColor;background:none;color:inherit;
     border-radius:999px;padding:5px 14px;min-height:34px;font-weight:700;font-size:13px;
   }
+  .chat-rooms{
+    flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:7px;
+    padding:10px 14px;border-bottom:1px solid var(--line);background:var(--win-bg);
+  }
+  .chat-room-chips{display:contents}
+  .chat-room-chip{
+    border:1px solid var(--line-strong);background:var(--paper2);color:var(--ink);
+    border-radius:999px;padding:6px 13px;min-height:36px;
+    font-size:13.5px;font-weight:700;display:inline-flex;align-items:center;gap:6px;
+  }
+  .chat-room-chip.active{background:var(--btn);border-color:transparent;color:#fff}
+  .chat-room-add{background:none;border-style:dashed;color:var(--muted)}
+  .chat-room-count{
+    min-width:18px;height:18px;padding:0 5px;border-radius:999px;
+    background:#ff3b30;color:#fff;font-size:11px;font-weight:800;
+    display:grid;place-items:center;font-variant-numeric:tabular-nums;
+  }
+  .chat-room-chip.active .chat-room-count{background:#fff;color:#ff3b30}
+  .chat-notify-btn{
+    margin-left:auto;border:1px solid var(--line-strong);background:none;color:var(--muted);
+    border-radius:999px;padding:6px 12px;min-height:36px;
+    font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:6px;
+  }
+  .chat-notify-btn svg{width:16px;height:16px;flex:0 0 auto}
+  .chat-notify-btn.on{background:var(--ok-bg);color:var(--ok);border-color:transparent}
+  .chat-notify-btn:disabled{opacity:.55}
+  .chat-room-form{
+    flex:0 0 auto;display:flex;gap:8px;padding:10px 14px;
+    border-bottom:1px solid var(--line);background:var(--win-bg);
+  }
+  .chat-room-form[hidden]{display:none}
+  .chat-room-input{
+    flex:1 1 auto;min-width:0;min-height:42px;border-radius:999px;
+    border:1px solid var(--line-strong);background:var(--paper2);color:var(--ink);
+    padding:8px 15px;font:inherit;font-size:16px;
+  }
+  .chat-room-input:focus{border-color:var(--blue);background:var(--paper);outline:none;box-shadow:0 0 0 3px var(--blue-tint)}
+  .chat-room-create{
+    flex:0 0 auto;border:none;border-radius:999px;background:var(--btn);color:#fff;
+    font-weight:700;padding:0 18px;min-height:42px;font-size:14px;
+  }
   .chat-list{
     flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
     padding:18px 18px 10px;display:flex;flex-direction:column;gap:14px;
@@ -2169,6 +2210,7 @@
   .chat-send svg{width:21px;height:21px}
   .chat-send:disabled{opacity:.45;box-shadow:none}
   @media(max-width:620px){
+    .chat-rooms,.chat-room-form{padding-left:11px;padding-right:11px}
     .chat-list{padding:14px 13px 8px}
     .chat-msg{max-width:88%}
     .chat-form{padding-left:11px;padding-right:11px}
@@ -2176,7 +2218,7 @@
   @media print{
     #winChat .window-body{overflow:visible}
     .chat-list{overflow:visible}
-    .chat-form,.chat-new-btn,.chat-status{display:none!important}
+    .chat-form,.chat-new-btn,.chat-status,.chat-rooms,.chat-room-form{display:none!important}
   }
 
   /* ===== ダークモード ===== */
@@ -2333,7 +2375,7 @@ try{
         <button type="button" class="ghost" id="accountPendingLogout">ログアウト</button>
       </div>
     </div>
-    <p class="account-login-note">ページを閉じるとログアウトされ、次回は再ログインが必要です。</p>
+    <p class="account-login-note">一度ログインすると、この端末では次回から自動でログインします。ログアウトするとログイン画面に戻ります。</p>
   </div>
 </div>
 
@@ -3381,10 +3423,24 @@ try{
         <button type="button" class="tl-min" data-act="minimize" aria-label="チャットを最小化"><span><i>−</i></span></button>
         <button type="button" class="tl-max" data-act="maximize" aria-label="チャットを最大化" aria-pressed="false"><span><i>⤢</i></span></button>
       </div>
-      <div class="win-title">チャット</div>
+      <div class="win-title" id="chatTitle">チャット</div>
     </div>
     <div class="window-body">
       <div class="chat-body">
+        <div class="chat-rooms">
+          <div class="chat-room-chips" id="chatRoomChips" role="group" aria-label="部屋を選ぶ"></div>
+          <button type="button" class="chat-room-chip chat-room-add" id="chatRoomAddBtn" aria-expanded="false" aria-controls="chatRoomForm">＋ 部屋を作る</button>
+          <button type="button" class="chat-notify-btn" id="chatNotifyBtn" aria-pressed="false">
+            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M32 8a16 16 0 0 1 16 16c0 12 4 16 7 19H9c3-3 7-7 7-19A16 16 0 0 1 32 8z"/><path d="M26 52a6 6 0 0 0 12 0"/></svg>
+            <span id="chatNotifyLabel">通知をオンにする</span>
+          </button>
+        </div>
+        <form class="chat-room-form" id="chatRoomForm" hidden>
+          <input class="chat-room-input" id="chatRoomInput" type="text" maxlength="20"
+            placeholder="新しい部屋の名前（例：数学）" aria-label="新しい部屋の名前"
+            autocomplete="off" autocapitalize="off">
+          <button type="submit" class="chat-room-create">作る</button>
+        </form>
         <div class="chat-status" id="chatStatus" role="alert" hidden>
           <span id="chatStatusText"></span>
           <button type="button" id="chatRetryBtn">再試行</button>
@@ -3432,7 +3488,7 @@ try{
 
         <section class="account-card" data-account-auth-card>
           <h3>ログイン／新規登録</h3>
-          <p class="account-sub">ページを閉じるとログアウトされ、次回は再ログインが必要です。</p>
+          <p class="account-sub">一度ログインすると、この端末では次回から自動でログインします。ログアウトするとログイン画面に戻ります。</p>
           <div data-auth-root>
       <div class="auth-tabs" role="tablist" aria-label="ログインと新規登録の切り替え">
         <button type="button" role="tab" data-auth-tab="login" aria-selected="true">ログイン</button>
@@ -14094,7 +14150,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     units:"単位変換 換算", graph:"グラフ 関数", calendar:"カレンダー 予定",
     timetable:"時間割 授業", school:"学校の予定 行事 テスト",
     kanken:"漢検 漢字検定", records:"学習記録 履歴 苦手",
-    chat:"チャット トーク メッセージ みんな",
+    chat:"チャット トーク メッセージ みんな 部屋 通知",
     account:"アカウント ログイン 同期 みんなの成績 ランキング", settings:"設定 壁紙 表示"
   };
   function normalize(s){
@@ -14616,10 +14672,12 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
 </script>
 <script>
 /* ================= アプリ：アカウント／同期／みんなの成績 =================
-   自分のアカウントでログインして使う。トークンは sessionStorage
-   にだけ保存するので、ページを閉じると次回は再ログインが必要に
-   なる。学習データ自体は既存の Store（localStorage）に入り、
-   ログイン中はサーバーと同期する。トークンは同期データに含めない。 */
+   自分のアカウントでログインして使う。トークンは localStorage
+   に保存するので、一度ログインしたらページを閉じても次回は
+   パスワード入力なしでそのまま入れる。ログアウトしたときと
+   有効期限が切れたときだけログイン画面に戻る。学習データ自体は
+   既存の Store（localStorage）に入り、ログイン中はサーバーと
+   同期する。トークンは同期データに含めない。 */
 (function(){
   "use strict";
   var API_BASE = "https://drill-api.hiro-guitar0000.workers.dev";
@@ -14701,7 +14759,11 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
 
   var session = null;
   try{
-    var savedSession = JSON.parse(storageGet(sessionStorageSafe(), SESSION_KEY) || "null");
+    var savedSession = JSON.parse(storageGet(localStorageSafe(), SESSION_KEY) || "null");
+    if(!savedSession){
+      /* 以前は sessionStorage 保存だったので、残っていれば移行する */
+      savedSession = JSON.parse(storageGet(sessionStorageSafe(), SESSION_KEY) || "null");
+    }
     if(savedSession && typeof savedSession.token === "string" && savedSession.token &&
        typeof savedSession.id === "string" && savedSession.id){
       session = {
@@ -14710,6 +14772,8 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
         nickname:typeof savedSession.nickname === "string" && savedSession.nickname
           ? savedSession.nickname : savedSession.id
       };
+      storageSet(localStorageSafe(), SESSION_KEY, JSON.stringify(session));
+      storageRemove(sessionStorageSafe(), SESSION_KEY);
     }
   }catch(e){ session = null; }
   var meta = {ownerHash:"", baseHash:"", lastSyncAt:0, localModifiedAt:0, serverUpdated:0};
@@ -14727,8 +14791,9 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     storageSet(localStorageSafe(), META_KEY, JSON.stringify(meta));
   }
   function saveSession(){
-    if(session) storageSet(sessionStorageSafe(), SESSION_KEY, JSON.stringify(session));
-    else storageRemove(sessionStorageSafe(), SESSION_KEY);
+    if(session) storageSet(localStorageSafe(), SESSION_KEY, JSON.stringify(session));
+    else storageRemove(localStorageSafe(), SESSION_KEY);
+    storageRemove(sessionStorageSafe(), SESSION_KEY);
   }
 
   /* ---------- 同期データの正規化 ---------- */
@@ -15692,45 +15757,88 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
 </script>
 <script>
 /* ================= アプリ：チャット =================
-   ログイン中のアカウントで、みんなと同じ部屋で話す。
-   ログイン中はWebSocketを常時接続し、新着は届いた瞬間に表示と
-   未読バッジへ反映する。切断したら数秒後に自動再接続し、
-   つながっていない間は従来どおり開いている間2秒ごと・
-   閉じている間15秒ごとのポーリングで補う。自分の送信は応答を
-   待たずに先に表示し、サーバーから戻ってきたら突き合わせて
-   重複を消す。トークンはアカウントアプリと同じ
-   sessionStorage のセッションを使う。 */
+   ログイン中のアカウントで、部屋ごとに分かれて話す。
+   部屋は雑談・勉強・質問・その他＋自分で作った部屋で、
+   最後に開いた部屋と作った部屋はこの端末に覚える。
+   今開いている部屋はWebSocketを常時接続し、新着は届いた
+   瞬間に表示と未読バッジへ反映する。ほかの部屋は数秒ごとに
+   取得して部屋ごとの未読を数える。切断したら数秒後に自動
+   再接続し、つながっていない間はポーリングで補う。自分の
+   送信は応答を待たずに先に表示し、サーバーから戻ってきたら
+   突き合わせて重複を消す。通知を許可してもらえたら、
+   チャットを閉じている／画面を見ていない／ほかの部屋への
+   新着をブラウザ通知で知らせる（自分の送信では出さない）。
+   トークンはアカウントアプリと同じ localStorage の
+   セッションを使う。 */
 (function(){
   "use strict";
   var API_BASE = "https://drill-api.hiro-guitar0000.workers.dev";
   var SESSION_KEY = "kakomon-drill-account-session-v1";
   var MAX_LEN = 500;
+  var PRESET_ROOMS = ["雑談", "勉強", "質問", "その他"];
+  var ROOM_KEY = "kakomon-drill-chat-room-v1";
+  var ROOMS_KEY = "kakomon-drill-chat-rooms-v1";
+  var NOTIFY_KEY = "kakomon-drill-chat-notify-v1";
+  var MAX_ROOM_LEN = 20;
 
   function el(id){ return document.getElementById(id); }
   var win = el("winChat"), list = el("chatList"), form = el("chatForm"),
       input = el("chatInput"), sendBtn = el("chatSendBtn"),
       statusBox = el("chatStatus"), statusText = el("chatStatusText"),
       retryBtn = el("chatRetryBtn"), newBtn = el("chatNewBtn"),
-      countEl = el("chatCount");
+      countEl = el("chatCount"), titleEl = el("chatTitle"),
+      chipsEl = el("chatRoomChips"), roomAddBtn = el("chatRoomAddBtn"),
+      roomForm = el("chatRoomForm"), roomInput = el("chatRoomInput"),
+      notifyBtn = el("chatNotifyBtn"), notifyLabel = el("chatNotifyLabel");
   if(!win || !list || !form || !input) return;
 
+  function storeGet(key){
+    try{ return window.localStorage.getItem(key); }catch(e){ return null; }
+  }
+  function storeSet(key, value){
+    try{ window.localStorage.setItem(key, value); }catch(e){}
+  }
+  function cleanRoomName(name){
+    if(typeof name !== "string") return "";
+    return name.replace(/[\u0000-\u001F\u007F]/g, " ")
+      .replace(/\s+/g, " ").trim().slice(0, MAX_ROOM_LEN).trim();
+  }
+  /* 部屋の一覧：定番4つ＋自分で作った部屋（この端末に覚える） */
+  var knownRooms = PRESET_ROOMS.slice();
+  try{
+    var savedRooms = JSON.parse(storeGet(ROOMS_KEY) || "[]");
+    if(Array.isArray(savedRooms)) savedRooms.forEach(function(r){
+      r = cleanRoomName(r);
+      if(r && knownRooms.indexOf(r) < 0 && knownRooms.length < 16) knownRooms.push(r);
+    });
+  }catch(e){}
+  var currentRoom = cleanRoomName(storeGet(ROOM_KEY) || "") || "雑談";
+  if(knownRooms.indexOf(currentRoom) < 0) knownRooms.push(currentRoom);
+  var notifyPref = storeGet(NOTIFY_KEY) !== "off";
+
   var messages = [];        /* 画面に出す一覧（サーバー分＋送信中分） */
-  var serverMessages = [];  /* サーバーから取得した確定分 */
+  var serverMessages = [];  /* 今の部屋のサーバー確定分 */
   var pending = [];         /* 楽観的表示中（サーバー一覧に未登場）の自分の送信 */
   var pendingSeq = 0;
   var signature = "";
-  var lastSeenId = null;   /* null = まだ基準が決まっていない */
-  var unread = 0;
+  var unreadByRoom = {};    /* 部屋名 -> 未読件数 */
+  var lastSeenByRoom = {};  /* 部屋名 -> {id, at} 既読の基準 */
+  var notifiedByRoom = {};  /* 部屋名 -> {id, at} 通知済みの基準 */
+  var baselineByRoom = {};  /* 部屋名 -> 基準を決めたか */
   var fetching = false;
   var fetchQueued = false;
   var fetchQueuedScroll = false;
   var loadedOnce = false;
   var loadFailed = false;
   var sessionId = null;
+  var otherPolling = false;
+  var lastOtherPollAt = 0;
+  var chipsSignature = "";
   /* WebSocket接続の状態 */
   var ws = null;
   var wsSessionId = null;
   var wsToken = null;
+  var wsRoom = null;
   var wsReconnectTimer = null;
   var wsReconnectFor = null;
   var wsReconnectDelay = 2000;
@@ -15744,7 +15852,8 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   }
   function getSession(){
     try{
-      var s = JSON.parse(window.sessionStorage.getItem(SESSION_KEY) || "null");
+      var s = JSON.parse(window.localStorage.getItem(SESSION_KEY) || "null");
+      if(!s) s = JSON.parse(window.sessionStorage.getItem(SESSION_KEY) || "null");
       if(s && typeof s.token === "string" && s.token &&
          typeof s.id === "string" && s.id){
         return {token:s.token, id:s.id,
@@ -15756,6 +15865,10 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   function isChatVisible(){
     return !win.classList.contains("is-closed") &&
            !win.classList.contains("is-minimized");
+  }
+  /* チャットが開いていて、画面も見えている状態か */
+  function isChatLooking(){
+    return isChatVisible() && document.visibilityState === "visible";
   }
   function nearBottom(){
     return list.scrollHeight - list.scrollTop - list.clientHeight < 90;
@@ -15786,7 +15899,13 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     return d.getFullYear() + "/" + (d.getMonth() + 1) + "/" + d.getDate() + " " + hm;
   }
 
+  function totalUnread(){
+    var n = 0;
+    Object.keys(unreadByRoom).forEach(function(r){ n += unreadByRoom[r] || 0; });
+    return n;
+  }
   function updateBadge(){
+    var unread = totalUnread();
     document.querySelectorAll("[data-chat-badge]").forEach(function(b){
       b.textContent = unread > 99 ? "99+" : String(unread);
       b.classList.toggle("show", unread > 0);
@@ -15795,26 +15914,59 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       btn.setAttribute("aria-label",
         unread > 0 ? "チャットを開く（未読" + unread + "件）" : "チャットを開く");
     });
+    renderRoomChips();
   }
   function rebuildDisplay(){
     messages = serverMessages.concat(pending);
   }
   function markRead(){
-    if(serverMessages.length) lastSeenId = serverMessages[serverMessages.length - 1].id;
-    if(unread !== 0){ unread = 0; updateBadge(); }
+    if(serverMessages.length){
+      var last = serverMessages[serverMessages.length - 1];
+      lastSeenByRoom[currentRoom] = {id:last.id, at:last.at};
+    }else if(!lastSeenByRoom[currentRoom]){
+      lastSeenByRoom[currentRoom] = {id:null, at:0};
+    }
+    baselineByRoom[currentRoom] = true;
+    if(unreadByRoom[currentRoom]){
+      unreadByRoom[currentRoom] = 0;
+      updateBadge();
+    }
   }
-  function countUnread(session){
-    if(lastSeenId === null) return 0;
-    var idx = -1;
-    for(var i = 0; i < serverMessages.length; i++){
-      if(serverMessages[i].id === lastSeenId){ idx = i; break; }
+  function markerIndex(marker, msgs){
+    if(!marker) return -1;
+    for(var i = 0; i < msgs.length; i++){
+      if(msgs[i].id === marker.id) return i;
     }
-    var from = idx >= 0 ? idx + 1 : 0;
-    var n = 0;
-    for(var j = from; j < serverMessages.length; j++){
-      if(!session || serverMessages[j].nickname !== session.nickname) n++;
-    }
+    return -1;
+  }
+  function isAfterMarker(marker, m, index, idx){
+    if(idx >= 0) return index > idx;
+    /* 基準のメッセージが履歴から消えていたら時刻で比べる */
+    return !!marker && marker.at != null && m.at != null &&
+           Number(m.at) > Number(marker.at);
+  }
+  function countUnreadIn(room, msgs, session){
+    var marker = lastSeenByRoom[room];
+    if(!marker) return 0;
+    var idx = markerIndex(marker, msgs), n = 0;
+    msgs.forEach(function(m, i){
+      if(isAfterMarker(marker, m, i, idx) &&
+         (!session || m.nickname !== session.nickname)) n++;
+    });
     return n;
+  }
+  /* 既読基準より後で、まだ通知していない他人のメッセージ */
+  function freshOthersIn(room, msgs, session){
+    var marker = lastSeenByRoom[room];
+    if(!marker) return [];
+    var idx = markerIndex(marker, msgs);
+    var notified = notifiedByRoom[room];
+    var nIdx = markerIndex(notified, msgs);
+    return msgs.filter(function(m, i){
+      return isAfterMarker(marker, m, i, idx) &&
+        (!notified || isAfterMarker(notified, m, i, nIdx)) &&
+        (!session || m.nickname !== session.nickname);
+    });
   }
 
   function showStatus(msg){
@@ -15830,7 +15982,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       list.innerHTML = '<p class="chat-empty">アカウントにログインすると、みんなとチャットできます。</p>';
     }else if(!messages.length){
       list.innerHTML = '<p class="chat-empty">' +
-        (loadedOnce ? "まだメッセージがありません。<br>最初のひとことを送ってみよう。"
+        (loadedOnce ? "「" + escHtml(currentRoom) + "」にはまだメッセージがありません。<br>最初のひとことを送ってみよう。"
                     : loadFailed ? "メッセージを読み込めませんでした。<br>上の「再試行」を押してください。"
                     : "読み込んでいます…") + "</p>";
     }else{
@@ -15949,6 +16101,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
      （取得開始時点の古い一覧で新着を上書きしないため）。 */
   function applyServerMessages(next, session, forceScroll, preserveAfter){
     hideStatus();
+    var wasLoaded = loadedOnce;
     next = normalizeMessages(next);
     if(preserveAfter){
       var nextIds = {};
@@ -15975,6 +16128,10 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     var fresh = next.filter(function(m){
       return m.id == null || !knownIds[String(m.id)];
     });
+    /* 通知の候補は、突き合わせで fresh を削る前に控えておく */
+    var freshOthers = fresh.filter(function(m){
+      return !session || m.nickname !== session.nickname;
+    });
     var pendingRemoved = 0;
     if(pending.length && fresh.length){
       pending = pending.filter(function(p){
@@ -16000,19 +16157,30 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     signature = nextSig;
     loadedOnce = true;
     loadFailed = false;
-    if(lastSeenId === null && serverMessages.length){
-      lastSeenId = serverMessages[serverMessages.length - 1].id;
+    if(!baselineByRoom[currentRoom]){
+      baselineByRoom[currentRoom] = true;
+      if(serverMessages.length){
+        var lastMsg = serverMessages[serverMessages.length - 1];
+        lastSeenByRoom[currentRoom] = {id:lastMsg.id, at:lastMsg.at};
+      }else if(!lastSeenByRoom[currentRoom]){
+        lastSeenByRoom[currentRoom] = {id:null, at:0};
+      }
     }
     var displayChanged = changed || pendingRemoved > 0;
-    if(isChatVisible()){
+    if(isChatLooking()){
       if(displayChanged) render(session, forceScroll);
       else if(forceScroll) scrollToBottom();
       markRead();
       if(hadNew && !nearBottom() && !forceScroll) newBtn.hidden = false;
     }else{
-      unread = countUnread(session);
+      unreadByRoom[currentRoom] =
+        countUnreadIn(currentRoom, serverMessages, session);
       updateBadge();
       if(displayChanged) render(session, false);
+    }
+    /* 初回履歴では通知しない。見ていないときの新着だけ知らせる */
+    if(wasLoaded && freshOthers.length && !isChatLooking()){
+      notifyNewMessages(currentRoom, freshOthers);
     }
   }
 
@@ -16024,8 +16192,11 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     sessionId = id;
     serverMessages = []; pending = []; rebuildDisplay();
     signature = "";
-    lastSeenId = null; unread = 0; loadedOnce = false; loadFailed = false;
+    unreadByRoom = {}; lastSeenByRoom = {};
+    notifiedByRoom = {}; baselineByRoom = {};
+    loadedOnce = false; loadFailed = false;
     wsReceivedAt = {};
+    lastOtherPollAt = 0;
     updateBadge();
     if(ws && wsSessionId !== id) disconnectWs();
     if(!session && wsReconnectTimer) disconnectWs();
@@ -16044,7 +16215,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     }
     if(ws){
       var socket = ws;
-      ws = null; wsSessionId = null; wsToken = null;
+      ws = null; wsSessionId = null; wsToken = null; wsRoom = null;
       socket.onopen = socket.onmessage = socket.onclose = socket.onerror = null;
       try{ socket.close(); }catch(e){}
     }
@@ -16074,6 +16245,8 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     var data = null;
     try{ data = JSON.parse(raw); }catch(e){ return; }
     if(!data) return;
+    if(wsRoom !== currentRoom) return;
+    if(typeof data.room === "string" && data.room && data.room !== currentRoom) return;
     syncSessionState(session);
     pruneWsReceived();
     if(data.type === "history" && Array.isArray(data.messages)){
@@ -16085,6 +16258,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       });
     }else if(data.type === "message" && validMessage(data.message)){
       var m = data.message;
+      if(typeof m.room === "string" && m.room && m.room !== currentRoom) return;
       /* 履歴と新着配信が競合して同じ1通が二重に届いた場合だけ弾く。
          mid があれば mid で、無ければ名前・時刻・文面で判定する。
          同じ文面でも mid／送信時刻が違えば別のメッセージとして通す。
@@ -16137,6 +16311,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     }
     if(!wsSupported) return;
     if(ws && wsSessionId === session.id && wsToken === session.token &&
+       wsRoom === currentRoom &&
        (ws.readyState === 0 || ws.readyState === 1)) return;
     if(wsReconnectTimer && wsReconnectFor === session.id && !force) return;
     if(ws) disconnectWs();
@@ -16149,7 +16324,8 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     try{
       socket = new WebSocket(
         "wss://drill-api.hiro-guitar0000.workers.dev/api/chat/ws?token=" +
-        encodeURIComponent(session.token));
+        encodeURIComponent(session.token) +
+        "&room=" + encodeURIComponent(currentRoom));
     }catch(e){
       wsSupported = false;
       return;
@@ -16157,6 +16333,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     ws = socket;
     wsSessionId = session.id;
     wsToken = session.token;
+    wsRoom = currentRoom;
     socket.onopen = function(){
       if(ws !== socket) return;
       wsReconnectDelay = 2000;
@@ -16167,7 +16344,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     };
     socket.onclose = function(){
       if(ws !== socket) return;
-      ws = null; wsSessionId = null; wsToken = null;
+      ws = null; wsSessionId = null; wsToken = null; wsRoom = null;
       var s = getSession();
       if(s && s.id === session.id) scheduleReconnect(session.id);
     };
@@ -16188,6 +16365,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     }
     fetching = true;
     var fetchSessionId = session.id;
+    var fetchRoom = currentRoom;
     var fetchStartedAt = Date.now();
     function runQueued(){
       if(!fetchQueued) return;
@@ -16195,11 +16373,15 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       fetchQueued = false; fetchQueuedScroll = false;
       fetchMessages(fs);
     }
-    return apiFetch("/api/chat", {
+    return apiFetch("/api/chat?room=" + encodeURIComponent(fetchRoom), {
       headers:{"Authorization":"Bearer " + session.token}
     }).then(function(data){
       fetching = false;
-      if(sessionId !== fetchSessionId){ runQueued(); return; }
+      /* 部屋を切り替えたあとに届いた古い部屋の分は捨てる */
+      if(sessionId !== fetchSessionId || fetchRoom !== currentRoom){
+        runQueued();
+        return;
+      }
       var next = (data && Array.isArray(data.messages))
         ? data.messages.filter(validMessage) : [];
       applyServerMessages(next, session, forceScroll, fetchStartedAt);
@@ -16207,7 +16389,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     }).catch(function(err){
       fetching = false;
       /* WebSocketで受け取れている間は、補助取得の失敗で騒がない */
-      if(sessionId === fetchSessionId && !wsIsOpen()){
+      if(sessionId === fetchSessionId && fetchRoom === currentRoom && !wsIsOpen()){
         loadFailed = true;
         if(isChatVisible()){
           showStatus(errorMessage(err, "メッセージを読み込めませんでした。通信環境を確認してください。"));
@@ -16218,12 +16400,220 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     });
   }
 
+  /* ===== 部屋 ===== */
+  function addKnownRoom(room){
+    if(knownRooms.indexOf(room) < 0){
+      knownRooms.push(room);
+      while(knownRooms.length > 16){
+        var removeAt = -1;
+        for(var i = 0; i < knownRooms.length; i++){
+          if(PRESET_ROOMS.indexOf(knownRooms[i]) < 0 &&
+             knownRooms[i] !== currentRoom && knownRooms[i] !== room){
+            removeAt = i;
+            break;
+          }
+        }
+        if(removeAt < 0) break;
+        knownRooms.splice(removeAt, 1);
+      }
+    }
+    storeSet(ROOMS_KEY, JSON.stringify(knownRooms.filter(function(r){
+      return PRESET_ROOMS.indexOf(r) < 0;
+    })));
+  }
+  function renderRoomChips(){
+    if(titleEl) titleEl.textContent = "チャット（" + currentRoom + "）";
+    win.setAttribute("aria-label", "チャット（" + currentRoom + "）");
+    if(!chipsEl) return;
+    var sig = currentRoom + "|" + knownRooms.map(function(r){
+      return r + ":" + (unreadByRoom[r] || 0);
+    }).join("|");
+    if(sig === chipsSignature) return;
+    chipsSignature = sig;
+    chipsEl.innerHTML = knownRooms.map(function(room){
+      var count = unreadByRoom[room] || 0;
+      return '<button type="button" class="chat-room-chip' +
+        (room === currentRoom ? " active" : "") +
+        '" data-room="' + escHtml(room) +
+        '" aria-pressed="' + (room === currentRoom ? "true" : "false") +
+        '" aria-label="' + escHtml(room) + "の部屋" +
+        (count ? "（未読" + count + "件）" : "") + '">' +
+        escHtml(room) +
+        (count ? '<span class="chat-room-count">' +
+          (count > 99 ? "99+" : count) + "</span>" : "") +
+        "</button>";
+    }).join("");
+  }
+  function switchRoom(room){
+    room = cleanRoomName(room);
+    if(!room) return;
+    addKnownRoom(room);
+    if(room === currentRoom){
+      renderRoomChips();
+      return;
+    }
+    currentRoom = room;
+    storeSet(ROOM_KEY, room);
+    unreadByRoom[room] = 0;
+    serverMessages = []; pending = []; rebuildDisplay();
+    signature = "";
+    loadedOnce = false; loadFailed = false;
+    wsReceivedAt = {};
+    hideStatus();
+    newBtn.hidden = true;
+    /* 部屋ごとにWebSocketを張り替えて、その部屋の履歴を出す */
+    disconnectWs();
+    renderRoomChips();
+    updateBadge();
+    render(getSession(), true);
+    syncComposer();
+    ensureConnection(true);
+    fetchMessages(true);
+    lastOtherPollAt = 0;
+    pollOtherRooms();
+  }
+
+  /* ===== ほかの部屋の未読 =====
+     WebSocketは今の部屋だけなので、ほかの部屋は数秒ごとに
+     取得して未読を数え、新着があれば通知する。初めて見る
+     部屋はその時点を基準にして、過去分は未読にしない。 */
+  function handleOtherRoom(room, msgs, session){
+    if(room === currentRoom) return;
+    if(!baselineByRoom[room]){
+      baselineByRoom[room] = true;
+      if(msgs.length){
+        var last = msgs[msgs.length - 1];
+        lastSeenByRoom[room] = {id:last.id, at:last.at};
+        notifiedByRoom[room] = {id:last.id, at:last.at};
+      }else{
+        lastSeenByRoom[room] = {id:null, at:0};
+        notifiedByRoom[room] = {id:null, at:0};
+      }
+      unreadByRoom[room] = 0;
+      updateBadge();
+      return;
+    }
+    var fresh = freshOthersIn(room, msgs, session);
+    var n = countUnreadIn(room, msgs, session);
+    if(n !== (unreadByRoom[room] || 0)){
+      unreadByRoom[room] = n;
+      updateBadge();
+    }
+    if(fresh.length){
+      var lastFresh = fresh[fresh.length - 1];
+      notifiedByRoom[room] = {id:lastFresh.id, at:lastFresh.at};
+      notifyNewMessages(room, fresh);
+    }
+  }
+  function pollOtherRooms(){
+    var session = getSession();
+    syncSessionState(session);
+    if(!session || otherPolling) return;
+    if(lastOtherPollAt && Date.now() - lastOtherPollAt < 8000) return;
+    var rooms = knownRooms.filter(function(r){
+      return r !== currentRoom;
+    }).slice(0, 12);
+    if(!rooms.length) return;
+    otherPolling = true;
+    lastOtherPollAt = Date.now();
+    var pollSessionId = session.id;
+    var jobs = rooms.map(function(room){
+      return apiFetch("/api/chat?room=" + encodeURIComponent(room), {
+        headers:{"Authorization":"Bearer " + session.token}
+      }).then(function(data){
+        if(sessionId !== pollSessionId) return;
+        var msgs = normalizeMessages(
+          (data && Array.isArray(data.messages))
+            ? data.messages.filter(validMessage) : []);
+        handleOtherRoom(room, msgs, session);
+      }).catch(function(){});
+    });
+    Promise.all(jobs).then(function(){
+      otherPolling = false;
+    }, function(){
+      otherPolling = false;
+    });
+  }
+
+  /* ===== ブラウザ通知 ===== */
+  function showChatNotification(title, body, room){
+    if(!("Notification" in window) ||
+       Notification.permission !== "granted" || !notifyPref) return;
+    var options = {
+      body:body,
+      tag:"kakomon-drill-chat-" + room,
+      renotify:true
+    };
+    function openFromNotification(){
+      try{ window.focus(); }catch(e){}
+      switchRoom(room);
+      if(typeof openApp === "function") openApp("chat");
+      else{
+        var btn = document.querySelector('[data-open="chat"]');
+        if(btn) btn.click();
+      }
+    }
+    function construct(){
+      try{
+        var n = new Notification(title, options);
+        n.onclick = function(){
+          openFromNotification();
+          try{ n.close(); }catch(e){}
+        };
+      }catch(e){}
+    }
+    /* サービスワーカーがいる環境ではそちら経由で出す
+       （Android Chrome等はコンストラクタが使えないため） */
+    if("serviceWorker" in navigator && navigator.serviceWorker.getRegistration){
+      navigator.serviceWorker.getRegistration().then(function(reg){
+        if(reg && reg.showNotification){
+          reg.showNotification(title, options).catch(function(){ construct(); });
+        }else{
+          construct();
+        }
+      }).catch(function(){ construct(); });
+    }else{
+      construct();
+    }
+  }
+  function notifyNewMessages(room, msgs){
+    if(!msgs.length) return;
+    var last = msgs[msgs.length - 1];
+    var body = String(last.text || "");
+    if(msgs.length > 1) body = msgs.length + "件の新着：" + body;
+    if(body.length > 120) body = body.slice(0, 120) + "…";
+    showChatNotification("チャット（" + room + "） " + last.nickname, body, room);
+  }
+  function updateNotifyBtn(){
+    if(!notifyBtn || !notifyLabel) return;
+    var label, pressed = false;
+    notifyBtn.disabled = false;
+    notifyBtn.removeAttribute("title");
+    if(!("Notification" in window)){
+      label = "通知は使えません";
+      notifyBtn.disabled = true;
+    }else if(Notification.permission === "denied"){
+      label = "通知ブロック中";
+      notifyBtn.title = "ブラウザのサイト設定で通知を許可してください";
+    }else if(Notification.permission === "granted" && notifyPref){
+      label = "通知オン";
+      pressed = true;
+    }else if(Notification.permission === "granted"){
+      label = "通知オフ";
+    }else{
+      label = "通知をオンにする";
+    }
+    notifyLabel.textContent = label;
+    notifyBtn.setAttribute("aria-pressed", pressed ? "true" : "false");
+    notifyBtn.classList.toggle("on", pressed);
+  }
+
   function syncComposer(){
     var session = getSession();
     var canSend = !!session && input.value.trim().length > 0;
     sendBtn.disabled = !canSend;
     input.disabled = !session;
-    input.placeholder = session ? "メッセージを入力" : "ログインすると送れます";
+    input.placeholder = session ? "「" + currentRoom + "」にメッセージを入力" : "ログインすると送れます";
     var len = input.value.length;
     countEl.textContent = len >= MAX_LEN - 100 ? len + " / " + MAX_LEN : "";
   }
@@ -16238,6 +16628,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     var text = input.value.trim();
     if(!session || !text) return;
     if(text.length > MAX_LEN) text = text.slice(0, MAX_LEN);
+    var room = currentRoom;
     /* 応答を待たずに先に画面へ出す。サーバーの一覧に現れた時点で
        fetchMessages 側の突き合わせで仮表示と入れ替わる */
     var optimistic = {
@@ -16245,6 +16636,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       nickname:session.nickname,
       text:text,
       at:Date.now(),
+      room:room,
       pending:true,
       sent:false
     };
@@ -16263,9 +16655,10 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
         "Authorization":"Bearer " + session.token,
         "Content-Type":"application/json"
       },
-      body:JSON.stringify({text:text})
+      body:JSON.stringify({text:text, room:room})
     }).then(function(){
       optimistic.sent = true;
+      if(room !== currentRoom) return;
       if(!wsIsOpen()) fetchMessages(false);
       /* サーバーがWebSocketで即時配信するので通常はすぐ確定分と
          入れ替わる。万一戻ってこなければ、3秒後に取得して
@@ -16273,12 +16666,15 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
          5秒後に仮表示を自動で消して取得し直す。確定分と仮表示が
          並んで重複表示が残る状態を絶対に作らないため。 */
       setTimeout(function(){
-        if(pending.indexOf(optimistic) >= 0) fetchMessages(false);
+        if(room === currentRoom && pending.indexOf(optimistic) >= 0){
+          fetchMessages(false);
+        }
       }, 3000);
       setTimeout(function(){
         if(pending.indexOf(optimistic) < 0) return;
         pending = pending.filter(function(p){ return p !== optimistic; });
         rebuildDisplay();
+        if(room !== currentRoom) return;
         render(getSession(), false);
         fetchMessages(false);
         setTimeout(function(){ fetchMessages(false); }, 3000);
@@ -16286,16 +16682,86 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     }).catch(function(err){
       pending = pending.filter(function(p){ return p !== optimistic; });
       rebuildDisplay();
-      render(getSession(), false);
-      showStatus(errorMessage(err, "送信できませんでした。もう一度試してください。"));
-      if(!input.value){
-        input.value = text;
-        autoGrow();
+      if(room === currentRoom){
+        render(getSession(), false);
+        showStatus(errorMessage(err, "送信できませんでした。もう一度試してください。"));
+        if(!input.value){
+          input.value = text;
+          autoGrow();
+        }
+        input.focus();
       }
       syncComposer();
-      input.focus();
     });
   });
+  if(chipsEl) chipsEl.addEventListener("click", function(e){
+    var btn = (e.target && e.target.closest)
+      ? e.target.closest("[data-room]") : null;
+    if(btn) switchRoom(btn.getAttribute("data-room"));
+  });
+  if(roomAddBtn && roomForm && roomInput){
+    roomAddBtn.addEventListener("click", function(){
+      var opening = roomForm.hidden;
+      roomForm.hidden = !opening;
+      roomAddBtn.setAttribute("aria-expanded", opening ? "true" : "false");
+      if(opening) roomInput.focus();
+    });
+    roomForm.addEventListener("submit", function(e){
+      e.preventDefault();
+      var room = cleanRoomName(roomInput.value);
+      if(!room){
+        roomInput.focus();
+        return;
+      }
+      roomInput.value = "";
+      roomForm.hidden = true;
+      roomAddBtn.setAttribute("aria-expanded", "false");
+      switchRoom(room);
+      if(window.innerWidth > 700){
+        try{ input.focus({preventScroll:true}); }catch(err){}
+      }
+    });
+  }
+  if(notifyBtn) notifyBtn.addEventListener("click", function(){
+    if(!("Notification" in window)) return;
+    if(Notification.permission === "denied"){
+      showStatus("通知がブロックされています。ブラウザのサイト設定で通知を許可してください。");
+      return;
+    }
+    if(Notification.permission === "granted"){
+      notifyPref = !notifyPref;
+      storeSet(NOTIFY_KEY, notifyPref ? "on" : "off");
+      updateNotifyBtn();
+      if(notifyPref){
+        showChatNotification("チャット",
+          "通知をオンにしました。新着メッセージをお知らせします。", currentRoom);
+      }
+      return;
+    }
+    notifyPref = true;
+    storeSet(NOTIFY_KEY, "on");
+    var finished = false;
+    function done(perm){
+      if(finished) return;
+      finished = true;
+      updateNotifyBtn();
+      if(perm === "granted"){
+        showChatNotification("チャット",
+          "通知をオンにしました。新着メッセージをお知らせします。", currentRoom);
+      }else if(perm === "denied"){
+        showStatus("通知が許可されませんでした。ブラウザのサイト設定から許可できます。");
+      }
+    }
+    try{
+      var result = Notification.requestPermission(done);
+      if(result && typeof result.then === "function"){
+        result.then(done, function(){ done(Notification.permission); });
+      }
+    }catch(e){
+      updateNotifyBtn();
+    }
+  });
+
   input.addEventListener("keydown", function(e){
     /* 日本語入力の変換確定Enterでは送信しない */
     if(e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229){
@@ -16309,6 +16775,8 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     hideStatus();
     ensureConnection(true);
     fetchMessages(true);
+    lastOtherPollAt = 0;
+    pollOtherRooms();
   });
   newBtn.addEventListener("click", function(){
     scrollToBottom();
@@ -16320,21 +16788,26 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
 
   window.openChat = function(){
     ensureConnection(true);
+    renderRoomChips();
+    updateNotifyBtn();
     render(getSession(), true);
     /* WebSocketで受け取れているなら取得は不要。
        つながっていない／まだ何も受け取っていないときだけ取りに行く */
     if(!wsIsOpen() || !loadedOnce) fetchMessages(true);
     else markRead();
+    pollOtherRooms();
     syncComposer();
     if(window.innerWidth > 700){
       setTimeout(function(){ input.focus({preventScroll:true}); }, 60);
     }
   };
 
-  /* 毎秒、ログイン状態と接続を見張る。WebSocketが開いていれば
-     新着は即時届くのでポーリングは止め、60秒に1回だけ
-     取りこぼし確認の取得をする。つながっていない間は従来どおり
-     開いている間2秒ごと・閉じている間15秒ごとに取りに行く。 */
+  /* 毎秒、ログイン状態と接続を見張る。今の部屋はWebSocketが
+     開いていれば新着は即時届くので、60秒に1回だけ取りこぼし
+     確認の取得をする。つながっていない間は開いている間2秒
+     ごと・閉じている間15秒ごとに取りに行く。ほかの部屋は
+     8秒ごとに取得して未読と通知に使う（画面が隠れている間も
+     通知できるよう、ここは止めない）。 */
   var tick = 0;
   setInterval(function(){
     tick++;
@@ -16345,6 +16818,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       return;
     }
     ensureConnection(false);
+    pollOtherRooms();
     if(document.visibilityState !== "visible") return;
     if(wsIsOpen()){
       if(tick % 60 === 0) fetchMessages(false);
@@ -16354,20 +16828,29 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       fetchMessages(false);
     }
   }, 1000);
+
   window.addEventListener("online", function(){
     ensureConnection(true);
+    pollOtherRooms();
     if(!wsIsOpen()) fetchMessages(false);
   });
   document.addEventListener("visibilitychange", function(){
     if(document.hidden) return;
     ensureConnection(true);
+    pollOtherRooms();
+    if(isChatLooking()) markRead();
     if(!wsIsOpen()) fetchMessages(false);
   });
+  renderRoomChips();
+  updateNotifyBtn();
+  render(getSession(), true);
   ensureConnection(false);
+  pollOtherRooms();
   setTimeout(function(){
     if(!wsIsOpen() || !loadedOnce) fetchMessages(false);
   }, 1200);
   syncComposer();
+
 })();
 </script>
 </body>
