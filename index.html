@@ -16619,6 +16619,35 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
      同時 offer の衝突を避けるが、応答が来ない・接続が失敗
      したときは見張り（watchdog）が ICE restart や再 offer
      で自己修復する。相手ごとの接続状態は画面に出す。 */
+  /* 相手の音声を鳴らしてよいのは「ボイチャ参加」を押して
+     参加が完了し、今の部屋で参加中のときだけ。サイトを
+     開いただけ・チャットを開いただけでは、signal が来ても
+     接続を作らず、音声も一切再生しないための共通ガード。 */
+  function voiceIsActive(){
+    return voiceJoined && !!localStream && voiceRoom === currentRoom;
+  }
+  function silenceVoiceAudio(audio){
+    if(!audio) return;
+    audio.onplaying = audio.onpause = null;
+    try{ audio.pause(); }catch(e){}
+    audio.muted = true;
+    audio.volume = 0;
+    audio.autoplay = false;
+    audio.srcObject = null;
+    audio.removeAttribute("src");
+  }
+  /* 退出・部屋切り替え・チャットを閉じたとき、相手用に
+     作った audio 要素も予備（プール）も全部止めて黙らせる */
+  function stopAllVoiceAudio(){
+    Object.keys(voicePeers).forEach(function(id){
+      silenceVoiceAudio(voicePeers[id].audio);
+    });
+    voiceAudioPool.forEach(silenceVoiceAudio);
+    if(voiceAudiosEl){
+      Array.prototype.forEach.call(
+        voiceAudiosEl.querySelectorAll("audio"), silenceVoiceAudio);
+    }
+  }
   function voiceSupported(){
     return !!window.RTCPeerConnection &&
       !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
@@ -16631,17 +16660,19 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     wsSend({type:"voice", on:!!on});
   }
   function sendSignal(to, data){
+    if(!voiceIsActive()) return false;
     to = String(to);
     if(wsSend({type:"signal", to:to, data:data})) return true;
     /* WebSocketがまだ開いていない／切れている間に作った
        offer や ICE候補を捨てると、その相手とは二度と
        つながらなくなる。開いたときにまとめて送る。 */
-    if(voiceJoined && voiceSignalQueue.length < 200){
+    if(voiceSignalQueue.length < 200){
       voiceSignalQueue.push({to:to, data:data, at:Date.now()});
     }
     return false;
   }
   function flushVoiceSignalQueue(){
+    if(!voiceIsActive()){ voiceSignalQueue = []; return; }
     if(!wsIsOpen() || !voiceSignalQueue.length) return;
     var queued = voiceSignalQueue;
     voiceSignalQueue = [];
@@ -16671,6 +16702,8 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
      ontrack は非同期に来るので、その時点で初めて play()
      してもブロックされるブラウザがある。 */
   function unlockVoiceAudio(){
+    /* 参加ボタン押下〜参加中以外では再生許可も取りに行かない */
+    if(!voiceJoined && !voiceJoining) return;
     try{
       var Ctx = window.AudioContext || window.webkitAudioContext;
       if(Ctx){
@@ -16688,6 +16721,20 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
         source.start(0);
       }
     }catch(e){}
+    /* 退出時に黙らせた予備要素も、参加のタップの中で
+       無音再生して再生許可を取り直しておく */
+    voiceAudioPool.forEach(function(audio){
+      audio.autoplay = true;
+      audio.muted = false;
+      audio.volume = 1;
+      try{
+        audio.src = VOICE_SILENT_WAV;
+        var replayed = audio.play();
+        if(replayed && typeof replayed.catch === "function"){
+          replayed.catch(function(){});
+        }
+      }catch(e){}
+    });
     while(voiceAudioPool.length < 6){
       var audio = document.createElement("audio");
       audio.autoplay = true;
@@ -16725,6 +16772,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     try{ audio.pause(); }catch(e){}
     audio.removeAttribute("src");
     audio.srcObject = null;
+    audio.autoplay = true;
     audio.muted = false;
     audio.volume = 1;
     return audio;
@@ -16862,7 +16910,8 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
             ? "・全員と接続済み"
             : peerIds.length ? "・接続できていない相手がいます" : "");
     }else if(voiceCount() > 0){
-      text = "ボイチャに" + voiceCount() + "人参加中。";
+      text = "ボイチャに" + voiceCount() +
+        "人参加中。参加するまで音声は聞こえません。";
     }else{
       text = "ボイチャはまだ誰も参加していません。";
     }
@@ -16875,13 +16924,19 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   }
   function playPeerAudio(peer){
     if(!peer || peer.closed || !peer.audio) return;
+    /* 参加していない・退出済みなら絶対に鳴らさない */
+    if(!voiceIsActive() || voicePeers[peer.id] !== peer){
+      try{ peer.audio.pause(); }catch(e){}
+      peer.audio.muted = true;
+      return;
+    }
     var audio = peer.audio;
     if(!audio.srcObject) return;
     audio.muted = false;
     audio.volume = 1;
     peer.lastPlayTryAt = Date.now();
     function onPlayed(){
-      if(peer.closed) return;
+      if(peer.closed || !voiceIsActive()) return;
       peer.playBlocked = false;
       peer.playRetryCount = 0;
       if(voiceError.indexOf("相手の音声の再生がブロック") === 0){
@@ -16890,7 +16945,8 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       updateVoiceUi();
     }
     function onFailed(err){
-      if(peer.closed || voicePeers[peer.id] !== peer) return;
+      if(peer.closed || voicePeers[peer.id] !== peer ||
+         !voiceIsActive()) return;
       var name = err && err.name ? err.name : "";
       if(name === "NotAllowedError"){
         peer.playBlocked = true;
@@ -16905,7 +16961,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
         var delay = [700, 2000, 5000][peer.playRetryCount - 1];
         peer.playRetryTimer = setTimeout(function(){
           peer.playRetryTimer = null;
-          if(voiceJoined && peer.audio && peer.audio.paused){
+          if(voiceIsActive() && peer.audio && peer.audio.paused){
             playPeerAudio(peer);
           }
         }, delay);
@@ -16946,10 +17002,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     if(peer.audio){
       var audio = peer.audio;
       peer.audio = null;
-      audio.onplaying = audio.onpause = null;
-      try{ audio.pause(); }catch(e){}
-      audio.srcObject = null;
-      audio.removeAttribute("src");
+      silenceVoiceAudio(audio);
       /* 再生許可を取った要素は捨てずに次の相手へ使い回す */
       if(voiceAudioPool.length < 8){
         voiceAudioPool.push(audio);
@@ -16999,7 +17052,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   function createVoicePeer(peerId, nickname){
     peerId = String(peerId);
     if(voicePeers[peerId]) return voicePeers[peerId];
-    if(!voiceJoined || !localStream) return null;
+    if(!voiceIsActive()) return null;
     var pc;
     try{
       pc = new RTCPeerConnection({
@@ -17070,6 +17123,8 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       }
     };
     pc.ontrack = function(e){
+      if(peer.closed || voicePeers[peer.id] !== peer ||
+         !voiceIsActive()) return;
       peer.hasTrack = true;
       peer.playRetryCount = 0;
       if(e.track){
@@ -17099,7 +17154,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
      同時 offer になったら受ける側が rollback して受ける）。
      seq は古い offer への answer を弾くための通し番号。 */
   function makeVoiceOffer(peer, iceRestart, force){
-    if(!peer || peer.closed || peer.offering) return;
+    if(!peer || peer.closed || peer.offering || !voiceIsActive()) return;
     if(voicePeers[peer.id] !== peer) return;
     if(!force && !isVoiceOfferer(peer.id)) return;
     var pc = peer.pc;
@@ -17138,7 +17193,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   /* 接続が失敗・停滞した相手を立て直す。ICE restart を
      繰り返しても直らなければ接続自体を作り直す。 */
   function restartVoicePeer(peer){
-    if(!peer || peer.closed || peer.offering || !voiceJoined) return;
+    if(!peer || peer.closed || peer.offering || !voiceIsActive()) return;
     if(voicePeers[peer.id] !== peer) return;
     var now = Date.now();
     if(now - peer.lastRestartAt < 4000) return;
@@ -17171,7 +17226,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     });
   }
   function processVoiceSignal(peer, data){
-    if(peer.closed || voicePeers[peer.id] !== peer || !voiceJoined){
+    if(peer.closed || voicePeers[peer.id] !== peer || !voiceIsActive()){
       return Promise.resolve();
     }
     var pc = peer.pc;
@@ -17258,10 +17313,12 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     var session = getSession();
     if(!session || from === String(session.id)) return;
     if(!data || typeof data.kind !== "string") return;
-    if(!voiceJoined || !localStream){
-      /* 参加処理（マイク許可待ち）の間に届いた分は捨てずに
-         参加完了後に処理する */
-      if(voiceJoining && voicePendingSignals.length < 100){
+    if(!voiceIsActive()){
+      /* 参加していない状態で届いた signal は接続を作らず無視。
+         例外は「ボイチャ参加」を押した直後のマイク許可待ち
+         だけで、その分も参加完了後にしか処理しない */
+      if(voiceJoining && isChatVisible() &&
+         voicePendingSignals.length < 100){
         voicePendingSignals.push({from:from,
           fromNickname:fromNickname, data:data, at:Date.now()});
       }
@@ -17289,7 +17346,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   }
   /* presence のボイチャ参加者と接続を合わせる */
   function syncVoicePeers(){
-    if(!voiceJoined || !localStream || !onlineUsers) return;
+    if(!voiceIsActive() || !onlineUsers) return;
     var desired = {};
     onlineUsers.forEach(function(u){
       if(u.voice && !u.mine && u.id) desired[u.id] = u;
@@ -17325,7 +17382,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
      offer/answer/ICE の取りこぼしや回線の一時的な切断で
      「参加中なのに声が聞こえない」まま固定されるのを防ぐ。 */
   function voiceWatchTick(){
-    if(!voiceJoined){
+    if(!voiceIsActive()){
       stopVoiceWatchdog();
       return;
     }
@@ -17406,6 +17463,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   }
   function joinVoice(){
     if(voiceJoined || voiceJoining) return;
+    if(!isChatVisible()) return;
     var session = getSession();
     if(!session){
       voiceError = "ログインするとボイチャに参加できます。";
@@ -17420,11 +17478,11 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       return;
     }
     voiceError = "";
+    voiceJoining = true;
     /* 参加ボタンのタップ処理の中で同期的に再生許可を取る。
        マイク許可ダイアログのあとではユーザー操作として
        数えられないブラウザがあるため、ここが大事。 */
     unlockVoiceAudio();
-    voiceJoining = true;
     var gen = ++voiceGen;
     var room = currentRoom;
     var sid = session.id;
@@ -17440,8 +17498,14 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     }).then(function(stream){
       var now = getSession();
       if(gen !== voiceGen || room !== currentRoom ||
-         !now || now.id !== sid){
+         !isChatVisible() || !now || now.id !== sid){
         stream.getTracks().forEach(function(t){ t.stop(); });
+        if(gen === voiceGen){
+          voiceJoining = false;
+          voicePendingSignals = [];
+          stopAllVoiceAudio();
+          updateVoiceUi();
+        }
         return;
       }
       localStream = stream;
@@ -17478,6 +17542,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       if(gen !== voiceGen) return;
       voiceJoining = false;
       voicePendingSignals = [];
+      stopAllVoiceAudio();
       voiceError = micErrorMessage(err);
       updateVoiceUi();
     });
@@ -17500,6 +17565,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     voiceRoom = null;
     voiceSessionId = null;
     closeAllVoicePeers();
+    stopAllVoiceAudio();
     if(voiceAudioCtx && voiceAudioCtx.state === "running"){
       try{
         var suspended = voiceAudioCtx.suspend();
@@ -17921,7 +17987,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       /* 再接続したらボイチャ参加中であることを伝え直す。
          presence が届き次第 syncVoicePeers がつなぎ直す。
          未接続の間に作った offer/ICE もここで送る。 */
-      if(voiceJoined && voiceRoom === currentRoom){
+      if(voiceIsActive()){
         sendVoiceState(true);
         flushVoiceSignalQueue();
         syncVoicePeers();
@@ -18490,7 +18556,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   });
   /* 再生がブロックされていたら、次のタップで鳴らし直す */
   document.addEventListener("pointerdown", function(){
-    if(!voiceJoined) return;
+    if(!voiceIsActive()) return;
     var retry = Object.keys(voicePeers).some(function(id){
       var peer = voicePeers[id];
       return peer.audio && peer.audio.srcObject && peer.audio.paused;
@@ -18510,6 +18576,20 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   window.addEventListener("pagehide", function(){
     leaveVoice(true);
   });
+  /* チャットを閉じる・最小化したらボイチャからも退出して
+     音声を止める（閉じるアニメーション開始時点で止める）。
+     開き直しても自動では再参加しない。 */
+  if(window.MutationObserver){
+    new MutationObserver(function(){
+      if(!voiceJoined && !voiceJoining) return;
+      if(win.classList.contains("is-closed") ||
+         win.classList.contains("is-minimized") ||
+         win.classList.contains("is-closing") ||
+         win.classList.contains("is-minimizing")){
+        leaveVoice(true);
+      }
+    }).observe(win, {attributes:true, attributeFilter:["class"]});
+  }
 
   input.addEventListener("keydown", function(e){
     /* メンション候補が出ている間は、上下・Enter・Tab・Escを候補操作に使う。
