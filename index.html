@@ -2201,6 +2201,41 @@
     border-bottom-left-radius:19px;border-bottom-right-radius:6px;
   }
   .chat-msg.pending .chat-bubble{opacity:.6}
+  /* メンション：@ニックネーム を色付きで出し、自分宛は吹き出しごと強調 */
+  .chat-mention{
+    color:var(--blue);font-weight:700;background:var(--blue-tint);
+    border-radius:6px;padding:0 3px;overflow-wrap:anywhere;
+  }
+  .chat-mention.me{background:var(--btn);color:#fff}
+  .chat-msg.mine .chat-mention{background:rgba(255,255,255,.28);color:#fff}
+  .chat-msg.mentioned .chat-bubble{
+    background:var(--blue-tint);
+    box-shadow:inset 0 0 0 1.5px var(--blue);
+  }
+  body.os-dark .chat-mention{color:#7cc0ff;background:rgba(0,113,227,.30)}
+  body.os-dark .chat-mention.me{background:var(--btn);color:#fff}
+  body.os-dark .chat-msg.mentioned .chat-bubble{background:rgba(0,113,227,.22)}
+  .chat-mention-pop{
+    position:absolute;left:0;bottom:calc(100% + 8px);z-index:6;
+    width:min(340px,100%);max-height:248px;overflow:auto;overscroll-behavior:contain;
+    background:var(--win-bg);border:1px solid var(--line-strong);border-radius:14px;
+    box-shadow:0 12px 34px rgba(0,0,0,.22);padding:5px;
+  }
+  .chat-mention-pop[hidden]{display:none}
+  .chat-mention-item{
+    display:flex;align-items:center;gap:8px;width:100%;min-height:42px;
+    border:none;background:none;color:var(--ink);border-radius:9px;
+    padding:7px 10px;font:inherit;font-size:14.5px;text-align:left;cursor:pointer;
+  }
+  .chat-mention-item.active{background:var(--blue-tint)}
+  .chat-mention-dot{
+    flex:0 0 auto;width:8px;height:8px;border-radius:50%;
+    background:var(--ok);box-shadow:0 0 0 2px var(--ok-bg);
+  }
+  .chat-mention-dot.is-recent{background:var(--muted);box-shadow:none;opacity:.5}
+  .chat-mention-name{flex:1 1 auto;min-width:0;font-weight:700;overflow-wrap:anywhere}
+  .chat-mention-kind{flex:0 0 auto;color:var(--muted);font-size:12px}
+  .chat-mention-empty{margin:0;padding:10px 12px;color:var(--muted);font-size:13.5px;line-height:1.6}
   .chat-new-btn{
     position:absolute;left:50%;bottom:86px;transform:translateX(-50%);z-index:4;
     border:none;border-radius:999px;padding:8px 16px;min-height:38px;
@@ -2241,7 +2276,7 @@
   @media print{
     #winChat .window-body{overflow:visible}
     .chat-list{overflow:visible}
-    .chat-form,.chat-new-btn,.chat-status,.chat-rooms,.chat-room-form,.chat-presence{display:none!important}
+    .chat-form,.chat-new-btn,.chat-status,.chat-rooms,.chat-room-form,.chat-presence,.chat-mention-pop{display:none!important}
   }
 
   /* ===== ダークモード ===== */
@@ -3476,8 +3511,11 @@ try{
         <form class="chat-form" id="chatForm">
           <div class="chat-input-wrap">
             <textarea class="chat-input" id="chatInput" rows="1" maxlength="500"
-              placeholder="メッセージを入力" aria-label="メッセージを入力"
-              autocomplete="off" autocapitalize="sentences"></textarea>
+              placeholder="メッセージを入力（@でメンション）" aria-label="メッセージを入力"
+              autocomplete="off" autocapitalize="sentences"
+              aria-haspopup="listbox" aria-expanded="false" aria-controls="chatMentionPop"></textarea>
+            <div class="chat-mention-pop" id="chatMentionPop" role="listbox"
+              aria-label="メンションする人を選ぶ" hidden></div>
             <span class="chat-count" id="chatCount" aria-hidden="true"></span>
           </div>
           <button type="submit" class="chat-send" id="chatSendBtn" aria-label="送信">
@@ -14189,7 +14227,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     units:"単位変換 換算", graph:"グラフ 関数", calendar:"カレンダー 予定",
     timetable:"時間割 授業", school:"学校の予定 行事 テスト",
     kanken:"漢検 漢字検定", records:"学習記録 履歴 苦手",
-    chat:"チャット トーク メッセージ みんな 部屋 通知",
+    chat:"チャット トーク メッセージ みんな 部屋 通知 メンション",
     account:"アカウント ログイン 同期 みんなの成績 ランキング", settings:"設定 壁紙 表示"
   };
   function normalize(s){
@@ -15809,6 +15847,10 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
    突き合わせて重複を消す。通知を許可してもらえたら、
    チャットを閉じている／画面を見ていない／ほかの部屋への
    新着をブラウザ通知で知らせる（自分の送信では出さない）。
+   @ニックネーム のメンションは色付きで出し、自分宛を含む
+   メッセージは吹き出しを強調する。入力欄で @ を打つと
+   オンライン中の人＋最近の発言者から候補を選べて、自分宛
+   メンションの新着はチャットを開いていても通知する。
    トークンはアカウントアプリと同じ localStorage の
    セッションを使う。 */
 (function(){
@@ -15831,7 +15873,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       chipsEl = el("chatRoomChips"), roomAddBtn = el("chatRoomAddBtn"),
       roomForm = el("chatRoomForm"), roomInput = el("chatRoomInput"),
       notifyBtn = el("chatNotifyBtn"), notifyLabel = el("chatNotifyLabel"),
-      presenceEl = el("chatPresence");
+      presenceEl = el("chatPresence"), mentionPop = el("chatMentionPop");
   if(!win || !list || !form || !input) return;
 
   function storeGet(key){
@@ -15889,6 +15931,8 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   /* オンライン一覧：null は未受信（確認中）、配列は今の部屋に接続中の人 */
   var onlineUsers = null;
   var presenceSignature = "";
+  /* メンション候補ポップアップの状態（閉じているときは null） */
+  var mentionState = null;
 
   function escHtml(s){
     return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
@@ -15907,6 +15951,85 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     }catch(e){}
     return null;
   }
+  /* ===== メンション =====
+     @ニックネーム（全角＠も可）を拾う。日本語は分かち書きが
+     無いので、知っている名前（自分・オンライン中の人・今の
+     部屋の発言者）を長い順に照合して境界を決める。知らない
+     名前でも英数字のトークン（@AI など）はメンションとして
+     拾う。メールアドレス風（直前が英数字等）の @ は拾わない。
+     名前の直後が英数字なら別の名前とみなす（@Aiko を AI 宛に
+     しない）が、日本語が続く形（@AIこんにちは）は宛先として
+     認める。 */
+  function mentionNames(session){
+    var seen = {}, names = [];
+    function add(n){
+      n = String(n == null ? "" : n).replace(/\s+/g, " ").trim();
+      if(n && !seen[n]){ seen[n] = true; names.push(n); }
+    }
+    if(session) add(session.nickname);
+    if(onlineUsers) onlineUsers.forEach(function(u){ add(u.nickname); });
+    messages.forEach(function(m){ add(m.nickname); });
+    names.sort(function(a, b){ return b.length - a.length; });
+    return names;
+  }
+  function scanMentions(text, names){
+    text = String(text == null ? "" : text);
+    var parts = [], i = 0, bufStart = 0;
+    while(i < text.length){
+      var ch = text.charAt(i);
+      if(ch !== "@" && ch !== "\uFF20"){ i++; continue; }
+      var prev = i > 0 ? text.charAt(i - 1) : "";
+      if(/[A-Za-z0-9._%+\-]/.test(prev)){ i++; continue; }
+      var rest = text.slice(i + 1), matched = null, matchedLen = 0;
+      for(var k = 0; k < names.length; k++){
+        var name = names[k];
+        if(rest.length >= name.length &&
+           rest.slice(0, name.length).toLowerCase() === name.toLowerCase()){
+          var next = rest.charAt(name.length);
+          if(/[A-Za-z0-9_\-]/.test(next) && /[A-Za-z0-9_\-]$/.test(name)) break;
+          matched = name; matchedLen = name.length;
+          break;
+        }
+      }
+      if(!matched){
+        var generic = rest.match(/^[A-Za-z0-9_\-][A-Za-z0-9_\-.]*/);
+        if(generic){
+          var token = generic[0].replace(/\.+$/, "");
+          if(token){ matched = token; matchedLen = token.length; }
+        }
+      }
+      if(!matched){ i++; continue; }
+      if(i > bufStart) parts.push({text:text.slice(bufStart, i)});
+      parts.push({text:text.slice(i, i + 1 + matchedLen), name:matched});
+      i += 1 + matchedLen;
+      bufStart = i;
+    }
+    if(bufStart < text.length) parts.push({text:text.slice(bufStart)});
+    if(!parts.length) parts.push({text:text});
+    return parts;
+  }
+  function partsMentionMe(parts, session){
+    if(!session) return false;
+    var mine = String(session.nickname || "").trim().toLowerCase();
+    if(!mine) return false;
+    return parts.some(function(p){
+      return !!p.name && p.name.toLowerCase() === mine;
+    });
+  }
+  function mentionsMe(text, session){
+    if(!session) return false;
+    return partsMentionMe(scanMentions(text, mentionNames(session)), session);
+  }
+  function mentionPartsHtml(parts, session){
+    var mine = session ? String(session.nickname || "").trim().toLowerCase() : "";
+    return parts.map(function(p){
+      if(!p.name) return escHtml(p.text);
+      var isMe = !!mine && p.name.toLowerCase() === mine;
+      return '<span class="chat-mention' + (isMe ? " me" : "") + '">' +
+        escHtml(p.text) + "</span>";
+    }).join("");
+  }
+
   function isChatVisible(){
     return !win.classList.contains("is-closed") &&
            !win.classList.contains("is-minimized");
@@ -16111,15 +16234,20 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
                     : "読み込んでいます…") + "</p>";
     }else{
       var html = "";
+      var names = mentionNames(session);
       messages.forEach(function(m){
         var mine = session && m.nickname === session.nickname;
+        var parts = scanMentions(m.text, names);
+        var mentioned = !mine && partsMentionMe(parts, session);
         var timeLabel = formatTime(m.at);
         if(m.pending) timeLabel = (timeLabel ? timeLabel + " " : "") + "送信中…";
         html += '<div class="chat-msg' + (mine ? " mine" : "") +
+          (mentioned ? " mentioned" : "") +
           (m.pending ? " pending" : "") + '">' +
           '<p class="chat-meta"><b>' + escHtml(m.nickname) + "</b>" +
           (timeLabel ? "<time>" + escHtml(timeLabel) + "</time>" : "") +
-          '</p><div class="chat-bubble">' + escHtml(m.text) + "</div></div>";
+          '</p><div class="chat-bubble">' +
+          mentionPartsHtml(parts, session) + "</div></div>";
       });
       list.innerHTML = html;
     }
@@ -16302,9 +16430,14 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       updateBadge();
       if(displayChanged) render(session, false);
     }
-    /* 初回履歴では通知しない。見ていないときの新着だけ知らせる */
-    if(wasLoaded && freshOthers.length && !isChatLooking()){
-      notifyNewMessages(currentRoom, freshOthers);
+    /* 初回履歴では通知しない。見ていないときの新着を知らせる。
+       自分宛メンションだけは、チャットを開いて見ていても知らせる */
+    if(wasLoaded && freshOthers.length){
+      var mentionFresh = freshOthers.filter(function(m){
+        return mentionsMe(m.text, session);
+      });
+      if(mentionFresh.length) notifyNewMessages(currentRoom, mentionFresh, true);
+      else if(!isChatLooking()) notifyNewMessages(currentRoom, freshOthers, false);
     }
   }
 
@@ -16321,6 +16454,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     loadedOnce = false; loadFailed = false;
     wsReceivedAt = {};
     lastOtherPollAt = 0;
+    closeMentionPop();
     clearPresence(session);
     updateBadge();
     if(ws && wsSessionId !== id) disconnectWs();
@@ -16592,6 +16726,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     wsReceivedAt = {};
     hideStatus();
     newBtn.hidden = true;
+    closeMentionPop();
     /* 部屋ごとにWebSocketを張り替えて、その部屋の履歴を出す */
     disconnectWs();
     renderRoomChips();
@@ -16667,12 +16802,12 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   }
 
   /* ===== ブラウザ通知 ===== */
-  function showChatNotification(title, body, room){
+  function showChatNotification(title, body, room, isMention){
     if(!("Notification" in window) ||
        Notification.permission !== "granted" || !notifyPref) return;
     var options = {
       body:body,
-      tag:"kakomon-drill-chat-" + room,
+      tag:"kakomon-drill-chat-" + room + (isMention ? "-mention" : ""),
       renotify:true
     };
     function openFromNotification(){
@@ -16707,13 +16842,19 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       construct();
     }
   }
-  function notifyNewMessages(room, msgs){
+  function notifyNewMessages(room, msgs, isMention){
     if(!msgs.length) return;
+    if(isMention === undefined){
+      var session = getSession();
+      isMention = msgs.some(function(m){ return mentionsMe(m.text, session); });
+    }
     var last = msgs[msgs.length - 1];
     var body = String(last.text || "");
     if(msgs.length > 1) body = msgs.length + "件の新着：" + body;
     if(body.length > 120) body = body.slice(0, 120) + "…";
-    showChatNotification("チャット（" + room + "） " + last.nickname, body, room);
+    showChatNotification(
+      (isMention ? "メンション（" : "チャット（") + room + "） " + last.nickname,
+      body, room, isMention);
   }
   function updateNotifyBtn(){
     if(!notifyBtn || !notifyLabel) return;
@@ -16739,12 +16880,125 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     notifyBtn.classList.toggle("on", pressed);
   }
 
+  /* ===== メンション候補 =====
+     入力欄で @ を打ったら、オンライン中の人を先に、次に最近の
+     発言者を候補に出す。上下キー・タップで選び、Enter／Tab／
+     クリックで「@ニックネーム 」を挿入する。自分は候補に出さない。 */
+  function mentionCandidates(session, query){
+    var seen = {}, items = [];
+    var mine = String(session.nickname || "").trim().toLowerCase();
+    function add(name, online){
+      name = String(name == null ? "" : name).replace(/\s+/g, " ").trim();
+      if(!name) return;
+      var key = name.toLowerCase();
+      if(key === mine || seen[key]) return;
+      seen[key] = true;
+      items.push({name:name, online:online});
+    }
+    if(onlineUsers) onlineUsers.forEach(function(u){ add(u.nickname, true); });
+    for(var i = messages.length - 1; i >= 0; i--) add(messages[i].nickname, false);
+    var q = String(query || "").toLowerCase();
+    if(q){
+      items = items.filter(function(it){
+        return it.name.toLowerCase().indexOf(q) >= 0;
+      });
+      /* 前方一致を先に（同順位ではオンライン→最近の順を保つ） */
+      items = items.map(function(it, idx){ return {it:it, idx:idx}; })
+        .sort(function(a, b){
+          var as = a.it.name.toLowerCase().indexOf(q) === 0 ? 0 : 1;
+          var bs = b.it.name.toLowerCase().indexOf(q) === 0 ? 0 : 1;
+          return as - bs || a.idx - b.idx;
+        })
+        .map(function(x){ return x.it; });
+    }
+    return items.slice(0, 8);
+  }
+  /* カーソルの直前が「@入力中」なら、その位置と入力中の文字を返す */
+  function currentMentionQuery(){
+    var caret = input.selectionStart;
+    if(caret == null || input.selectionEnd !== caret) return null;
+    var before = input.value.slice(0, caret);
+    var at = Math.max(before.lastIndexOf("@"), before.lastIndexOf("\uFF20"));
+    if(at < 0) return null;
+    var query = before.slice(at + 1);
+    if(query.length > 24 || /[\s\u3000\u3001\u3002\uFF01\uFF1F!?]/.test(query)) return null;
+    var prev = at > 0 ? before.charAt(at - 1) : "";
+    if(/[A-Za-z0-9._%+\-]/.test(prev)) return null;
+    return {start:at, query:query};
+  }
+  function closeMentionPop(){
+    mentionState = null;
+    if(mentionPop) mentionPop.hidden = true;
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+  }
+  function setMentionIndex(index, scroll){
+    if(!mentionState || !mentionState.items.length) return;
+    var n = mentionState.items.length;
+    mentionState.index = ((index % n) + n) % n;
+    if(!mentionPop) return;
+    var rows = mentionPop.querySelectorAll("[data-mention-index]");
+    rows.forEach(function(row, i){
+      var active = i === mentionState.index;
+      row.classList.toggle("active", active);
+      row.setAttribute("aria-selected", active ? "true" : "false");
+      if(active){
+        input.setAttribute("aria-activedescendant", row.id);
+        if(scroll && row.scrollIntoView) row.scrollIntoView({block:"nearest"});
+      }
+    });
+  }
+  function updateMentionPop(){
+    if(!mentionPop) return;
+    var session = getSession();
+    var q = session ? currentMentionQuery() : null;
+    if(!q){ closeMentionPop(); return; }
+    var items = mentionCandidates(session, q.query);
+    mentionState = {start:q.start, query:q.query, items:items, index:0};
+    if(!items.length){
+      mentionPop.innerHTML =
+        '<p class="chat-mention-empty">候補がありません。オンラインの人や最近発言した人がここに出ます。</p>';
+      input.removeAttribute("aria-activedescendant");
+    }else{
+      mentionPop.innerHTML = items.map(function(it, i){
+        return '<button type="button" class="chat-mention-item' +
+          (i === 0 ? " active" : "") + '" id="chatMentionItem' + i +
+          '" role="option" aria-selected="' + (i === 0 ? "true" : "false") +
+          '" data-mention-index="' + i + '">' +
+          '<span class="chat-mention-dot' + (it.online ? "" : " is-recent") +
+          '" aria-hidden="true"></span>' +
+          '<span class="chat-mention-name">@' + escHtml(it.name) + "</span>" +
+          '<span class="chat-mention-kind">' +
+          (it.online ? "オンライン" : "最近の発言") + "</span></button>";
+      }).join("");
+      input.setAttribute("aria-activedescendant", "chatMentionItem0");
+    }
+    mentionPop.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+  }
+  function chooseMention(index){
+    if(!mentionState || !mentionState.items[index]) return false;
+    var name = mentionState.items[index].name;
+    var start = mentionState.start;
+    var caret = input.selectionStart == null ? input.value.length : input.selectionStart;
+    var insert = "@" + name + " ";
+    var next = input.value.slice(0, start) + insert + input.value.slice(caret);
+    input.value = next.slice(0, MAX_LEN);
+    closeMentionPop();
+    try{ input.focus({preventScroll:true}); }catch(e){ input.focus(); }
+    var pos = Math.min(start + insert.length, input.value.length);
+    try{ input.setSelectionRange(pos, pos); }catch(e){}
+    autoGrow();
+    syncComposer();
+    return true;
+  }
+
   function syncComposer(){
     var session = getSession();
     var canSend = !!session && input.value.trim().length > 0;
     sendBtn.disabled = !canSend;
     input.disabled = !session;
-    input.placeholder = session ? "「" + currentRoom + "」にメッセージを入力" : "ログインすると送れます";
+    input.placeholder = session ? "「" + currentRoom + "」にメッセージ（@でメンション）" : "ログインすると送れます";
     var len = input.value.length;
     countEl.textContent = len >= MAX_LEN - 100 ? len + " / " + MAX_LEN : "";
   }
@@ -16755,6 +17009,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
 
   form.addEventListener("submit", function(e){
     e.preventDefault();
+    closeMentionPop();
     var session = getSession();
     var text = input.value.trim();
     if(!session || !text) return;
@@ -16894,6 +17149,31 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   });
 
   input.addEventListener("keydown", function(e){
+    /* メンション候補が出ている間は、上下・Enter・Tab・Escを候補操作に使う。
+       日本語入力の変換中は候補操作にも送信にも使わない */
+    if(mentionState && !e.isComposing && e.keyCode !== 229){
+      if(e.key === "ArrowDown" && mentionState.items.length){
+        e.preventDefault();
+        setMentionIndex(mentionState.index + 1, true);
+        return;
+      }
+      if(e.key === "ArrowUp" && mentionState.items.length){
+        e.preventDefault();
+        setMentionIndex(mentionState.index - 1, true);
+        return;
+      }
+      if((e.key === "Enter" || e.key === "Tab") && mentionState.items.length){
+        e.preventDefault();
+        chooseMention(mentionState.index);
+        return;
+      }
+      if(e.key === "Escape"){
+        e.preventDefault();
+        e.stopPropagation();
+        closeMentionPop();
+        return;
+      }
+    }
     /* 日本語入力の変換確定Enterでは送信しない */
     if(e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229){
       e.preventDefault();
@@ -16901,7 +17181,30 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       else form.dispatchEvent(new Event("submit", {cancelable:true}));
     }
   });
-  input.addEventListener("input", function(){ autoGrow(); syncComposer(); });
+  input.addEventListener("input", function(){
+    autoGrow(); syncComposer(); updateMentionPop();
+  });
+  input.addEventListener("click", function(){ updateMentionPop(); });
+  input.addEventListener("keyup", function(e){
+    if(e.key === "ArrowLeft" || e.key === "ArrowRight" ||
+       e.key === "Home" || e.key === "End") updateMentionPop();
+  });
+  input.addEventListener("blur", function(){ closeMentionPop(); });
+  if(mentionPop){
+    /* mousedownで確定する（blurより先に拾い、入力欄のフォーカスを保つ） */
+    mentionPop.addEventListener("mousedown", function(e){
+      var btn = (e.target && e.target.closest)
+        ? e.target.closest("[data-mention-index]") : null;
+      if(!btn) return;
+      e.preventDefault();
+      chooseMention(Number(btn.getAttribute("data-mention-index")));
+    });
+    mentionPop.addEventListener("mouseover", function(e){
+      var btn = (e.target && e.target.closest)
+        ? e.target.closest("[data-mention-index]") : null;
+      if(btn) setMentionIndex(Number(btn.getAttribute("data-mention-index")), false);
+    });
+  }
   retryBtn.addEventListener("click", function(){
     hideStatus();
     ensureConnection(true);
