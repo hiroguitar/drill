@@ -15890,6 +15890,27 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     return fallback;
   }
 
+  /* サーバーの msg.id はユーザーIDで、同じ人のメッセージは全部
+     同じ値になる。そのまま新着判定や仮表示の突き合わせに使うと、
+     2通目以降が「既知」扱いになって仮表示が消えず重複する。
+     名前・時刻・文面（＋同一内容の出現順）から固有キーを作り、
+     id をそれに置き換えてから扱う。 */
+  function messageKey(m){
+    return [m.nickname, m.at == null ? "" : m.at, m.text].join("\u0001");
+  }
+  function normalizeMessages(list){
+    var seen = {};
+    return list.map(function(m){
+      var base = messageKey(m);
+      var n = seen[base] || 0;
+      seen[base] = n + 1;
+      var copy = {};
+      for(var k in m) copy[k] = m[k];
+      copy.id = base + "#" + n;
+      return copy;
+    });
+  }
+
   /* サーバー確定分の一覧を画面へ反映する。HTTP取得・WebSocketの
      履歴・WebSocketの新着1件、すべてここを通る。
      preserveAfter が時刻のときは、その時刻より後にWebSocketで
@@ -15897,6 +15918,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
      （取得開始時点の古い一覧で新着を上書きしないため）。 */
   function applyServerMessages(next, session, forceScroll, preserveAfter){
     hideStatus();
+    next = normalizeMessages(next);
     if(preserveAfter){
       var nextIds = {};
       next.forEach(function(m){ if(m.id != null) nextIds[String(m.id)] = true; });
@@ -16025,21 +16047,25 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     pruneWsReceived();
     if(data.type === "history" && Array.isArray(data.messages)){
       var next = data.messages.filter(validMessage);
-      var nowMs = Date.now();
-      next.forEach(function(m){
-        if(m.id != null) wsReceivedAt[String(m.id)] = nowMs;
-      });
       applyServerMessages(next, session, false, 0);
+      var nowMs = Date.now();
+      serverMessages.forEach(function(m){
+        wsReceivedAt[String(m.id)] = nowMs;
+      });
     }else if(data.type === "message" && validMessage(data.message)){
       var m = data.message;
-      if(m.id != null){
+      /* 履歴と新着配信が競合して同じ1通が二重に届いた場合だけ弾く。
+         同じ文面でも送信時刻が違えば別のメッセージとして通す */
+      if(m.at != null){
+        var key = messageKey(m);
         var dup = serverMessages.some(function(x){
-          return x.id != null && String(x.id) === String(m.id);
+          return messageKey(x) === key;
         });
         if(dup) return;
-        wsReceivedAt[String(m.id)] = Date.now();
       }
       applyServerMessages(serverMessages.concat([m]), session, false, 0);
+      var last = serverMessages[serverMessages.length - 1];
+      if(last) wsReceivedAt[String(last.id)] = Date.now();
     }
   }
   /* ログイン中はWebSocketを常時接続する。force のときは
