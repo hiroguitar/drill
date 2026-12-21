@@ -500,11 +500,11 @@
   .widget .w-count b{font-size:16px;color:#0071e3}
   .icon-tile.school{background:linear-gradient(180deg,#ff6482,#d70015)}
 
-  /* 今日の予定ウィジェット（既存のテストウィジェットの下。入力済みデータから自動表示） */
+  /* 今日の予定ウィジェット（入力済みデータから自動表示） */
   .today-widget{
-    position:absolute;top:214px;left:18px;z-index:5;
+    position:absolute;top:50px;left:18px;z-index:5;
     width:min(362px,calc(100% - 232px));
-    max-height:calc(100% - 214px - 104px - var(--bottom-padding,0px));
+    max-height:calc(100% - 50px - 104px - var(--bottom-padding,0px));
     overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
     border:1px solid var(--glass-border);border-radius:20px;color:#1d1d1f;
     padding:14px 14px 10px;
@@ -561,19 +561,17 @@
   .today-big .days b{font-size:19px;color:#0071e3;font-variant-numeric:tabular-nums}
   .today-sub{display:block;font-size:12.5px;color:#6e6e73;margin-top:2px;line-height:1.6}
   @media(min-width:701px) and (max-height:860px){
-    .today-widget{top:178px;max-height:calc(100% - 178px - 96px - var(--bottom-padding,0px))}
+    .today-widget{top:50px;max-height:calc(100% - 50px - 96px - var(--bottom-padding,0px))}
   }
   @media(max-width:700px){
     /* アイコン・既存ウィジェット・ドックを少し詰めて、今日の予定の場所を作る */
     .desktop-icons .app-icon{height:78px}
-    .desktop>.widget{top:372px;padding:11px 16px}
-    .desktop>.widget .w-title{font-size:19px}
     .desktop>.dock{gap:6px 5px;padding:7px 8px 6px}
     .desktop>.dock .icon-tile{width:38px;height:38px;border-radius:10px}
     .desktop>.dock .icon-tile svg{width:25px;height:25px}
     .today-widget{
-      top:516px;left:14px;right:14px;width:auto;padding:12px 12px 8px;
-      max-height:calc(100% - 516px - 118px - var(--bottom-padding,0px));
+      top:372px;left:14px;right:14px;width:auto;padding:12px 12px 8px;
+      max-height:calc(100% - 372px - 118px - var(--bottom-padding,0px));
     }
     .today-head h2{font-size:16px}
     .today-section{padding:8px 6px 9px}
@@ -585,8 +583,8 @@
   }
   @media(max-width:700px) and (max-height:660px){
     .today-widget{
-      top:378px;
-      max-height:calc(100% - 378px - 118px - var(--bottom-padding,0px));
+      top:372px;
+      max-height:calc(100% - 372px - 118px - var(--bottom-padding,0px));
     }
   }
   @media(max-width:700px),(max-height:500px) and (pointer:coarse){
@@ -2710,13 +2708,6 @@
     </button>
   </div>
 
-  <button type="button" class="widget" data-open="range" aria-label="一番近いテストのテスト範囲（学習の診断）を開く">
-    <span class="w-kicker">一番近いテスト</span>
-    <span class="w-title" style="display:block">学習の診断</span>
-    <span class="w-date" style="display:block">令和9年2月8日（月）・5教科</span>
-    <span class="w-count" id="widgetCount" style="display:block">テスト範囲を確認する</span>
-  </button>
-
   <section class="today-widget" id="todayWidget" aria-label="今日の予定">
     <div class="today-head">
       <h2>今日の予定</h2>
@@ -3301,11 +3292,6 @@
     </div>
     <div class="window-body">
       <div class="app-body">
-        <div class="cal-summary">
-          <div class="c-kicker">一番近いテスト</div>
-          <div class="c-title">学習の診断</div>
-          <div class="c-sub" id="calSummarySub">令和9年2月8日（月）・5教科</div>
-        </div>
         <div class="cal-head">
           <button type="button" class="cal-nav" id="calPrevBtn" aria-label="前の月">‹</button>
           <h3 id="calTitle"></h3>
@@ -3313,7 +3299,6 @@
         </div>
         <div class="app-toolbar" style="justify-content:center">
           <button type="button" class="ghost" id="calTodayBtn">今月</button>
-          <button type="button" class="ghost" id="calTestBtn">テストの月（2027年2月）</button>
         </div>
         <div class="cal-grid" id="calGrid" role="group" aria-label="月表示カレンダー"></div>
         <div class="cal-detail" id="calDetail" aria-live="polite"></div>
@@ -3333,7 +3318,7 @@
             </div>
           </form>
         </div>
-        <p class="app-note">赤い印が学習の診断（2027年2月8日）、オレンジの印が自分の予定です。日付をタップして予定を追加・編集・削除できます。予定はブラウザに自動保存され、同じ端末・同じブラウザなら次回も残ります。</p>
+        <p class="app-note">オレンジの印が自分の予定です。日付をタップして予定を追加・編集・削除できます。予定はブラウザに自動保存され、同じ端末・同じブラウザなら次回も残ります。</p>
       </div>
     </div>
     <div class="resize-handle" data-resize aria-hidden="true"></div>
@@ -7590,11 +7575,6 @@ Object.keys(APPS).forEach(function(key){
     if(days > 0) el.textContent = "（あと" + days + "日）";
     else if(days === 0) el.textContent = "（今日）";
   }
-  var widget = $("widgetCount");
-  if(widget){
-    if(days > 0) widget.innerHTML = "あと <b>" + days + "日</b>　範囲を確認する →";
-    else if(days === 0) widget.innerHTML = "<b>今日</b>　範囲を確認する →";
-  }
 })();
 
 /* ================= アプリ：メモ ================= */
@@ -8881,7 +8861,6 @@ Object.keys(APPS).forEach(function(key){
 (function(){
   var grid = $("calGrid");
   if(!grid) return;
-  var TEST = new Date(2027, 1, 8); /* 学習の診断：2027年2月8日 */
   var DOW = ["日","月","火","水","木","金","土"];
   var now = new Date();
   var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -8942,28 +8921,13 @@ Object.keys(APPS).forEach(function(key){
   function dateLabel(d){
     return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日（" + DOW[d.getDay()] + "）";
   }
-  function renderSummary(){
-    var diff = daysBetween(today, TEST);
-    var text = "令和9年2月8日（月）・5教科";
-    if(diff > 0) text += "　あと <b>" + diff + "日</b>";
-    else if(diff === 0) text += "　<b>今日</b>です";
-    else text += "　（終了）";
-    $("calSummarySub").innerHTML = text;
-  }
   function renderDetail(){
     var diff = daysBetween(today, selected);
     var when;
     if(diff === 0) when = "今日です。";
     else if(diff > 0) when = "今日からあと" + diff + "日です。";
     else when = (-diff) + "日前です。";
-    var extra = "";
-    if(sameDay(selected, TEST)){
-      extra = "<br>この日は<b>学習の診断</b>です。直線定規又はものさし、コンパスを忘れずに。";
-    }else{
-      var toTest = daysBetween(selected, TEST);
-      if(toTest > 0) extra = "<br>この日から学習の診断まで、あと" + toTest + "日あります。";
-    }
-    $("calDetail").innerHTML = "<b>" + dateLabel(selected) + "</b>　" + when + extra;
+    $("calDetail").innerHTML = "<b>" + dateLabel(selected) + "</b>　" + when;
   }
   function renderEvents(){
     $("calEventsTitle").textContent = dateLabel(selected) + "の予定";
@@ -9004,20 +8968,17 @@ Object.keys(APPS).forEach(function(key){
       if(dow === 6) cls += " sat";
       if(sameDay(date, today)) cls += " today";
       if(sameDay(date, selected)) cls += " selected";
-      var isTest = sameDay(date, TEST);
       var dayEvents = eventsOn(dateKey(date));
       var marks = "";
-      if(isTest || dayEvents.length){
+      if(dayEvents.length){
         marks += '<span class="cal-dots" aria-hidden="true">' +
-          (isTest ? '<span class="cal-dot"></span>' : "") +
-          (dayEvents.length ? '<span class="cal-dot event"></span>' : "") + "</span>";
+          '<span class="cal-dot event"></span>' + "</span>";
       }
-      if(isTest) marks += '<span class="cal-tag">学習の診断</span>';
       if(dayEvents.length){
         marks += '<span class="cal-event-tag">' + esc(dayEvents[0].title) +
           (dayEvents.length > 1 ? " +" + (dayEvents.length - 1) : "") + "</span>";
       }
-      var label = dateLabel(date) + (isTest ? "、学習の診断" : "") +
+      var label = dateLabel(date) +
         (dayEvents.length ? "、予定：" + dayEvents.map(function(ev){ return ev.title; }).join("、") : "");
       html += '<button type="button" class="' + cls + '" data-cal-day="' + day + '"' +
         ' aria-label="' + esc(label) + '"' +
@@ -9050,13 +9011,6 @@ Object.keys(APPS).forEach(function(key){
     if(editingId !== null) resetForm();
     render();
   });
-  $("calTestBtn").addEventListener("click", function(){
-    viewYear = TEST.getFullYear(); viewMonth = TEST.getMonth();
-    selected = new Date(TEST.getTime());
-    if(editingId !== null) resetForm();
-    render();
-  });
-
   /* 予定の追加・編集・削除 */
   function resetForm(){
     editingId = null;
@@ -9143,7 +9097,6 @@ Object.keys(APPS).forEach(function(key){
     suppressSave = false;
   });
 
-  renderSummary();
   render();
 })();
 
@@ -9152,15 +9105,16 @@ Object.keys(APPS).forEach(function(key){
    あとから予定を差し替えて更新するときは、SEED の中身を書き換えて
    SCHOOL_SCHEDULE_SEED_VERSION を1つ上げる。保存済みの端末でも、
    新しい初期予定が追加され、未編集の初期予定は新しい内容に更新される。
-   ユーザーが編集・削除した初期予定は上書き・復活しない。 */
+   ユーザーが編集・削除した初期予定は上書き・復活しない。
+   初期予定をやめるときは SEED から外してバージョンを上げ、その id を
+   SCHOOL_SCHEDULE_RETIRED_SEED_IDS に入れる。保存済みの端末でも、
+   未編集のその初期予定が取り除かれる（編集済みのものは残る）。 */
 (function(){
-  var SCHOOL_SCHEDULE_SEED_VERSION = 1;
-  var SCHOOL_SCHEDULE_SEED = [
-    {id:"seed-shindan-2027", date:"2027-02-08", title:"学習の診断", category:"テスト", memo:"5教科"}
-  ];
+  var SCHOOL_SCHEDULE_SEED_VERSION = 2;
+  var SCHOOL_SCHEDULE_SEED = [];
+  var SCHOOL_SCHEDULE_RETIRED_SEED_IDS = ["seed-shindan-2027"];
   var DOW = ["日","月","火","水","木","金","土"];
   var CATEGORIES = ["行事","テスト","その他"];
-  var TEST_DATE = new Date(2027, 1, 8); /* 学習の診断：2027年2月8日 */
   var TEST_WORDS = /テスト|試験|診断|模試|考査|漢検|英検|数検|検定/;
 
   function esc(str){
@@ -9212,14 +9166,23 @@ Object.keys(APPS).forEach(function(key){
   var suppressSchoolSave = false;
 
   function persistSchool(){
-    if(suppressSchoolSave) return;
     Store.data.schoolEvents = schoolItems;
     Store.data.schoolNextId = schoolNextId;
     Store.data.schoolDeletedSeedIds = deletedSeedIds;
     Store.data.schoolSeedVersion = SCHOOL_SCHEDULE_SEED_VERSION;
-    Store.save();
+    if(!suppressSchoolSave) Store.save();
   }
   function applySeed(){
+    var changed = false;
+    /* やめた初期予定は、保存済みの端末からも取り除く（編集済みは残す） */
+    SCHOOL_SCHEDULE_RETIRED_SEED_IDS.forEach(function(seedId){
+      var before = schoolItems.length;
+      schoolItems = schoolItems.filter(function(it){
+        return !((it.seedId === seedId || String(it.id) === seedId) && !it.userEdited);
+      });
+      if(schoolItems.length !== before) changed = true;
+      if(deletedSeedIds.indexOf(seedId) < 0){ deletedSeedIds.push(seedId); changed = true; }
+    });
     SCHOOL_SCHEDULE_SEED.forEach(function(seed){
       if(deletedSeedIds.indexOf(seed.id) >= 0) return;
       var found = null;
@@ -9237,6 +9200,7 @@ Object.keys(APPS).forEach(function(key){
         found.seedId = seed.id;
       }
     });
+    return changed;
   }
   function loadSchool(){
     schoolItems = (Array.isArray(Store.data.schoolEvents) ? Store.data.schoolEvents : [])
@@ -9246,9 +9210,9 @@ Object.keys(APPS).forEach(function(key){
       if(typeof it.id === "number" && it.id >= schoolNextId) schoolNextId = it.id + 1;
     });
     deletedSeedIds = (Store.data.schoolDeletedSeedIds || []).filter(function(x){ return typeof x === "string"; });
-    if(!Array.isArray(Store.data.schoolEvents) ||
+    var seedChanged = applySeed();
+    if(!Array.isArray(Store.data.schoolEvents) || seedChanged ||
        (Store.data.schoolSeedVersion || 0) < SCHOOL_SCHEDULE_SEED_VERSION){
-      applySeed();
       persistSchool();
     }
   }
@@ -9298,8 +9262,7 @@ Object.keys(APPS).forEach(function(key){
         (schoolItems.length
           ? "これからの予定はまだありません。<br>次の行事やテストが決まったら追加してください。"
           : "学校の予定はまだありません。<br>行事やテストを追加すると、ここに日付順で並びます。") +
-        '<div class="app-toolbar" style="justify-content:center;margin-top:14px">' +
-        '<button type="button" class="ghost" data-school-restore>初期予定（学習の診断）を戻す</button></div></div>';
+        "</div>";
     var pastHtml = past.length
       ? '<ul class="school-list">' + past.map(function(it){ return schoolItemHtml(it, today); }).join("") + "</ul>"
       : "";
@@ -9430,11 +9393,6 @@ Object.keys(APPS).forEach(function(key){
         if(a.time && !b.time) return 1;
         return a.time < b.time ? -1 : (a.time > b.time ? 1 : 0);
       });
-      /* 学習の診断当日・前日も見落とさないよう、固定のテスト日も併記する */
-      if(key === dateKey(TEST_DATE) &&
-         !list.some(function(ev){ return ev.title.indexOf("学習の診断") >= 0; })){
-        list.unshift({date:key, title:"学習の診断", time:""});
-      }
       list.slice(0, 2).forEach(function(ev){
         lines.push('<span class="today-line"><span class="when">' + day.label + "</span>" +
           '<span class="what">' + esc(ev.title) + "</span>" +
@@ -9502,9 +9460,6 @@ Object.keys(APPS).forEach(function(key){
 
   function testSection(today){
     var candidates = [];
-    if(diffDays(today, TEST_DATE) >= 0){
-      candidates.push({date:TEST_DATE, title:"学習の診断", app:"range", sub:"5教科", priority:0});
-    }
     sortedSchool().forEach(function(it){
       var d = parseDateKey(it.date);
       if(diffDays(today, d) < 0) return;
@@ -9543,7 +9498,7 @@ Object.keys(APPS).forEach(function(key){
       '<span class="today-big"><span class="name">' + esc(next.title) + "</span>" +
       '<span class="days">' + daysHtml + "</span></span>" +
       '<span class="today-sub">' + dateLabel(next.date) + "・" + esc(next.sub) + "</span>",
-      next.app === "range" ? "テスト範囲を開く" : "テストの予定を開く");
+      "テストの予定を開く");
   }
 
   function schoolSection(today){
@@ -9589,14 +9544,8 @@ Object.keys(APPS).forEach(function(key){
       body.innerHTML = html;
       $("todayWidgetDate").textContent = dateText;
     }
-    /* 既存のテストウィジェット・テスト範囲の日数も日付変更に追随させる */
-    var diff = diffDays(today, TEST_DATE);
-    var widget = $("widgetCount");
-    if(widget){
-      var widgetHtml = diff > 0 ? "あと <b>" + diff + "日</b>　範囲を確認する →"
-        : diff === 0 ? "<b>今日</b>　範囲を確認する →" : "テスト範囲を確認する";
-      if(widget.innerHTML !== widgetHtml) widget.innerHTML = widgetHtml;
-    }
+    /* テスト範囲タブの日数表示も日付変更に追随させる */
+    var diff = diffDays(today, new Date(2027, 1, 8));
     var countdown = $("rangeCountdown");
     if(countdown){
       var countdownText = diff > 0 ? "（あと" + diff + "日）" : diff === 0 ? "（今日）" : "";
@@ -9662,15 +9611,6 @@ Object.keys(APPS).forEach(function(key){
     });
     ["schoolUpcoming", "schoolPast"].forEach(function(id){
       $(id).addEventListener("click", function(e){
-        var restoreBtn = e.target.closest ? e.target.closest("[data-school-restore]") : null;
-        if(restoreBtn){
-          deletedSeedIds = [];
-          applySeed();
-          persistSchool();
-          $("schoolStatus").textContent = "初期予定を戻しました。";
-          renderAll();
-          return;
-        }
         var editBtn = e.target.closest ? e.target.closest("[data-school-edit]") : null;
         var delBtn = e.target.closest ? e.target.closest("[data-school-del]") : null;
         if(editBtn){
@@ -9722,6 +9662,7 @@ Object.keys(APPS).forEach(function(key){
     resetSchoolForm();
     if($("schoolStatus")) $("schoolStatus").textContent = "";
     applySeed(); /* 保存データ全消去後は初期予定だけの状態に戻す */
+    persistSchool(); /* suppress中なので保存はせず、Store.dataへだけ反映する */
     suppressSchoolSave = false;
     lastSchoolHtml = null;
     lastTodayHtml = null;
@@ -10029,13 +9970,6 @@ var isTest = it.category === "テスト" || /テスト|試験|診断|模試|考�
 if(!isTest || d < today) return;
 if(!best || d < best.date) best = {date:d, title:title || "テスト"};
 });
-if(!best){
-var deleted = Array.isArray(Store.data.schoolDeletedSeedIds)? Store.data.schoolDeletedSeedIds: [];
-var seed = new Date(2027, 1, 8); /* 学習の診断 */
-if(seed >= today && deleted.indexOf("seed-shindan-2027") < 0){
-best = {date:seed, title:"学習の診断"};
-}
-}
 if(best) best.days = Math.round((best.date - today) / 86400000);
 return best;
 }
@@ -13863,7 +13797,6 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   }
 
   /* ---------- 通知データ（通知センター・バッジ・ロック画面で共用） ---------- */
-  var TEST_DATE = new Date(2027, 1, 8); /* 学習の診断 */
   function calendarEvents(){
     return (Array.isArray(Store.data.events) ? Store.data.events : []).filter(function(ev){
       return ev && typeof ev.title === "string" && ev.title.trim() && parseDateKey(ev.date);
@@ -13887,9 +13820,6 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   }
   function nextTest(today){
     var best = null;
-    if(diffDays(today, TEST_DATE) >= 0){
-      best = {date:TEST_DATE, title:"学習の診断", app:"range", sub:"5教科"};
-    }
     schoolEvents().forEach(function(it){
       var d = parseDateKey(it.date);
       if(diffDays(today, d) < 0) return;
@@ -15039,6 +14969,8 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
 
     var deletedSeedIds = [];
     (d.schoolDeletedSeedIds || []).forEach(function(id){
+      /* やめた初期予定の記録は、予定の有無の比較には含めない */
+      if(id === "seed-shindan-2027") return;
       if(typeof id === "string" && deletedSeedIds.indexOf(id) < 0) deletedSeedIds.push(id);
     });
     deletedSeedIds.sort();
@@ -15053,11 +14985,14 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
         return ai < bi ? -1 : (ai > bi ? 1 : 0);
       });
     }
-    var onlySeed = schoolItems && schoolItems.length === 1 && !deletedSeedIds.length &&
-      (schoolItems[0].seedId === "seed-shindan-2027" ||
-       String(schoolItems[0].id) === "seed-shindan-2027") &&
-      !schoolItems[0].userEdited;
-    if(!schoolItems || onlySeed){
+    /* やめた初期予定（未編集）は、保存済みデータに残っていても予定なしとして扱う */
+    if(schoolItems){
+      schoolItems = schoolItems.filter(function(it){
+        return !it || !((it.seedId === "seed-shindan-2027" ||
+          String(it.id) === "seed-shindan-2027") && !it.userEdited);
+      });
+    }
+    if(!schoolItems || (!schoolItems.length && !deletedSeedIds.length)){
       out.schoolEvents = null;
       out.schoolNextId = 1;
       out.schoolSeedVersion = 0;
@@ -15070,7 +15005,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
           out.schoolNextId = it.id + 1;
         }
       });
-      out.schoolSeedVersion = d.schoolSeedVersion || 0;
+      out.schoolSeedVersion = Math.max(d.schoolSeedVersion || 0, 2);
       out.schoolDeletedSeedIds = deletedSeedIds;
     }
     out.os = canonicalOs(d.os);
