@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="light" />
-<link rel="icon" href="data:," />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='3' y='3' width='58' height='58' rx='14' fill='%23ffffff' stroke='%23d6dae1' stroke-width='2'/%3E%3Crect x='14' y='15' width='26' height='5' rx='2.5' fill='%23c7d7ea'/%3E%3Crect x='14' y='26' width='18' height='5' rx='2.5' fill='%23dde6f2'/%3E%3Cpath d='M16 42l9 9L48 28' fill='none' stroke='%230071e3' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='3' y='3' width='58' height='58' rx='14' fill='%23ffffff' stroke='%23d6dae1' stroke-width='2'/%3E%3Crect x='14' y='15' width='26' height='5' rx='2.5' fill='%23c7d7ea'/%3E%3Crect x='14' y='26' width='18' height='5' rx='2.5' fill='%23dde6f2'/%3E%3Cpath d='M16 42l9 9L48 28' fill='none' stroke='%230071e3' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
 <title>過去問ドリル（公開版）</title>
 <style>
   :root{
@@ -1667,6 +1668,415 @@
     .gate-card.gate-shake{animation:none}
   }
   @media print{.gate-overlay,.gate-lock-btn{display:none!important}}
+
+  /* ============================================================
+     OSレイヤー（設定・Spotlight・通知・コントロールセンター・
+     ロック画面・壁紙・ダークモード・並び替え・右クリック）
+     ============================================================ */
+  body{
+    --os-font-scale:1;
+    --wallpaper-bg:
+      radial-gradient(110% 80% at 88% -18%,rgba(0,113,227,.20),rgba(0,113,227,0) 55%),
+      radial-gradient(90% 70% at -10% 108%,rgba(0,113,227,.10),rgba(0,113,227,0) 58%),
+      linear-gradient(158deg,#fbfbfd 0%,#f2f2f7 48%,#e9e9f0 100%);
+  }
+  body[data-wallpaper="sky"]{--wallpaper-bg:
+    radial-gradient(90% 70% at 82% -10%,rgba(255,255,255,.85),rgba(255,255,255,0) 55%),
+    radial-gradient(70% 55% at 8% 108%,rgba(64,156,255,.35),rgba(64,156,255,0) 60%),
+    linear-gradient(165deg,#dceeff 0%,#a8d4ff 52%,#6fb3f7 100%)}
+  body[data-wallpaper="mint"]{--wallpaper-bg:
+    radial-gradient(90% 70% at 85% -12%,rgba(255,255,255,.8),rgba(255,255,255,0) 55%),
+    radial-gradient(75% 60% at -8% 110%,rgba(52,199,123,.28),rgba(52,199,123,0) 60%),
+    linear-gradient(160deg,#f2fbf5 0%,#d3f2df 52%,#a9e4c3 100%)}
+  body[data-wallpaper="sunset"]{--wallpaper-bg:
+    radial-gradient(85% 65% at 80% -8%,rgba(255,214,165,.75),rgba(255,214,165,0) 58%),
+    radial-gradient(80% 60% at -6% 110%,rgba(255,120,150,.30),rgba(255,120,150,0) 60%),
+    linear-gradient(162deg,#fff7ee 0%,#ffe3cf 48%,#ffc4d6 100%)}
+  body[data-wallpaper="lavender"]{--wallpaper-bg:
+    radial-gradient(90% 70% at 86% -12%,rgba(255,255,255,.8),rgba(255,255,255,0) 55%),
+    radial-gradient(75% 60% at -8% 110%,rgba(140,110,255,.30),rgba(140,110,255,0) 60%),
+    linear-gradient(160deg,#f7f4ff 0%,#e2d9ff 52%,#c3b2f7 100%)}
+  body[data-wallpaper="graphite"]{--wallpaper-bg:
+    radial-gradient(90% 70% at 85% -12%,rgba(120,160,255,.28),rgba(120,160,255,0) 58%),
+    radial-gradient(80% 60% at -8% 112%,rgba(0,113,227,.22),rgba(0,113,227,0) 60%),
+    linear-gradient(160deg,#3a3a3f 0%,#232327 55%,#141416 100%)}
+  .desktop{background:var(--wallpaper-bg)}
+  .icon-tile.settings{background:linear-gradient(180deg,#aeaeb2,#636366)}
+  #winSettings{left:max(12px,calc(50% - 400px));top:58px;width:min(560px,calc(100% - 264px));height:min(660px,calc(100% - 58px - 100px - var(--bottom-padding,0px)))}
+
+  /* アクセントカラーを既存の青ワンポイント箇所へ反映 */
+  .widget .w-kicker,.today-label,.today-empty b,.today-big .days b{color:var(--blue)}
+  .today-lesson.next{background:var(--btn)}
+  .today-lesson.next .next-badge{color:var(--blue)}
+
+  /* 文字サイズ（アプリ本文とパネルを拡大縮小） */
+  .window-body{zoom:var(--os-font-scale)}
+  .os-panel,.spotlight{zoom:var(--os-font-scale)}
+  .app-icon .icon-label{font-size:calc(12px * min(var(--os-font-scale),1.12))}
+
+  /* ウィジェット／集中モード */
+  body.os-no-widgets .widget,body.os-no-widgets .today-widget,
+  body.os-focus .widget,body.os-focus .today-widget,body.os-focus .desktop-hint{
+    opacity:0;visibility:hidden;pointer-events:none;
+  }
+  .widget,.today-widget{transition:opacity .25s,visibility .25s}
+
+  /* メニューバー右側のステータスボタン */
+  .os-status{margin-left:auto;display:flex;align-items:center;gap:2px}
+  .os-status button{
+    position:relative;border:none;background:none;color:inherit;min-height:0;
+    width:32px;height:26px;padding:0;border-radius:6px;display:grid;place-items:center;
+  }
+  .os-status button:hover,.os-status button[aria-expanded="true"]{background:rgba(0,0,0,.10)}
+  .os-status button svg{width:17px;height:17px}
+  .os-badge{
+    position:absolute;top:-3px;right:-2px;min-width:16px;height:16px;padding:0 4px;
+    border-radius:999px;background:#d70015;color:#fff;
+    font-size:10.5px;font-weight:700;line-height:16px;text-align:center;
+    font-variant-numeric:tabular-nums;pointer-events:none;
+  }
+  body.os-focus .os-badge{display:none}
+  .gate-lock-btn{margin-left:2px}
+  button.menu-clock{
+    border:none;background:none;color:inherit;min-height:0;cursor:pointer;
+    font:inherit;border-radius:6px;padding:3px 6px;
+  }
+  button.menu-clock:hover{background:rgba(0,0,0,.10)}
+
+  /* 明るさ調整の暗幕 */
+  .os-dim{position:fixed;inset:0;z-index:940;background:#000;opacity:0;pointer-events:none}
+
+  /* ロック画面 */
+  .lock-screen{
+    position:fixed;inset:0;z-index:950;color:#1d1d1f;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:32px 20px calc(32px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:var(--wallpaper-bg);text-align:center;cursor:pointer;
+    transition:transform .45s cubic-bezier(.3,.8,.3,1),opacity .45s;
+    touch-action:none;user-select:none;-webkit-user-select:none;
+  }
+  .lock-screen.os-lock-hidden{display:none}
+  .lock-screen.os-lock-dismissed{transform:translateY(-100%);opacity:.4;pointer-events:none}
+  .lock-date{font-size:clamp(19px,4.5vw,26px);font-weight:600;letter-spacing:.02em}
+  .lock-time{
+    font-size:clamp(84px,20vw,168px);font-weight:800;line-height:1.05;letter-spacing:-.03em;
+    font-variant-numeric:tabular-nums;
+  }
+  .lock-summary{
+    margin-top:18px;max-width:min(520px,100%);padding:13px 20px;border-radius:18px;
+    background:var(--glass);border:1px solid var(--glass-border);
+    -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+    box-shadow:0 14px 36px rgba(0,0,0,.20);font-size:15px;line-height:1.7;font-weight:600;
+  }
+  .lock-hint{
+    margin-top:auto;border:none;background:none;color:inherit;min-height:44px;
+    font-size:14.5px;font-weight:600;opacity:.75;padding:10px 18px;
+    animation:lock-hint-bob 2.2s ease-in-out infinite;
+  }
+  @keyframes lock-hint-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  body.os-dark .lock-screen,body[data-wallpaper="graphite"] .lock-screen{color:#fff}
+  body.os-dark .lock-screen .lock-date,body[data-wallpaper="graphite"] .lock-screen .lock-date,
+  body.os-dark .lock-screen .lock-time,body[data-wallpaper="graphite"] .lock-screen .lock-time{
+    text-shadow:0 2px 24px rgba(0,0,0,.45);
+  }
+
+  /* 共通パネル（通知／コントロールセンター） */
+  .os-panel{
+    position:absolute;top:44px;right:12px;z-index:500;
+    width:min(368px,calc(100% - 24px));
+    max-height:calc(100% - 150px);overflow:auto;overscroll-behavior:contain;
+    padding:18px;border-radius:22px;color:var(--menu-ink);
+    background:var(--menu-bg);
+    -webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);
+    border:1px solid var(--line);
+    box-shadow:0 24px 64px rgba(0,0,0,.32),0 4px 16px rgba(0,0,0,.18);
+    opacity:0;visibility:hidden;transform:translateY(-10px) scale(.98);transform-origin:90% 0;
+    transition:opacity .2s,transform .2s,visibility .2s;
+  }
+  .os-panel.open{opacity:1;visibility:visible;transform:none}
+  .os-panel h2{font-size:19px;margin:0 0 4px;font-weight:700}
+  .os-panel .os-panel-sub{margin:0 0 14px;font-size:13px;color:var(--muted)}
+  .os-panel-head{display:flex;align-items:baseline;gap:10px}
+  .os-panel-head .spacer{flex:1}
+  .os-panel-close{
+    border:none;background:var(--track);color:inherit;border-radius:999px;
+    width:30px;height:30px;min-height:0;padding:0;font-size:15px;line-height:1;
+  }
+
+  /* 通知カード */
+  .notif-list{display:grid;gap:9px}
+  .notif-card{
+    display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;
+    border:1px solid var(--line);background:var(--paper);color:var(--ink);
+    border-radius:16px;padding:12px 14px;min-height:0;box-shadow:0 1px 3px rgba(0,0,0,.06);
+  }
+  .notif-card:active{transform:scale(.99)}
+  .notif-card .icon-tile{width:38px;height:38px;border-radius:10px}
+  .notif-card .icon-tile svg{width:24px;height:24px}
+  .notif-main{flex:1 1 auto;min-width:0}
+  .notif-app{font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--muted)}
+  .notif-title{font-size:15px;font-weight:700;line-height:1.45;overflow-wrap:anywhere}
+  .notif-sub{font-size:13px;color:var(--muted);line-height:1.55;overflow-wrap:anywhere}
+  .notif-when{flex:0 0 auto;font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .notif-when.urgent{color:var(--ng)}
+  .notif-empty{margin:6px 0 2px;font-size:14.5px;color:var(--muted);line-height:1.75}
+  .notif-focus{
+    border-radius:16px;padding:16px;background:var(--blue-tint);font-size:14.5px;line-height:1.75;
+  }
+  .notif-focus b{color:var(--blue)}
+  .notif-focus button{margin-top:10px}
+
+  /* コントロールセンター */
+  .cc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .cc-tile{
+    border:1px solid var(--line);background:var(--paper);color:var(--ink);
+    border-radius:18px;padding:14px;text-align:left;min-height:0;
+    display:flex;flex-direction:column;gap:8px;box-shadow:0 1px 3px rgba(0,0,0,.06);
+  }
+  .cc-tile .cc-ico{
+    width:36px;height:36px;border-radius:50%;display:grid;place-items:center;
+    background:var(--track);color:var(--muted);transition:background .2s,color .2s;
+  }
+  .cc-tile .cc-ico svg{width:19px;height:19px}
+  .cc-tile[aria-pressed="true"] .cc-ico{background:var(--btn);color:#fff}
+  .cc-tile .cc-name{font-size:14.5px;font-weight:700;line-height:1.4}
+  .cc-tile .cc-state{font-size:12.5px;color:var(--muted);line-height:1.4}
+  .cc-row{
+    border:1px solid var(--line);background:var(--paper);border-radius:18px;
+    padding:14px 16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06);
+  }
+  .cc-row-head{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
+  .cc-row-head .cc-name{font-size:14.5px;font-weight:700}
+  .cc-row-head .cc-val{margin-left:auto;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .cc-slider{width:100%;min-height:32px;accent-color:var(--blue);cursor:pointer}
+  .cc-timer-btns{display:flex;gap:8px;flex-wrap:wrap}
+  .cc-timer-btns button{flex:1 1 auto}
+
+  /* Spotlight */
+  .spotlight{
+    position:absolute;top:11vh;left:50%;z-index:600;
+    width:min(640px,calc(100% - 24px));
+    transform:translateX(-50%) translateY(-12px) scale(.98);transform-origin:50% 0;
+    border-radius:20px;color:var(--menu-ink);background:var(--menu-bg);
+    -webkit-backdrop-filter:blur(32px) saturate(190%);backdrop-filter:blur(32px) saturate(190%);
+    border:1px solid var(--line);
+    box-shadow:0 32px 84px rgba(0,0,0,.38),0 6px 22px rgba(0,0,0,.20);
+    opacity:0;visibility:hidden;transition:opacity .18s,transform .18s,visibility .18s;
+    overflow:hidden;
+  }
+  .spotlight.open{opacity:1;visibility:visible;transform:translateX(-50%)}
+  .spotlight-field{display:flex;align-items:center;gap:11px;padding:16px 20px}
+  .spotlight-field svg{width:22px;height:22px;flex:0 0 auto;color:var(--muted)}
+  .spotlight-field input{
+    flex:1 1 auto;min-width:0;border:none;background:none;outline:none;
+    font-size:21px;font-weight:500;color:inherit;padding:2px 0;
+  }
+  .spotlight-field input::placeholder{color:var(--muted)}
+  .spotlight-results{
+    max-height:min(52vh,480px);overflow:auto;overscroll-behavior:contain;
+    border-top:1px solid var(--line);padding:8px;
+  }
+  .spotlight-group{font-size:12px;font-weight:700;letter-spacing:.05em;color:var(--muted);padding:10px 12px 4px}
+  .spotlight-item{
+    display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+    border:none;background:none;color:inherit;border-radius:12px;
+    padding:8px 12px;min-height:0;
+  }
+  .spotlight-item .icon-tile{width:38px;height:38px;border-radius:10px}
+  .spotlight-item .icon-tile svg{width:24px;height:24px}
+  .spotlight-item .sp-main{flex:1 1 auto;min-width:0}
+  .spotlight-item .sp-title{font-size:15.5px;font-weight:600;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .spotlight-item .sp-sub{font-size:12.5px;color:var(--muted);line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .spotlight-item .sp-kind{flex:0 0 auto;font-size:11.5px;font-weight:700;color:var(--muted)}
+  .spotlight-item.selected{background:var(--btn);color:#fff}
+  .spotlight-item.selected .sp-sub,.spotlight-item.selected .sp-kind{color:rgba(255,255,255,.85)}
+  .spotlight-empty{padding:20px 16px;font-size:14.5px;color:var(--muted);line-height:1.75}
+  .spotlight-foot{
+    border-top:1px solid var(--line);padding:9px 20px;font-size:12px;color:var(--muted);
+    display:flex;gap:16px;flex-wrap:wrap;
+  }
+
+  /* 右クリック（長押し）メニュー */
+  .os-context{
+    position:fixed;z-index:700;min-width:236px;padding:5px;border-radius:12px;
+    color:var(--menu-ink);background:var(--menu-bg);
+    -webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);
+    border:1px solid var(--line);
+    box-shadow:0 16px 44px rgba(0,0,0,.30),0 3px 10px rgba(0,0,0,.16);
+    display:none;
+  }
+  .os-context.open{display:block}
+  .os-context button{
+    display:flex;align-items:center;gap:8px;width:100%;text-align:left;
+    border:none;background:none;color:inherit;min-height:0;
+    padding:7px 11px;border-radius:7px;font-size:14px;line-height:1.5;white-space:nowrap;
+  }
+  .os-context button:hover,.os-context button:focus-visible{background:var(--btn);color:#fff;outline:none}
+  .os-context .ctx-check{width:15px;flex:0 0 auto;text-align:center;font-size:11.5px}
+  .os-context .ctx-sub{margin-left:auto;font-size:12px;opacity:.65;padding-left:18px}
+  .os-context hr{border:none;border-top:1px solid var(--line);margin:5px 10px}
+  .os-context .ctx-head{font-size:12px;font-weight:700;color:var(--muted);padding:6px 11px 2px}
+
+  /* アイコン並び替えドラッグ */
+  .desktop-icons .app-icon,.dock button[data-open]{touch-action:none}
+  .app-icon.os-dragging,.dock button.os-dragging{
+    z-index:60;position:relative;opacity:.92;cursor:grabbing;
+    filter:drop-shadow(0 14px 22px rgba(0,0,0,.35));
+  }
+  .app-icon.os-dragging .icon-tile{animation:os-jiggle .28s ease-in-out infinite alternate}
+  @keyframes os-jiggle{from{rotate:-2.2deg}to{rotate:2.2deg}}
+
+  /* 設定アプリ */
+  .settings-body{padding:22px;display:flex;flex-direction:column;gap:22px}
+  .settings-body h3{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:700;letter-spacing:.03em}
+  .settings-card{
+    border:1px solid var(--line);background:var(--paper);border-radius:18px;
+    box-shadow:0 1px 3px rgba(0,0,0,.05);overflow:hidden;
+  }
+  .settings-row{
+    display:flex;align-items:center;gap:14px;padding:14px 18px;min-height:58px;
+  }
+  .settings-row + .settings-row{border-top:1px solid var(--line)}
+  .settings-row .sr-main{flex:1 1 auto;min-width:0}
+  .settings-row .sr-name{font-size:15.5px;font-weight:600;line-height:1.45}
+  .settings-row .sr-sub{font-size:12.5px;color:var(--muted);line-height:1.55}
+  .os-switch{
+    flex:0 0 auto;width:52px;height:32px;min-height:0;border:none;border-radius:999px;
+    background:var(--track);position:relative;padding:0;transition:background .2s;
+  }
+  .os-switch::after{
+    content:"";position:absolute;top:2px;left:2px;width:28px;height:28px;border-radius:50%;
+    background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.28);transition:transform .2s;
+  }
+  .os-switch[aria-checked="true"]{background:#30d158}
+  .os-switch[aria-checked="true"]::after{transform:translateX(20px)}
+  .wallpaper-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .wallpaper-grid button{
+    border:2px solid transparent;background:none;padding:0;min-height:0;border-radius:14px;
+    display:flex;flex-direction:column;gap:6px;align-items:stretch;color:var(--ink);
+  }
+  .wallpaper-grid .wp-preview{
+    display:block;height:64px;border-radius:12px;border:1px solid var(--line);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.5);
+  }
+  .wallpaper-grid .wp-name{font-size:12.5px;font-weight:600;text-align:center}
+  .wallpaper-grid button[aria-pressed="true"]{border-color:var(--blue)}
+  .wallpaper-grid button[aria-pressed="true"] .wp-name{color:var(--blue)}
+  .wp-aurora{background:radial-gradient(90% 80% at 88% 0%,rgba(0,113,227,.45),rgba(0,113,227,0) 60%),linear-gradient(158deg,#fbfbfd,#e9e9f0)}
+  .wp-sky{background:linear-gradient(165deg,#dceeff,#6fb3f7)}
+  .wp-mint{background:linear-gradient(160deg,#f2fbf5,#a9e4c3)}
+  .wp-sunset{background:linear-gradient(162deg,#fff7ee,#ffc4d6)}
+  .wp-lavender{background:linear-gradient(160deg,#f7f4ff,#c3b2f7)}
+  .wp-graphite{background:linear-gradient(160deg,#3a3a3f,#141416)}
+  .accent-row{display:flex;gap:12px;flex-wrap:wrap;padding:4px 2px}
+  .accent-row button{
+    width:44px;height:44px;min-height:0;border-radius:50%;padding:0;
+    border:3px solid transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 2px 8px rgba(0,0,0,.20);
+    display:grid;place-items:center;color:#fff;font-size:17px;font-weight:800;
+  }
+  .accent-row button[aria-pressed="true"]{border-color:var(--paper);outline:2.5px solid var(--ink)}
+  .font-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .font-seg button{
+    border:1px solid var(--line);background:var(--paper);border-radius:12px;
+    padding:10px 4px;font-weight:600;min-height:48px;
+  }
+  .font-seg button[aria-pressed="true"]{border-color:var(--blue);background:var(--blue-tint);color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+  .settings-actions{display:flex;gap:10px;flex-wrap:wrap}
+  .settings-actions button{flex:1 1 180px}
+
+  /* ===== ダークモード ===== */
+  body.os-dark{
+    color-scheme:dark;
+    --bg:#161617;--paper:#2c2c2e;--paper2:#3a3a3c;--ink:#f5f5f7;--muted:#aeaeb2;
+    --line:rgba(255,255,255,.14);--line-strong:rgba(255,255,255,.42);
+    --track:rgba(255,255,255,.13);--seg-selected:#48484a;
+    --ok:#30d158;--ok-bg:rgba(48,209,88,.18);
+    --ng:#ff6961;--ng-bg:rgba(255,105,97,.18);--mark:#ff6961;
+    --grid:rgba(255,255,255,.08);
+    --win-bg:rgba(36,36,38,.97);--win-border:rgba(255,255,255,.22);
+    --titlebar-bg:linear-gradient(180deg,#3a3a3c,#2c2c2e);
+    --glass:rgba(44,44,46,.55);--glass-border:rgba(255,255,255,.26);
+    --menubar-bg:rgba(28,28,30,.52);--menubar-ink:#f5f5f7;
+    --dock-bg:rgba(44,44,46,.52);--dock-border:rgba(255,255,255,.26);
+    --menu-bg:rgba(44,44,46,.96);--menu-ink:#f5f5f7;
+    --shadow:0 1px 4px rgba(0,0,0,.35),0 4px 16px rgba(0,0,0,.30);
+    --wallpaper-bg:
+      radial-gradient(110% 80% at 88% -18%,rgba(0,113,227,.38),rgba(0,113,227,0) 55%),
+      radial-gradient(90% 70% at -10% 108%,rgba(0,113,227,.20),rgba(0,113,227,0) 58%),
+      linear-gradient(158deg,#2a2a2e 0%,#1c1c1f 52%,#121214 100%);
+  }
+  body.os-dark[data-wallpaper="sky"]{--wallpaper-bg:
+    radial-gradient(90% 70% at 82% -10%,rgba(120,190,255,.40),rgba(120,190,255,0) 58%),
+    linear-gradient(165deg,#1d3a5f 0%,#122740 55%,#0a1626 100%)}
+  body.os-dark[data-wallpaper="mint"]{--wallpaper-bg:
+    radial-gradient(90% 70% at 85% -12%,rgba(80,220,150,.30),rgba(80,220,150,0) 58%),
+    linear-gradient(160deg,#173327 0%,#0f241a 55%,#08150e 100%)}
+  body.os-dark[data-wallpaper="sunset"]{--wallpaper-bg:
+    radial-gradient(85% 65% at 80% -8%,rgba(255,160,90,.34),rgba(255,160,90,0) 58%),
+    linear-gradient(162deg,#3d2430 0%,#2a1620 55%,#180b12 100%)}
+  body.os-dark[data-wallpaper="lavender"]{--wallpaper-bg:
+    radial-gradient(90% 70% at 86% -12%,rgba(160,130,255,.36),rgba(160,130,255,0) 58%),
+    linear-gradient(160deg,#2c2450 0%,#1d1838 55%,#100d20 100%)}
+  body.os-dark .desktop{color:#f5f5f7}
+  body.os-dark .app-icon,body[data-wallpaper="graphite"] .app-icon{color:#fff}
+  body.os-dark .app-icon .icon-label,body[data-wallpaper="graphite"] .app-icon .icon-label{
+    text-shadow:0 1px 4px rgba(0,0,0,.65);
+  }
+  body.os-dark .app-icon .icon-label small,body[data-wallpaper="graphite"] .app-icon .icon-label small{color:rgba(255,255,255,.78)}
+  body.os-dark .app-icon:hover{background:rgba(255,255,255,.14)}
+  body.os-dark .widget,body.os-dark .today-widget{color:#f5f5f7}
+  body.os-dark .widget .w-date,body.os-dark .widget .w-count,
+  body.os-dark .today-head .today-date,body.os-dark .today-empty,
+  body.os-dark .today-line .when,body.os-dark .today-line .meta,
+  body.os-dark .today-sub,body.os-dark .today-note{color:#c7c7cc}
+  body.os-dark .today-lesson{background:rgba(255,255,255,.12)}
+  body.os-dark .today-section:hover,body.os-dark .today-section:focus-visible{background:rgba(255,255,255,.12)}
+  body.os-dark .desktop-hint{background:rgba(44,44,46,.72);border-color:rgba(255,255,255,.25);color:#f5f5f7}
+  body.os-dark .gate-lock-btn{background:rgba(255,255,255,.14);color:#f5f5f7}
+  body.os-dark .gate-lock-btn:hover{background:rgba(255,255,255,.22)}
+  body.os-dark .os-status button:hover,body.os-dark .os-status button[aria-expanded="true"],
+  body.os-dark button.menu-clock:hover{background:rgba(255,255,255,.16)}
+  body.os-dark .menu-item>button:hover{background:rgba(255,255,255,.14)}
+  body.os-dark .menu-item.open>button{background:rgba(255,255,255,.22)}
+  body.os-dark .dock button::after{background:rgba(44,44,46,.96);color:#f5f5f7;border-color:rgba(255,255,255,.22)}
+  body.os-dark .badge.subj{color:#f5f5f7}
+  body.os-dark .school-date{background:rgba(255,105,97,.18);color:#ff9f97}
+  body.os-dark .gate-overlay{background:var(--wallpaper-bg);color:#f5f5f7}
+  body.os-dark .gate-card{background:rgba(44,44,46,.72);border-color:rgba(255,255,255,.25)}
+  body.os-dark .gate-card .gate-lead,body.os-dark .gate-label,body.os-dark .gate-note{color:#c7c7cc}
+  body.os-dark .gate-field{background:#1c1c1e;border-color:rgba(255,255,255,.25)}
+  body.os-dark .gate-field input{color:#f5f5f7}
+
+  /* スマホ調整（ドックに設定が増えた分を詰める） */
+  @media(max-width:700px){
+    .os-status button{width:29px}
+    .os-status button svg{width:16px;height:16px}
+    .menubar .menu-clock{padding-left:4px}
+    .dock{gap:6px 5px}
+    .dock .icon-tile{width:37px;height:37px;border-radius:10px}
+    .dock .icon-tile svg{width:24px;height:24px}
+    .os-panel{top:42px;right:8px;left:8px;width:auto;max-height:calc(100% - 170px - var(--bottom-padding,0px))}
+    .spotlight{top:52px}
+    .spotlight-field{padding:13px 16px}
+    .spotlight-field input{font-size:18px}
+    .spotlight-foot{display:none}
+    .wallpaper-grid{grid-template-columns:repeat(3,1fr)}
+    .settings-body{padding:18px 16px}
+    body.has-open .os-panel,body.has-open .spotlight{top:52px}
+  }
+  @media(max-width:380px){
+    .dock .icon-tile{width:33px;height:33px}
+    .dock .icon-tile svg{width:21px;height:21px}
+    .os-status button{width:26px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .lock-screen,.os-panel,.spotlight,.widget,.today-widget{transition:none}
+    .lock-hint{animation:none}
+    .app-icon.os-dragging .icon-tile{animation:none}
+  }
+  @media print{
+    .os-panel,.spotlight,.os-context,.lock-screen,.os-dim,.os-status{display:none!important}
+  }
 </style>
 </head>
 <!-- システム調整中にする場合は body に class="maintenance" を付ける -->
@@ -1866,6 +2276,17 @@
   });
 })();
 </script>
+<!-- 明るさ調整の暗幕 -->
+<div class="os-dim" id="osDim" aria-hidden="true"></div>
+
+<!-- ロック画面：合言葉ゲートのあと、開いた直後の演出として表示する -->
+<div class="lock-screen" id="lockScreen" role="dialog" aria-modal="true" aria-label="ロック画面">
+  <div class="lock-date" id="lockDate"></div>
+  <div class="lock-time" id="lockTime"></div>
+  <div class="lock-summary" id="lockSummary"></div>
+  <button type="button" class="lock-hint" id="lockHint">クリック／上にスワイプで開く ∧</button>
+</div>
+
 <div class="desktop" id="desktop">
 
   <header class="menubar">
@@ -1893,6 +2314,9 @@
         <div class="menu-dropdown" role="menu">
           <button type="button" role="menuitem" data-menu-action="toggle-max"><span class="menu-check" aria-hidden="true"></span><span data-max-label>最大化</span></button>
           <button type="button" role="menuitem" data-menu-action="minimize-window"><span class="menu-check" aria-hidden="true"></span>最小化</button>
+          <hr>
+          <button type="button" role="menuitem" data-menu-action="toggle-widgets"><span class="menu-check" aria-hidden="true"></span>ウィジェット表示切替</button>
+          <button type="button" role="menuitem" data-menu-action="toggle-focus"><span class="menu-check" aria-hidden="true"></span>集中モード切替</button>
         </div>
       </div>
       <div class="menu-item" data-menu="window">
@@ -1913,17 +2337,25 @@
           <button type="button" role="menuitem" data-menu-open="school"><span class="menu-check" data-menu-check="school" aria-hidden="true"></span>学校の予定</button>
           <button type="button" role="menuitem" data-menu-open="kanken"><span class="menu-check" data-menu-check="kanken" aria-hidden="true"></span>漢検対策</button>
           <button type="button" role="menuitem" data-menu-open="records"><span class="menu-check" data-menu-check="records" aria-hidden="true"></span>学習記録</button>
+          <hr>
+          <button type="button" role="menuitem" data-menu-open="settings"><span class="menu-check" data-menu-check="settings" aria-hidden="true"></span>設定</button>
         </div>
       </div>
       <div class="menu-item" data-menu="help">
         <button type="button" aria-haspopup="menu" aria-expanded="false">ヘルプ</button>
         <div class="menu-dropdown" role="menu">
           <button type="button" role="menuitem" data-menu-action="show-hint"><span class="menu-check" aria-hidden="true"></span>使い方を表示</button>
+          <button type="button" role="menuitem" data-menu-action="spotlight"><span class="menu-check" aria-hidden="true"></span>Spotlight検索（⌘K）</button>
         </div>
       </div>
     </nav>
+    <span class="os-status">
+      <button type="button" id="statusSpotlight" aria-label="Spotlight検索を開く" aria-haspopup="dialog" aria-expanded="false" title="Spotlight検索（⌘K / Ctrl+K）"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" aria-hidden="true"><circle cx="28" cy="28" r="16"/><path d="M40 40l13 13"/></svg></button>
+      <button type="button" id="statusControl" aria-label="コントロールセンターを開く" aria-haspopup="dialog" aria-expanded="false" title="コントロールセンター"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" aria-hidden="true"><path d="M10 22h26M46 22h8M10 42h8M28 42h26"/><circle cx="41" cy="22" r="6" fill="currentColor" stroke="none"/><circle cx="23" cy="42" r="6" fill="currentColor" stroke="none"/></svg></button>
+      <button type="button" id="statusNotif" aria-label="通知センターを開く" aria-haspopup="dialog" aria-expanded="false" title="通知センター"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M32 9a15 15 0 0 1 15 15c0 12 4 16 7 19H10c3-3 7-7 7-19A15 15 0 0 1 32 9z"/><path d="M26 51a6 6 0 0 0 12 0"/></svg><span class="os-badge" id="notifBadge" style="display:none">0</span></button>
+    </span>
     <button type="button" class="gate-lock-btn" id="gateLockBtn" aria-label="ロックする（合言葉入力に戻る）" title="ロックする"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="28" width="36" height="26" rx="5"/><path d="M22 28v-7a10 10 0 0 1 20 0v7"/></svg><span>ロック</span></button>
-    <span class="menu-clock" id="menuClock" aria-hidden="true"></span>
+    <button type="button" class="menu-clock" id="menuClock" aria-label="通知センターを開く" aria-haspopup="dialog" title="通知センター"></button>
   </header>
 
   <div class="desktop-icons">
@@ -1997,6 +2429,11 @@
       <span class="icon-label">学習記録<small>履歴・苦手分析</small></span>
       <span class="run-dot" aria-hidden="true"></span>
     </button>
+    <button type="button" class="app-icon" data-open="settings" aria-label="設定を開く">
+      <span class="icon-tile settings"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="8" fill="rgba(255,255,255,.25)"/><path d="M32 7v9M32 48v9M7 32h9M48 32h9M14.3 14.3l6.4 6.4M43.3 43.3l6.4 6.4M49.7 14.3l-6.4 6.4M20.7 43.3l-6.4 6.4"/></svg></span>
+      <span class="icon-label">設定<small>壁紙・表示</small></span>
+      <span class="run-dot" aria-hidden="true"></span>
+    </button>
   </div>
 
   <button type="button" class="widget" data-open="range" aria-label="一番近いテストのテスト範囲（学習の診断）を開く">
@@ -2014,7 +2451,7 @@
     <div id="todayWidgetBody"></div>
   </section>
 
-  <p class="desktop-hint">アイコンをクリックすると、アプリがウィンドウで開きます</p>
+  <p class="desktop-hint">アイコンをクリックでアプリが開きます　⌘Kで検索　右クリックで壁紙変更</p>
 
   <!-- ===== アプリ：過去問ドリル ===== -->
   <section class="window is-closed" id="winDrill" role="dialog" aria-label="過去問ドリル" aria-hidden="true" tabindex="-1">
@@ -2908,6 +3345,116 @@
     <div class="resize-handle" data-resize aria-hidden="true"></div>
   </section>
 
+  <!-- ===== アプリ：設定 ===== -->
+  <section class="window is-closed" id="winSettings" role="dialog" aria-label="設定" aria-hidden="true" tabindex="-1">
+    <div class="titlebar" data-drag>
+      <div class="traffic">
+        <button type="button" class="tl-close" data-act="close" aria-label="設定を閉じる"><span><i>×</i></span></button>
+        <button type="button" class="tl-min" data-act="minimize" aria-label="設定を最小化"><span><i>−</i></span></button>
+        <button type="button" class="tl-max" data-act="maximize" aria-label="設定を最大化" aria-pressed="false"><span><i>⤢</i></span></button>
+      </div>
+      <div class="win-title">設定</div>
+    </div>
+    <div class="window-body">
+      <div class="settings-body">
+        <section>
+          <h3>壁紙</h3>
+          <div class="wallpaper-grid" id="setWallpaperGrid" role="group" aria-label="壁紙を選ぶ">
+            <button type="button" data-wallpaper="aurora" aria-pressed="true"><span class="wp-preview wp-aurora"></span><span class="wp-name">オーロラ</span></button>
+            <button type="button" data-wallpaper="sky" aria-pressed="false"><span class="wp-preview wp-sky"></span><span class="wp-name">青空</span></button>
+            <button type="button" data-wallpaper="mint" aria-pressed="false"><span class="wp-preview wp-mint"></span><span class="wp-name">ミント</span></button>
+            <button type="button" data-wallpaper="sunset" aria-pressed="false"><span class="wp-preview wp-sunset"></span><span class="wp-name">夕焼け</span></button>
+            <button type="button" data-wallpaper="lavender" aria-pressed="false"><span class="wp-preview wp-lavender"></span><span class="wp-name">ラベンダー</span></button>
+            <button type="button" data-wallpaper="graphite" aria-pressed="false"><span class="wp-preview wp-graphite"></span><span class="wp-name">グラファイト</span></button>
+          </div>
+        </section>
+
+        <section>
+          <h3>外観</h3>
+          <div class="settings-card">
+            <div class="settings-row">
+              <div class="sr-main">
+                <div class="sr-name">ダークモード</div>
+                <div class="sr-sub">デスクトップとアプリを暗い配色にします</div>
+              </div>
+              <button type="button" class="os-switch" id="setDark" role="switch" aria-checked="false" aria-label="ダークモード"></button>
+            </div>
+            <div class="settings-row">
+              <div class="sr-main">
+                <div class="sr-name">アクセントカラー</div>
+                <div class="sr-sub">ボタンや選択中の色が変わります</div>
+                <div class="accent-row" id="setAccentRow" role="group" aria-label="アクセントカラーを選ぶ" style="margin-top:10px">
+                  <button type="button" data-accent="blue" style="background:#0071e3" aria-pressed="true" aria-label="青"></button>
+                  <button type="button" data-accent="purple" style="background:#7d3ff2" aria-pressed="false" aria-label="紫"></button>
+                  <button type="button" data-accent="pink" style="background:#e93d82" aria-pressed="false" aria-label="ピンク"></button>
+                  <button type="button" data-accent="orange" style="background:#d95f00" aria-pressed="false" aria-label="オレンジ"></button>
+                  <button type="button" data-accent="green" style="background:#1f8a3d" aria-pressed="false" aria-label="緑"></button>
+                  <button type="button" data-accent="teal" style="background:#0a7ea4" aria-pressed="false" aria-label="ティール"></button>
+                </div>
+              </div>
+            </div>
+            <div class="settings-row">
+              <div class="sr-main">
+                <div class="sr-name">明るさ</div>
+                <div class="sr-sub">画面全体の明るさ風の表示調整です</div>
+                <input type="range" class="cc-slider" id="setBrightness" min="40" max="100" step="1" value="100" aria-label="明るさ">
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h3>文字サイズ</h3>
+          <div class="font-seg" id="setFontSeg" role="group" aria-label="文字サイズを選ぶ">
+            <button type="button" data-fontscale="0.9" aria-pressed="false" style="font-size:13px">小</button>
+            <button type="button" data-fontscale="1" aria-pressed="true" style="font-size:15px">標準</button>
+            <button type="button" data-fontscale="1.1" aria-pressed="false" style="font-size:17px">大</button>
+            <button type="button" data-fontscale="1.2" aria-pressed="false" style="font-size:19px">特大</button>
+          </div>
+        </section>
+
+        <section>
+          <h3>デスクトップ</h3>
+          <div class="settings-card">
+            <div class="settings-row">
+              <div class="sr-main">
+                <div class="sr-name">ウィジェット</div>
+                <div class="sr-sub">テストと今日の予定のウィジェットを表示します</div>
+              </div>
+              <button type="button" class="os-switch" id="setWidgets" role="switch" aria-checked="true" aria-label="ウィジェットを表示"></button>
+            </div>
+            <div class="settings-row">
+              <div class="sr-main">
+                <div class="sr-name">集中モード</div>
+                <div class="sr-sub">通知バッジとウィジェットを隠して、勉強に集中できます</div>
+              </div>
+              <button type="button" class="os-switch" id="setFocus" role="switch" aria-checked="false" aria-label="集中モード"></button>
+            </div>
+            <div class="settings-row">
+              <div class="sr-main">
+                <div class="sr-name">ロック画面</div>
+                <div class="sr-sub">開いた直後に時計のロック画面を表示します</div>
+              </div>
+              <button type="button" class="os-switch" id="setLock" role="switch" aria-checked="true" aria-label="ロック画面を表示"></button>
+            </div>
+          </div>
+          <p class="app-note" style="margin-top:12px">デスクトップとドックのアイコンは、ドラッグ（スマホは長押ししてドラッグ）で並び替えできます。デスクトップを右クリック（長押し）すると、壁紙変更などのメニューが出ます。</p>
+        </section>
+
+        <section>
+          <h3>その他</h3>
+          <div class="settings-actions">
+            <button type="button" class="ghost" id="setResetOrder">アイコンの並びをリセット</button>
+            <button type="button" class="ghost" id="setReload">ページを再読み込み</button>
+          </div>
+          <p class="app-note" data-save-note style="margin-top:12px"><b>設定はブラウザに自動保存されます。</b>同じ端末・同じブラウザなら次回も残ります。</p>
+          <p class="app-status" id="setStatus" aria-live="polite"></p>
+        </section>
+      </div>
+    </div>
+    <div class="resize-handle" data-resize aria-hidden="true"></div>
+  </section>
+
   <nav class="dock" aria-label="ドック">
     <button type="button" data-open="drill" data-label="過去問ドリル" aria-label="過去問ドリルを開く">
       <span class="icon-tile drill"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M32 17c-5-4.4-12-5.6-19-4v34c7-1.6 14-.4 19 4 5-4.4 12-5.6 19-4V13c-7-1.6-14-.4-19 4z" fill="rgba(255,255,255,.16)"/><path d="M32 17v34"/><path d="M19 21c3-.5 5.5-.2 8 1M19 29c3-.5 5.5-.2 8 1M37 22c2.5-1.2 5-1.5 8-1M37 30c2.5-1.2 5-1.5 8-1"/></svg></span>
@@ -2965,12 +3512,92 @@
       <span class="icon-tile records"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 52h40"/><rect x="17" y="36" width="7" height="14" rx="2" fill="rgba(255,255,255,.85)" stroke="none"/><rect x="28.5" y="27" width="7" height="23" rx="2" fill="rgba(255,255,255,.85)" stroke="none"/><rect x="40" y="18" width="7" height="32" rx="2" fill="#fff" stroke="none"/><path d="M16 30l11-8 9 4 12-11"/></svg></span>
       <span class="run-dot" aria-hidden="true"></span>
     </button>
+    <button type="button" data-open="settings" data-label="設定" aria-label="設定を開く">
+      <span class="icon-tile settings"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="8" fill="rgba(255,255,255,.25)"/><path d="M32 7v9M32 48v9M7 32h9M48 32h9M14.3 14.3l6.4 6.4M43.3 43.3l6.4 6.4M49.7 14.3l-6.4 6.4M20.7 43.3l-6.4 6.4"/></svg></span>
+      <span class="run-dot" aria-hidden="true"></span>
+    </button>
     <span class="dock-sep" aria-hidden="true"></span>
     <button type="button" id="showDesktopBtn" data-label="デスクトップを表示" aria-label="すべてのウィンドウを最小化してデスクトップを表示">
       <span class="icon-tile show-desktop"><svg viewBox="0 0 64 64" fill="rgba(255,255,255,.28)" stroke="#fff" stroke-width="3.2" stroke-linejoin="round" aria-hidden="true"><rect x="13" y="13" width="17" height="17" rx="4"/><rect x="34" y="13" width="17" height="17" rx="4"/><rect x="13" y="34" width="17" height="17" rx="4"/><rect x="34" y="34" width="17" height="17" rx="4"/></svg></span>
       <span class="run-dot" aria-hidden="true"></span>
     </button>
   </nav>
+
+  <!-- ===== OSパネル：Spotlight検索 ===== -->
+  <div class="spotlight" id="spotlight" role="dialog" aria-label="Spotlight検索" aria-hidden="true">
+    <div class="spotlight-field">
+      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" aria-hidden="true"><circle cx="28" cy="28" r="16"/><path d="M40 40l13 13"/></svg>
+      <input id="spotlightInput" type="text" placeholder="Spotlight検索" aria-label="アプリ・単元・メモ・予定を検索" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    </div>
+    <div class="spotlight-results" id="spotlightResults" role="listbox" aria-label="検索結果"></div>
+    <div class="spotlight-foot"><span>↑↓ 選択</span><span>Enter 開く</span><span>Esc 閉じる</span><span>⌘K / Ctrl+K で開閉</span></div>
+  </div>
+
+  <!-- ===== OSパネル：通知センター ===== -->
+  <section class="os-panel" id="notifPanel" role="dialog" aria-label="通知センター" aria-hidden="true">
+    <div class="os-panel-head">
+      <h2>通知センター</h2>
+      <span class="spacer"></span>
+      <button type="button" class="os-panel-close" data-os-close aria-label="通知センターを閉じる">×</button>
+    </div>
+    <p class="os-panel-sub" id="notifDate"></p>
+    <div id="notifBody"></div>
+  </section>
+
+  <!-- ===== OSパネル：コントロールセンター ===== -->
+  <section class="os-panel" id="controlPanel" role="dialog" aria-label="コントロールセンター" aria-hidden="true">
+    <div class="os-panel-head">
+      <h2>コントロールセンター</h2>
+      <span class="spacer"></span>
+      <button type="button" class="os-panel-close" data-os-close aria-label="コントロールセンターを閉じる">×</button>
+    </div>
+    <p class="os-panel-sub">表示と集中の切り替え、タイマーの開始ができます。</p>
+    <div class="cc-grid">
+      <button type="button" class="cc-tile" id="ccDark" aria-pressed="false">
+        <span class="cc-ico"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M44 40A20 20 0 1 1 24 12a16 16 0 0 0 20 28z"/></svg></span>
+        <span class="cc-name">ダークモード</span>
+        <span class="cc-state" data-cc-state>オフ</span>
+      </button>
+      <button type="button" class="cc-tile" id="ccFocus" aria-pressed="false">
+        <span class="cc-ico"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" aria-hidden="true"><circle cx="32" cy="32" r="20"/><circle cx="32" cy="32" r="5" fill="currentColor" stroke="none"/></svg></span>
+        <span class="cc-name">集中モード</span>
+        <span class="cc-state" data-cc-state>オフ</span>
+      </button>
+      <button type="button" class="cc-tile" id="ccWidgets" aria-pressed="true">
+        <span class="cc-ico"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="round" aria-hidden="true"><rect x="10" y="10" width="20" height="20" rx="5"/><rect x="36" y="10" width="18" height="30" rx="5"/><rect x="10" y="36" width="20" height="18" rx="5"/><rect x="36" y="46" width="18" height="8" rx="4"/></svg></span>
+        <span class="cc-name">ウィジェット</span>
+        <span class="cc-state" data-cc-state>オン</span>
+      </button>
+      <button type="button" class="cc-tile" id="ccSpotlight">
+        <span class="cc-ico"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" aria-hidden="true"><circle cx="28" cy="28" r="16"/><path d="M40 40l13 13"/></svg></span>
+        <span class="cc-name">Spotlight検索</span>
+        <span class="cc-state">アプリ・単元・予定</span>
+      </button>
+    </div>
+    <div class="cc-row">
+      <div class="cc-row-head">
+        <span class="cc-name">明るさ</span>
+        <span class="cc-val" id="ccBrightnessVal">100%</span>
+      </div>
+      <input type="range" class="cc-slider" id="ccBrightness" min="40" max="100" step="1" value="100" aria-label="明るさ">
+    </div>
+    <div class="cc-row">
+      <div class="cc-row-head">
+        <span class="cc-name">タイマー</span>
+        <span class="cc-val" id="ccTimerState">勉強の準備OK</span>
+      </div>
+      <div class="cc-timer-btns">
+        <button type="button" class="primary" id="ccTimer25">勉強25分を開始</button>
+        <button type="button" class="ghost" id="ccTimer5">休憩5分</button>
+      </div>
+    </div>
+    <div class="cc-timer-btns">
+      <button type="button" class="ghost" id="ccOpenSettings">設定を開く</button>
+      <button type="button" class="ghost" id="ccLockScreen">ロック画面</button>
+    </div>
+  </section>
+
+  <div class="os-context" id="osContextMenu" role="menu" aria-label="デスクトップメニュー"></div>
 
 </div>
 
@@ -3223,7 +3850,8 @@ var Store = (function(){
     return {v:1, drill:[], kanken:[], memo:"", todo:[], todoNextId:1, words:{}, wordsDeck:"english",
             timetable:{}, timetableTimes:["08:50","09:50","10:50","11:50","13:40","14:40","15:40"],
             events:[], eventNextId:1,
-            schoolEvents:null, schoolNextId:1, schoolSeedVersion:0, schoolDeletedSeedIds:[]};
+            schoolEvents:null, schoolNextId:1, schoolSeedVersion:0, schoolDeletedSeedIds:[],
+            os:null};
   }
   var backend = null;
   try{
@@ -6073,6 +6701,7 @@ var APPS = {
   school:{el:$("winSchool"), title:"学校の予定", minW:380, minH:520}
   ,kanken:{el:$("winKanken"), title:"漢検対策", minW:360, minH:480}
   ,records:{el:$("winRecords"), title:"学習記録", minW:340, minH:420}
+  ,settings:{el:$("winSettings"), title:"設定", minW:340, minH:440}
 };
 var zTop = 10;
 var currentAppKey = null;
@@ -6536,8 +7165,13 @@ Object.keys(APPS).forEach(function(key){
   function pad(n){ return ("0" + n).slice(-2); }
   function tick(){
     var now = new Date();
-    el.textContent = (now.getMonth()+1) + "月" + now.getDate() + "日（" +
-      days[now.getDay()] + "） " + pad(now.getHours()) + ":" + pad(now.getMinutes()) + ":" + pad(now.getSeconds());
+    if(window.innerWidth <= 700){
+      el.textContent = (now.getMonth()+1) + "/" + now.getDate() + "（" +
+        days[now.getDay()] + "）" + pad(now.getHours()) + ":" + pad(now.getMinutes());
+    }else{
+      el.textContent = (now.getMonth()+1) + "月" + now.getDate() + "日（" +
+        days[now.getDay()] + "） " + pad(now.getHours()) + ":" + pad(now.getMinutes()) + ":" + pad(now.getSeconds());
+    }
   }
   tick();
   setInterval(tick, 250); /* 秒表示がずれないよう細かく更新する */
@@ -12620,6 +13254,1079 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     setMode(false);
     startQuiz(shuffle(list));
   };
+})();
+</script>
+<script>
+"use strict";
+/* ============================================================
+   OSレイヤー
+   設定（壁紙・アクセント・文字サイズ・ダークモード）／
+   Spotlight検索／通知センター／コントロールセンター／
+   ロック画面／アイコン並び替え／右クリックメニュー。
+   設定と並び順は既存の Store（ブラウザ保存）に os として保存する。
+   ============================================================ */
+(function(){
+  var desktop = document.getElementById("desktop");
+  if(!desktop || typeof Store === "undefined") return;
+
+  function el(id){ return document.getElementById(id); }
+  function escHtml(s){
+    return String(s).replace(/[&<>"]/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];
+    });
+  }
+  var DOW = ["日","月","火","水","木","金","土"];
+  function pad(n){ return ("0" + n).slice(-2); }
+  function startOfDay(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function parseDateKey(key){
+    if(typeof key !== "string") return null;
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key);
+    if(!m) return null;
+    var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function dateKeyOf(d){
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  function diffDays(from, to){
+    return Math.round((startOfDay(to) - startOfDay(from)) / 86400000);
+  }
+  function dateLabel(d){
+    return (d.getMonth() + 1) + "月" + d.getDate() + "日（" + DOW[d.getDay()] + "）";
+  }
+  function gateLocked(){
+    var g = el("gateOverlay");
+    return !!(g && !g.classList.contains("gate-hidden"));
+  }
+
+  /* ---------- 設定の保存 ---------- */
+  var OS_DEFAULTS = {
+    wallpaper:"aurora", accent:"blue", fontScale:1, dark:false,
+    brightness:100, focus:false, widgets:true, lockScreen:true,
+    iconOrder:[], dockOrder:[]
+  };
+  var WALLPAPERS = ["aurora","sky","mint","sunset","lavender","graphite"];
+  var WALLPAPER_NAMES = {aurora:"オーロラ", sky:"青空", mint:"ミント",
+    sunset:"夕焼け", lavender:"ラベンダー", graphite:"グラファイト"};
+  var ACCENTS = {
+    blue:  {main:"#0071e3", hover:"#0077ed", rgb:"0,113,227"},
+    purple:{main:"#7d3ff2", hover:"#8b52f5", rgb:"125,63,242"},
+    pink:  {main:"#e93d82", hover:"#ef5a96", rgb:"233,61,130"},
+    orange:{main:"#d95f00", hover:"#e86f12", rgb:"217,95,0"},
+    green: {main:"#1f8a3d", hover:"#279c48", rgb:"31,138,61"},
+    teal:  {main:"#0a7ea4", hover:"#1290b8", rgb:"10,126,164"}
+  };
+  function loadOs(){
+    var raw = (Store.data.os && typeof Store.data.os === "object") ? Store.data.os : {};
+    var os = {};
+    Object.keys(OS_DEFAULTS).forEach(function(k){
+      os[k] = raw[k] !== undefined ? raw[k] : OS_DEFAULTS[k];
+    });
+    if(WALLPAPERS.indexOf(os.wallpaper) < 0) os.wallpaper = "aurora";
+    if(!ACCENTS[os.accent]) os.accent = "blue";
+    if([0.9, 1, 1.1, 1.2].indexOf(Number(os.fontScale)) < 0) os.fontScale = 1;
+    os.fontScale = Number(os.fontScale);
+    os.brightness = Math.min(100, Math.max(40, Number(os.brightness) || 100));
+    os.dark = !!os.dark; os.focus = !!os.focus;
+    os.widgets = os.widgets !== false;
+    os.lockScreen = os.lockScreen !== false;
+    if(!Array.isArray(os.iconOrder)) os.iconOrder = [];
+    if(!Array.isArray(os.dockOrder)) os.dockOrder = [];
+    Store.data.os = os;
+    return os;
+  }
+  var os = loadOs();
+  function saveOs(){
+    Store.data.os = os;
+    Store.save();
+    var st = el("setStatus");
+    if(st && Store.persistent) st.textContent = "設定をブラウザに保存しました。";
+  }
+
+  /* ---------- アイコンの並び順（復元用に初期順を覚える） ---------- */
+  var iconsBox = desktop.querySelector(".desktop-icons");
+  var dockBox = desktop.querySelector(".dock");
+  function orderOf(container, selector){
+    var out = [];
+    container.querySelectorAll(selector).forEach(function(n){
+      out.push(n.getAttribute("data-open"));
+    });
+    return out;
+  }
+  var DEFAULT_ICON_ORDER = iconsBox ? orderOf(iconsBox, ".app-icon") : [];
+  var DEFAULT_DOCK_ORDER = dockBox ? orderOf(dockBox, "button[data-open]") : [];
+  function applyOrder(container, selector, order, endAnchor){
+    if(!container || !order || !order.length) return;
+    var nodes = {};
+    container.querySelectorAll(selector).forEach(function(n){
+      nodes[n.getAttribute("data-open")] = n;
+    });
+    order.forEach(function(key){
+      var n = nodes[key];
+      if(n){
+        if(endAnchor) container.insertBefore(n, endAnchor);
+        else container.appendChild(n);
+        delete nodes[key];
+      }
+    });
+    /* 保存後に増えたアプリは末尾（ドックは区切り線の前）に残す */
+    Object.keys(nodes).forEach(function(key){
+      if(endAnchor) container.insertBefore(nodes[key], endAnchor);
+      else container.appendChild(nodes[key]);
+    });
+  }
+  function dockSep(){ return dockBox ? dockBox.querySelector(".dock-sep") : null; }
+  function restoreOrders(){
+    applyOrder(iconsBox, ".app-icon", os.iconOrder, null);
+    applyOrder(dockBox, "button[data-open]", os.dockOrder, dockSep());
+  }
+
+  /* ---------- 通知データ（通知センター・バッジ・ロック画面で共用） ---------- */
+  var TEST_DATE = new Date(2027, 1, 8); /* 学習の診断 */
+  function calendarEvents(){
+    return (Array.isArray(Store.data.events) ? Store.data.events : []).filter(function(ev){
+      return ev && typeof ev.title === "string" && ev.title.trim() && parseDateKey(ev.date);
+    });
+  }
+  function schoolEvents(){
+    return (Array.isArray(Store.data.schoolEvents) ? Store.data.schoolEvents : []).filter(function(it){
+      return it && typeof it.title === "string" && it.title.trim() && parseDateKey(it.date);
+    });
+  }
+  function openTodos(){
+    return (Array.isArray(Store.data.todo) ? Store.data.todo : []).filter(function(it){
+      return it && typeof it.title === "string" && it.title.trim() && !it.done;
+    }).sort(function(a, b){
+      var da = parseDateKey(a.due), db = parseDateKey(b.due);
+      if(da && db) return da - db;
+      if(da) return -1;
+      if(db) return 1;
+      return (Number(a.id) || 0) - (Number(b.id) || 0);
+    });
+  }
+  function nextTest(today){
+    var best = null;
+    if(diffDays(today, TEST_DATE) >= 0){
+      best = {date:TEST_DATE, title:"学習の診断", app:"range", sub:"5教科"};
+    }
+    schoolEvents().forEach(function(it){
+      var d = parseDateKey(it.date);
+      if(diffDays(today, d) < 0) return;
+      if(it.category !== "テスト" && !/テスト|診断|模試/.test(it.title)) return;
+      if(!best || d < best.date){
+        best = {date:d, title:it.title.trim(), app:"school", sub:it.category || "学校の予定"};
+      }
+    });
+    return best;
+  }
+  function nextLesson(now){
+    var dow = now.getDay();
+    if(dow < 1 || dow > 5) return null;
+    var table = (Store.data.timetable && typeof Store.data.timetable === "object")
+      ? Store.data.timetable : {};
+    var defaults = ["08:50","09:50","10:50","11:50","13:40","14:40","15:40"];
+    var nowMin = now.getHours() * 60 + now.getMinutes();
+    for(var p = 1; p <= 7; p++){
+      var subj = table[dow + "-" + p];
+      if(typeof subj !== "string" || !subj.trim()) continue;
+      var t = (Store.data.timetableTimes || [])[p - 1];
+      if(!(typeof t === "string" && /^\d{2}:\d{2}$/.test(t))) t = defaults[p - 1];
+      var start = Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+      if(start > nowMin){
+        return {period:p, subject:subj.trim(), time:t};
+      }
+      if(nowMin >= start && nowMin < start + 50){
+        return {period:p, subject:subj.trim(), time:t, current:true};
+      }
+    }
+    return null;
+  }
+  function buildNotifications(){
+    var now = new Date();
+    var today = startOfDay(now);
+    var tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+    var items = [];
+    var lesson = nextLesson(now);
+    if(lesson){
+      items.push({app:"timetable", appName:"時間割",
+        title:(lesson.current ? "いまは" : "次は") + lesson.period + "時間目・" + lesson.subject,
+        sub:lesson.time + "開始", when:lesson.current ? "いま" : lesson.time});
+    }
+    [{label:"今日", date:today}, {label:"明日", date:tomorrow}].forEach(function(day){
+      var key = dateKeyOf(day.date);
+      calendarEvents().filter(function(ev){ return ev.date === key; })
+        .sort(function(a, b){
+          var ta = a.time || "", tb = b.time || "";
+          return ta < tb ? -1 : (ta > tb ? 1 : 0);
+        })
+        .forEach(function(ev){
+          items.push({app:"calendar", appName:"カレンダー", title:ev.title.trim(),
+            sub:(ev.memo || "").trim() || (day.label + "の予定"),
+            when:day.label + (ev.time ? " " + ev.time : ""),
+            urgent:day.label === "今日"});
+        });
+      schoolEvents().filter(function(it){ return it.date === key; })
+        .forEach(function(it){
+          items.push({app:"school", appName:"学校の予定", title:it.title.trim(),
+            sub:(it.category || "") + ((it.memo || "").trim() ? "・" + it.memo.trim() : ""),
+            when:day.label, urgent:day.label === "今日"});
+        });
+    });
+    openTodos().slice(0, 5).forEach(function(it){
+      var due = parseDateKey(it.due);
+      var when = "", urgent = false;
+      if(due){
+        var diff = diffDays(today, due);
+        urgent = diff <= 1;
+        when = diff < 0 ? (-diff) + "日過ぎてる"
+          : diff === 0 ? "今日まで"
+          : diff === 1 ? "明日まで"
+          : (due.getMonth() + 1) + "/" + due.getDate() + "まで";
+      }
+      items.push({app:"todo", appName:"提出物チェック",
+        title:((typeof it.subject === "string" && it.subject) ? it.subject + "・" : "") + it.title.trim(),
+        sub:"未完了の提出物", when:when, urgent:urgent});
+    });
+    var test = nextTest(today);
+    if(test){
+      var d = diffDays(today, test.date);
+      items.push({app:test.app, appName:"テスト",
+        title:test.title + (d === 0 ? "は今日" : d === 1 ? "は明日" : "まであと" + d + "日"),
+        sub:dateLabel(test.date) + "・" + test.sub,
+        when:d === 0 ? "今日" : "あと" + d + "日", urgent:d <= 3});
+    }
+    return items;
+  }
+  function urgentCount(){
+    var today = startOfDay(new Date());
+    var n = 0;
+    var todayKey = dateKeyOf(today);
+    calendarEvents().forEach(function(ev){ if(ev.date === todayKey) n++; });
+    schoolEvents().forEach(function(it){ if(it.date === todayKey) n++; });
+    openTodos().forEach(function(it){
+      var due = parseDateKey(it.due);
+      if(due && diffDays(today, due) <= 1) n++;
+    });
+    var test = nextTest(today);
+    if(test && diffDays(today, test.date) <= 7) n++;
+    return n;
+  }
+  function updateBadge(){
+    var badge = el("notifBadge");
+    if(!badge) return;
+    var n = urgentCount();
+    badge.textContent = n > 99 ? "99" : String(n);
+    badge.style.display = n > 0 ? "" : "none";
+  }
+
+  /* ---------- 外観の反映 ---------- */
+  function applyAppearance(){
+    document.body.setAttribute("data-wallpaper", os.wallpaper);
+    document.body.classList.toggle("os-dark", os.dark);
+    document.body.classList.toggle("os-focus", os.focus);
+    document.body.classList.toggle("os-no-widgets", !os.widgets);
+    document.body.style.setProperty("--os-font-scale", String(os.fontScale));
+    var acc = ACCENTS[os.accent];
+    var root = document.documentElement.style;
+    root.setProperty("--blue", acc.main);
+    root.setProperty("--btn", acc.main);
+    root.setProperty("--btn-hover", acc.hover);
+    root.setProperty("--blue-tint", "rgba(" + acc.rgb + (os.dark ? ",.24)" : ",.10)"));
+    var dim = el("osDim");
+    if(dim) dim.style.opacity = String((100 - os.brightness) / 100 * 0.55);
+    syncControls();
+    updateBadge();
+  }
+  function setSwitch(id, on){
+    var n = el(id);
+    if(n) n.setAttribute("aria-checked", String(!!on));
+  }
+  function setTile(id, on){
+    var n = el(id);
+    if(!n) return;
+    n.setAttribute("aria-pressed", String(!!on));
+    var st = n.querySelector("[data-cc-state]");
+    if(st) st.textContent = on ? "オン" : "オフ";
+  }
+  function syncControls(){
+    document.querySelectorAll("#setWallpaperGrid [data-wallpaper]").forEach(function(b){
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-wallpaper") === os.wallpaper));
+    });
+    document.querySelectorAll("#setAccentRow [data-accent]").forEach(function(b){
+      var on = b.getAttribute("data-accent") === os.accent;
+      b.setAttribute("aria-pressed", String(on));
+      b.textContent = on ? "✓" : "";
+    });
+    document.querySelectorAll("#setFontSeg [data-fontscale]").forEach(function(b){
+      b.setAttribute("aria-pressed",
+        String(Number(b.getAttribute("data-fontscale")) === os.fontScale));
+    });
+    setSwitch("setDark", os.dark);
+    setSwitch("setWidgets", os.widgets);
+    setSwitch("setFocus", os.focus);
+    setSwitch("setLock", os.lockScreen);
+    setTile("ccDark", os.dark);
+    setTile("ccFocus", os.focus);
+    setTile("ccWidgets", os.widgets);
+    ["setBrightness", "ccBrightness"].forEach(function(id){
+      var n = el(id);
+      if(n && Number(n.value) !== os.brightness) n.value = String(os.brightness);
+    });
+    var bv = el("ccBrightnessVal");
+    if(bv) bv.textContent = os.brightness + "%";
+  }
+  function update(patch){
+    Object.keys(patch).forEach(function(k){ os[k] = patch[k]; });
+    applyAppearance();
+    saveOs();
+  }
+
+  /* ---------- パネルの開閉 ---------- */
+  var panels = {
+    spotlight: el("spotlight"),
+    notif: el("notifPanel"),
+    control: el("controlPanel")
+  };
+  var statusBtns = {
+    spotlight: el("statusSpotlight"),
+    notif: el("statusNotif"),
+    control: el("statusControl")
+  };
+  var openPanelName = null;
+  function closePanels(){
+    Object.keys(panels).forEach(function(k){
+      if(panels[k]){
+        panels[k].classList.remove("open");
+        panels[k].setAttribute("aria-hidden", "true");
+      }
+      if(statusBtns[k]) statusBtns[k].setAttribute("aria-expanded", "false");
+    });
+    openPanelName = null;
+    hideContextMenu();
+  }
+  function togglePanel(name){
+    if(gateLocked() || lockVisible()) return;
+    var was = openPanelName === name;
+    closePanels();
+    if(was) return;
+    var panel = panels[name];
+    if(!panel) return;
+    panel.classList.add("open");
+    panel.setAttribute("aria-hidden", "false");
+    if(statusBtns[name]) statusBtns[name].setAttribute("aria-expanded", "true");
+    openPanelName = name;
+    if(name === "notif") renderNotifications();
+    if(name === "control") syncTimerState();
+    if(name === "spotlight"){
+      renderSpotlight("");
+      var input = el("spotlightInput");
+      if(input){
+        input.value = "";
+        setTimeout(function(){ input.focus(); }, 30);
+      }
+    }
+  }
+  Object.keys(statusBtns).forEach(function(k){
+    if(statusBtns[k]){
+      statusBtns[k].addEventListener("click", function(e){
+        e.stopPropagation();
+        togglePanel(k);
+      });
+    }
+  });
+  var clockBtn = el("menuClock");
+  if(clockBtn){
+    clockBtn.addEventListener("click", function(e){
+      e.stopPropagation();
+      togglePanel("notif");
+    });
+  }
+  document.querySelectorAll("[data-os-close]").forEach(function(b){
+    b.addEventListener("click", closePanels);
+  });
+  document.addEventListener("pointerdown", function(e){
+    if(!openPanelName) return;
+    var panel = panels[openPanelName];
+    if(panel && !panel.contains(e.target) &&
+       !(statusBtns[openPanelName] && statusBtns[openPanelName].contains(e.target)) &&
+       e.target !== clockBtn){
+      closePanels();
+    }
+  }, true);
+  document.addEventListener("keydown", function(e){
+    if((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K")){
+      e.preventDefault();
+      togglePanel("spotlight");
+    }else if(e.key === "Escape"){
+      closePanels();
+    }
+  });
+
+  /* ---------- 通知センター ---------- */
+  function tileHtml(appKey){
+    var src = desktop.querySelector('.app-icon[data-open="' + appKey + '"] .icon-tile') ||
+              desktop.querySelector('.dock [data-open="' + appKey + '"] .icon-tile');
+    if(src) return src.outerHTML;
+    return '<span class="icon-tile settings" aria-hidden="true"></span>';
+  }
+  function renderNotifications(){
+    var body = el("notifBody");
+    if(!body) return;
+    var now = new Date();
+    el("notifDate").textContent = dateLabel(now) + "の通知";
+    if(os.focus){
+      body.innerHTML =
+        '<div class="notif-focus"><b>集中モード中です。</b><br>' +
+        "通知とウィジェットは隠れています。勉強が終わったらオフにしてください。" +
+        '<br><button type="button" class="primary" id="notifFocusOff">集中モードをオフにする</button></div>';
+      var off = el("notifFocusOff");
+      if(off) off.addEventListener("click", function(){
+        update({focus:false});
+        renderNotifications();
+      });
+      return;
+    }
+    var items = buildNotifications();
+    if(!items.length){
+      body.innerHTML = '<p class="notif-empty">新しい通知はありません。<br>' +
+        "カレンダー・提出物・学校の予定を入れると、ここにまとめて出ます。</p>";
+      return;
+    }
+    body.innerHTML = '<div class="notif-list">' + items.map(function(it, i){
+      return '<button type="button" class="notif-card" data-notif="' + i + '">' +
+        tileHtml(it.app) +
+        '<span class="notif-main">' +
+          '<span class="notif-app">' + escHtml(it.appName) + "</span>" +
+          '<span class="notif-title" style="display:block">' + escHtml(it.title) + "</span>" +
+          (it.sub ? '<span class="notif-sub" style="display:block">' + escHtml(it.sub) + "</span>" : "") +
+        "</span>" +
+        (it.when ? '<span class="notif-when' + (it.urgent ? " urgent" : "") + '">' +
+          escHtml(it.when) + "</span>" : "") +
+        "</button>";
+    }).join("") + "</div>";
+    body.querySelectorAll("[data-notif]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var it = items[Number(btn.getAttribute("data-notif"))];
+        closePanels();
+        if(it && typeof openApp === "function") openApp(it.app);
+      });
+    });
+  }
+
+  /* ---------- コントロールセンター ---------- */
+  function syncTimerState(){
+    var st = el("ccTimerState");
+    var rem = el("timerRemaining"), state = el("timerState");
+    if(st && rem && state){
+      st.textContent = state.textContent + "・残り" + rem.textContent;
+    }
+  }
+  function startTimer(minutes){
+    closePanels();
+    if(typeof openApp === "function") openApp("timer");
+    var toggle = el("timerToggleBtn");
+    if(!toggle) return;
+    if(toggle.textContent === "一時停止") return; /* 実行中はそのまま */
+    var preset = el(minutes === 5 ? "timerBreakBtn" : "timerFocusBtn");
+    if(preset && !preset.disabled) preset.click();
+    toggle.click();
+  }
+  var ccDark = el("ccDark"), ccFocus = el("ccFocus"), ccWidgets = el("ccWidgets");
+  if(ccDark) ccDark.addEventListener("click", function(){ update({dark:!os.dark}); });
+  if(ccFocus) ccFocus.addEventListener("click", function(){ update({focus:!os.focus}); });
+  if(ccWidgets) ccWidgets.addEventListener("click", function(){ update({widgets:!os.widgets}); });
+  var ccSpot = el("ccSpotlight");
+  if(ccSpot) ccSpot.addEventListener("click", function(){ togglePanel("spotlight"); });
+  var ccBright = el("ccBrightness");
+  if(ccBright) ccBright.addEventListener("input", function(){
+    update({brightness:Number(ccBright.value)});
+  });
+  var ccT25 = el("ccTimer25"), ccT5 = el("ccTimer5");
+  if(ccT25) ccT25.addEventListener("click", function(){ startTimer(25); });
+  if(ccT5) ccT5.addEventListener("click", function(){ startTimer(5); });
+  var ccSettings = el("ccOpenSettings");
+  if(ccSettings) ccSettings.addEventListener("click", function(){
+    closePanels();
+    if(typeof openApp === "function") openApp("settings");
+  });
+  var ccLock = el("ccLockScreen");
+  if(ccLock) ccLock.addEventListener("click", function(){
+    closePanels();
+    showLockScreen();
+  });
+
+  /* ---------- 設定アプリ ---------- */
+  document.querySelectorAll("#setWallpaperGrid [data-wallpaper]").forEach(function(b){
+    b.addEventListener("click", function(){
+      update({wallpaper:b.getAttribute("data-wallpaper")});
+    });
+  });
+  document.querySelectorAll("#setAccentRow [data-accent]").forEach(function(b){
+    b.addEventListener("click", function(){
+      update({accent:b.getAttribute("data-accent")});
+    });
+  });
+  document.querySelectorAll("#setFontSeg [data-fontscale]").forEach(function(b){
+    b.addEventListener("click", function(){
+      update({fontScale:Number(b.getAttribute("data-fontscale"))});
+    });
+  });
+  [["setDark","dark"],["setWidgets","widgets"],["setFocus","focus"],["setLock","lockScreen"]]
+    .forEach(function(pair){
+      var n = el(pair[0]);
+      if(n) n.addEventListener("click", function(){
+        var patch = {};
+        patch[pair[1]] = !os[pair[1]];
+        update(patch);
+      });
+    });
+  var setBright = el("setBrightness");
+  if(setBright) setBright.addEventListener("input", function(){
+    update({brightness:Number(setBright.value)});
+  });
+  var resetOrder = el("setResetOrder");
+  if(resetOrder) resetOrder.addEventListener("click", function(){
+    os.iconOrder = DEFAULT_ICON_ORDER.slice();
+    os.dockOrder = DEFAULT_DOCK_ORDER.slice();
+    restoreOrders();
+    saveOs();
+    var st = el("setStatus");
+    if(st) st.textContent = "アイコンの並びを最初の順に戻しました。";
+  });
+  var reloadBtn = el("setReload");
+  if(reloadBtn) reloadBtn.addEventListener("click", function(){
+    window.location.reload();
+  });
+
+  /* メニューバーからの追加アクション */
+  document.addEventListener("click", function(e){
+    var btn = e.target.closest ? e.target.closest("[data-menu-action]") : null;
+    if(!btn) return;
+    var act = btn.getAttribute("data-menu-action");
+    if(act === "spotlight") togglePanel("spotlight");
+    else if(act === "toggle-widgets") update({widgets:!os.widgets});
+    else if(act === "toggle-focus") update({focus:!os.focus});
+    else if(act === "open-settings"){
+      if(typeof openApp === "function") openApp("settings");
+    }
+  });
+
+  /* ---------- Spotlight検索 ---------- */
+  var APP_ALIASES = {
+    drill:"過去問 ドリル 問題 演習", range:"テスト範囲 学習の診断",
+    memo:"メモ ノート", calc:"電卓 計算", timer:"タイマー ポモドーロ 勉強時間",
+    words:"単語帳 英単語 漢字", todo:"提出物 宿題 チェック",
+    units:"単位変換 換算", graph:"グラフ 関数", calendar:"カレンダー 予定",
+    timetable:"時間割 授業", school:"学校の予定 行事 テスト",
+    kanken:"漢検 漢字検定", records:"学習記録 履歴 苦手", settings:"設定 壁紙 表示"
+  };
+  function normalize(s){
+    return String(s).toLowerCase().replace(/[\u30a1-\u30f6]/g, function(c){
+      return String.fromCharCode(c.charCodeAt(0) - 0x60);
+    }).replace(/\s+/g, "");
+  }
+  function buildSpotlightIndex(){
+    var items = [];
+    if(typeof APPS !== "undefined"){
+      Object.keys(APPS).forEach(function(key){
+        var icon = desktop.querySelector('.app-icon[data-open="' + key + '"] .icon-label');
+        var sub = "";
+        if(icon){
+          var small = icon.querySelector("small");
+          sub = small ? small.textContent : "";
+        }
+        items.push({kind:"アプリ", app:key, title:APPS[key].title, sub:sub,
+          hay:normalize(APPS[key].title + " " + sub + " " + (APP_ALIASES[key] || "")),
+          run:function(){ openApp(key); }});
+      });
+    }
+    if(typeof UNIT_GROUPS !== "undefined" && typeof SUBJECTS !== "undefined"){
+      SUBJECTS.forEach(function(subject){
+        [1, 2, 3].forEach(function(grade){
+          (UNIT_GROUPS[subject][grade] || []).forEach(function(group){
+            group[1].forEach(function(unit){
+              items.push({kind:"単元", app:"drill", title:unit,
+                sub:subject + "・中" + grade + "・" + group[0],
+                hay:normalize(unit + " " + subject + " 中" + grade + " " + group[0]),
+                run:(function(s, g, u){
+                  return function(){
+                    if(typeof state !== "undefined"){
+                      state.subject = s;
+                      state.grade = g;
+                      state.units = [u];
+                      if(typeof renderSetup === "function") renderSetup();
+                    }
+                    openApp("drill");
+                    var setup = el("setup"), quiz = el("quiz");
+                    if(setup && quiz && setup.classList.contains("hidden") &&
+                       quiz.classList.contains("hidden") && typeof show === "function"){
+                      show("setup");
+                    }
+                    var body = APPS.drill.el.querySelector(".window-body");
+                    if(body) body.scrollTop = 0;
+                  };
+                })(subject, grade, unit)});
+            });
+          });
+        });
+      });
+    }
+    var memo = typeof Store.data.memo === "string" ? Store.data.memo : "";
+    if(memo.trim()){
+      memo.split("\n").forEach(function(line){
+        var t = line.trim();
+        if(!t) return;
+        items.push({kind:"メモ", app:"memo",
+          title:t.length > 42 ? t.slice(0, 42) + "…" : t, sub:"メモ",
+          hay:normalize(t),
+          run:(function(text){
+            return function(){
+              openApp("memo");
+              setTimeout(function(){
+                var ta = el("memoText");
+                if(!ta) return;
+                ta.focus();
+                var idx = ta.value.indexOf(text);
+                if(idx >= 0 && ta.setSelectionRange){
+                  ta.setSelectionRange(idx, idx + text.length);
+                }
+              }, 60);
+            };
+          })(t)});
+      });
+    }
+    calendarEvents().forEach(function(ev){
+      var d = parseDateKey(ev.date);
+      items.push({kind:"予定", app:"calendar", title:ev.title.trim(),
+        sub:dateLabel(d) + (ev.time ? " " + ev.time : "") + "・カレンダー",
+        hay:normalize(ev.title + " " + (ev.memo || "")),
+        run:function(){ openApp("calendar"); }});
+    });
+    schoolEvents().forEach(function(it){
+      var d = parseDateKey(it.date);
+      items.push({kind:"予定", app:"school", title:it.title.trim(),
+        sub:dateLabel(d) + "・" + (it.category || "学校の予定"),
+        hay:normalize(it.title + " " + (it.category || "") + " " + (it.memo || "")),
+        run:function(){ openApp("school"); }});
+    });
+    openTodos().forEach(function(it){
+      var due = parseDateKey(it.due);
+      items.push({kind:"提出物", app:"todo",
+        title:((typeof it.subject === "string" && it.subject) ? it.subject + "・" : "") + it.title.trim(),
+        sub:(due ? dateLabel(due) + "まで・" : "") + "未完了の提出物",
+        hay:normalize(it.title + " " + (it.subject || "")),
+        run:function(){ openApp("todo"); }});
+    });
+    return items;
+  }
+  var spotlightItems = [];
+  var spotlightSel = 0;
+  function renderSpotlight(query){
+    var box = el("spotlightResults");
+    if(!box) return;
+    var q = normalize(query || "");
+    var all = buildSpotlightIndex();
+    var hits;
+    if(!q){
+      hits = all.filter(function(it){ return it.kind === "アプリ"; });
+    }else{
+      hits = all.filter(function(it){ return it.hay.indexOf(q) >= 0; })
+        .sort(function(a, b){
+          var sa = normalize(a.title).indexOf(q) === 0 ? 0 : 1;
+          var sb = normalize(b.title).indexOf(q) === 0 ? 0 : 1;
+          return sa - sb;
+        }).slice(0, 30);
+    }
+    spotlightItems = hits;
+    spotlightSel = 0;
+    if(!hits.length){
+      box.innerHTML = '<p class="spotlight-empty">「' + escHtml(query) +
+        "」に合うものが見つかりませんでした。<br>アプリ名・単元名・メモ・予定の言葉で探せます。</p>";
+      return;
+    }
+    var html = "", lastKind = null;
+    hits.forEach(function(it, i){
+      if(it.kind !== lastKind){
+        html += '<div class="spotlight-group">' + escHtml(it.kind) + "</div>";
+        lastKind = it.kind;
+      }
+      html += '<button type="button" class="spotlight-item' + (i === 0 ? " selected" : "") +
+        '" data-spot="' + i + '" role="option" aria-selected="' + (i === 0) + '">' +
+        tileHtml(it.app) +
+        '<span class="sp-main"><span class="sp-title" style="display:block">' +
+          escHtml(it.title) + "</span>" +
+          (it.sub ? '<span class="sp-sub" style="display:block">' + escHtml(it.sub) + "</span>" : "") +
+        "</span>" +
+        '<span class="sp-kind">' + escHtml(it.kind) + "</span></button>";
+    });
+    box.innerHTML = html;
+    box.querySelectorAll("[data-spot]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        runSpotlight(Number(btn.getAttribute("data-spot")));
+      });
+      btn.addEventListener("pointerenter", function(){
+        selectSpotlight(Number(btn.getAttribute("data-spot")));
+      });
+    });
+  }
+  function selectSpotlight(i){
+    if(!spotlightItems.length) return;
+    spotlightSel = Math.max(0, Math.min(spotlightItems.length - 1, i));
+    var box = el("spotlightResults");
+    box.querySelectorAll("[data-spot]").forEach(function(btn){
+      var on = Number(btn.getAttribute("data-spot")) === spotlightSel;
+      btn.classList.toggle("selected", on);
+      btn.setAttribute("aria-selected", String(on));
+      if(on && btn.scrollIntoView) btn.scrollIntoView({block:"nearest"});
+    });
+  }
+  function runSpotlight(i){
+    var it = spotlightItems[i];
+    if(!it) return;
+    closePanels();
+    it.run();
+  }
+  var spotInput = el("spotlightInput");
+  if(spotInput){
+    spotInput.addEventListener("input", function(){
+      renderSpotlight(spotInput.value);
+    });
+    spotInput.addEventListener("keydown", function(e){
+      if(e.key === "ArrowDown"){
+        e.preventDefault();
+        selectSpotlight(spotlightSel + 1);
+      }else if(e.key === "ArrowUp"){
+        e.preventDefault();
+        selectSpotlight(spotlightSel - 1);
+      }else if(e.key === "Enter"){
+        e.preventDefault();
+        runSpotlight(spotlightSel);
+      }
+    });
+  }
+
+  /* ---------- ロック画面 ---------- */
+  var lockScreen = el("lockScreen");
+  var lockDismissed = false;
+  function lockVisible(){
+    return !!(lockScreen && !lockScreen.classList.contains("os-lock-hidden") &&
+              !lockScreen.classList.contains("os-lock-dismissed"));
+  }
+  function updateLockClock(){
+    var now = new Date();
+    var d = el("lockDate"), t = el("lockTime"), s = el("lockSummary");
+    if(d) d.textContent = dateLabel(now);
+    if(t) t.textContent = now.getHours() + ":" + pad(now.getMinutes());
+    if(s){
+      var today = startOfDay(now);
+      var todayKey = dateKeyOf(today);
+      var todayCount = calendarEvents().filter(function(ev){ return ev.date === todayKey; }).length +
+        schoolEvents().filter(function(it){ return it.date === todayKey; }).length;
+      var todoCount = openTodos().length;
+      var test = nextTest(today);
+      var parts = [];
+      if(todayCount) parts.push("今日の予定 " + todayCount + "件");
+      if(todoCount) parts.push("未完了の提出物 " + todoCount + "件");
+      if(test){
+        var dd = diffDays(today, test.date);
+        parts.push(test.title + (dd === 0 ? "は今日" : "まであと" + dd + "日"));
+      }
+      s.textContent = parts.length ? parts.join("　・　") : "今日もがんばろう";
+    }
+  }
+  function dismissLock(){
+    if(!lockVisible() || gateLocked()) return;
+    lockDismissed = true;
+    lockScreen.classList.add("os-lock-dismissed");
+    setTimeout(function(){
+      lockScreen.classList.add("os-lock-hidden");
+      lockScreen.classList.remove("os-lock-dismissed");
+    }, 480);
+  }
+  function showLockScreen(){
+    if(!lockScreen) return;
+    lockDismissed = false;
+    updateLockClock();
+    lockScreen.classList.remove("os-lock-hidden", "os-lock-dismissed");
+    var hint = el("lockHint");
+    if(hint) setTimeout(function(){ hint.focus(); }, 40);
+  }
+  if(lockScreen){
+    if(!os.lockScreen) lockScreen.classList.add("os-lock-hidden");
+    updateLockClock();
+    setInterval(function(){ if(lockVisible()) updateLockClock(); }, 1000);
+    var lockStartY = null, lockMoved = false;
+    lockScreen.addEventListener("pointerdown", function(e){
+      lockStartY = e.clientY;
+      lockMoved = false;
+    });
+    lockScreen.addEventListener("pointermove", function(e){
+      if(lockStartY === null) return;
+      if(lockStartY - e.clientY > 48){
+        lockMoved = true;
+        dismissLock();
+      }
+    });
+    lockScreen.addEventListener("click", function(){
+      if(!lockMoved) dismissLock();
+      lockStartY = null;
+    });
+    document.addEventListener("keydown", function(e){
+      if(lockVisible() && !gateLocked() &&
+         (e.key === "Enter" || e.key === " " || e.key === "Escape")){
+        e.preventDefault();
+        dismissLock();
+      }
+    });
+  }
+
+  /* ---------- 右クリック（長押し）メニュー ---------- */
+  var contextMenu = el("osContextMenu");
+  function hideContextMenu(){
+    if(contextMenu) contextMenu.classList.remove("open");
+  }
+  function showContextMenu(x, y, items, head){
+    if(!contextMenu) return;
+    var html = head ? '<div class="ctx-head">' + escHtml(head) + "</div>" : "";
+    html += items.map(function(it, i){
+      if(it === "-") return "<hr>";
+      return '<button type="button" role="menuitem" data-ctx="' + i + '">' +
+        '<span class="ctx-check">' + (it.checked ? "✓" : "") + "</span>" +
+        "<span>" + escHtml(it.label) + "</span>" +
+        (it.sub ? '<span class="ctx-sub">' + escHtml(it.sub) + "</span>" : "") +
+        "</button>";
+    }).join("");
+    contextMenu.innerHTML = html;
+    contextMenu.classList.add("open");
+    var w = contextMenu.offsetWidth, h = contextMenu.offsetHeight;
+    contextMenu.style.left = Math.max(6, Math.min(x, window.innerWidth - w - 6)) + "px";
+    contextMenu.style.top = Math.max(6, Math.min(y, window.innerHeight - h - 6)) + "px";
+    contextMenu.querySelectorAll("[data-ctx]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var it = items[Number(btn.getAttribute("data-ctx"))];
+        hideContextMenu();
+        if(it && it.run) it.run();
+      });
+    });
+  }
+  function desktopMenuItems(){
+    var items = WALLPAPERS.map(function(w){
+      return {label:"壁紙：" + WALLPAPER_NAMES[w], checked:os.wallpaper === w,
+        run:function(){ update({wallpaper:w}); }};
+    });
+    items.push("-");
+    items.push({label:"ウィジェットを表示", checked:os.widgets,
+      run:function(){ update({widgets:!os.widgets}); }});
+    items.push({label:"集中モード", checked:os.focus,
+      run:function(){ update({focus:!os.focus}); }});
+    items.push({label:"ダークモード", checked:os.dark,
+      run:function(){ update({dark:!os.dark}); }});
+    items.push("-");
+    items.push({label:"Spotlight検索", sub:"⌘K", run:function(){ togglePanel("spotlight"); }});
+    items.push({label:"設定を開く", run:function(){ openApp("settings"); }});
+    items.push({label:"ロック画面を表示", run:showLockScreen});
+    items.push("-");
+    items.push({label:"再読み込み", run:function(){ window.location.reload(); }});
+    return items;
+  }
+  function iconMenuItems(key, container, selector, saveKey, endAnchor){
+    var title = (typeof APPS !== "undefined" && APPS[key]) ? APPS[key].title : key;
+    return [
+      {label:"開く", run:function(){ openApp(key); }},
+      {label:"先頭へ移動", run:function(){
+        var node = container.querySelector(selector + '[data-open="' + key + '"]');
+        if(node) container.insertBefore(node, container.querySelector(selector));
+        os[saveKey] = orderOf(container, selector);
+        saveOs();
+      }},
+      "-",
+      {label:"並びをリセット", run:function(){
+        os.iconOrder = DEFAULT_ICON_ORDER.slice();
+        os.dockOrder = DEFAULT_DOCK_ORDER.slice();
+        restoreOrders();
+        saveOs();
+      }}
+    ];
+  }
+  function contextTargetInfo(target){
+    var icon = target.closest ? target.closest(".app-icon") : null;
+    if(icon) return {type:"icon", key:icon.getAttribute("data-open")};
+    var dockBtn = target.closest ? target.closest(".dock button[data-open]") : null;
+    if(dockBtn) return {type:"dock", key:dockBtn.getAttribute("data-open")};
+    /* ウィジェット・ドック背景・アイコンの隙間もデスクトップ扱い
+       （スマホは背景の空きが少ないため、長押しでメニューを出せるようにする） */
+    if(target.closest && target.closest(
+      ".window,.menubar,.os-panel,.spotlight")){
+      return null;
+    }
+    return {type:"desktop"};
+  }
+  function openContextAt(x, y, target){
+    if(gateLocked() || lockVisible()) return;
+    var info = contextTargetInfo(target);
+    if(!info) return;
+    closePanels();
+    if(info.type === "desktop"){
+      showContextMenu(x, y, desktopMenuItems(), "デスクトップ");
+    }else if(info.type === "icon"){
+      var title = (typeof APPS !== "undefined" && APPS[info.key]) ? APPS[info.key].title : "";
+      showContextMenu(x, y,
+        iconMenuItems(info.key, iconsBox, ".app-icon", "iconOrder", null), title);
+    }else{
+      var title2 = (typeof APPS !== "undefined" && APPS[info.key]) ? APPS[info.key].title : "";
+      showContextMenu(x, y,
+        iconMenuItems(info.key, dockBox, "button[data-open]", "dockOrder", dockSep()), title2);
+    }
+  }
+  desktop.addEventListener("contextmenu", function(e){
+    var info = contextTargetInfo(e.target);
+    if(!info) return;
+    e.preventDefault();
+    openContextAt(e.clientX, e.clientY, e.target);
+  });
+  document.addEventListener("pointerdown", function(e){
+    if(contextMenu && contextMenu.classList.contains("open") &&
+       !contextMenu.contains(e.target)){
+      hideContextMenu();
+    }
+  }, true);
+  /* 背景の長押しでメニュー（アイコン長押しは並び替えドラッグ） */
+  var pressTimer = null, pressStart = null;
+  desktop.addEventListener("pointerdown", function(e){
+    if(e.pointerType === "mouse") return;
+    var info = contextTargetInfo(e.target);
+    if(!info || info.type !== "desktop") return;
+    pressStart = {x:e.clientX, y:e.clientY, target:e.target};
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(function(){
+      if(pressStart) openContextAt(pressStart.x, pressStart.y, pressStart.target);
+      pressStart = null;
+    }, 560);
+  });
+  desktop.addEventListener("pointermove", function(e){
+    if(pressStart && Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) > 12){
+      clearTimeout(pressTimer);
+      pressStart = null;
+    }
+  });
+  ["pointerup", "pointercancel"].forEach(function(type){
+    desktop.addEventListener(type, function(){
+      clearTimeout(pressTimer);
+      pressStart = null;
+    });
+  });
+
+  /* ---------- アイコンのドラッグ並び替え ---------- */
+  var suppressClickUntil = 0;
+  document.addEventListener("click", function(e){
+    if(Date.now() < suppressClickUntil &&
+       e.target.closest && e.target.closest("[data-open]")){
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+  function makeReorderable(container, selector, saveKey, endAnchorFn){
+    if(!container) return;
+    container.addEventListener("pointerdown", function(e){
+      var item = e.target.closest ? e.target.closest(selector) : null;
+      if(!item || !container.contains(item)) return;
+      if(e.pointerType === "mouse" && e.button !== 0) return;
+      var startX = e.clientX, startY = e.clientY;
+      var active = false, cancelled = false;
+      var grabDX = 0, grabDY = 0;
+      var longTimer = null;
+      function activate(){
+        if(cancelled || active) return;
+        active = true;
+        var r = item.getBoundingClientRect();
+        grabDX = startX - r.left;
+        grabDY = startY - r.top;
+        item.classList.add("os-dragging");
+        if(item.setPointerCapture){
+          try{ item.setPointerCapture(e.pointerId); }catch(err){}
+        }
+      }
+      if(e.pointerType !== "mouse"){
+        longTimer = setTimeout(activate, 340);
+      }
+      function move(ev){
+        if(cancelled) return;
+        var dist = Math.hypot(ev.clientX - startX, ev.clientY - startY);
+        if(!active){
+          if(e.pointerType === "mouse" && dist > 7) activate();
+          else if(e.pointerType !== "mouse" && dist > 12){
+            cancelled = true;
+            clearTimeout(longTimer);
+            cleanup();
+            return;
+          }else return;
+        }
+        ev.preventDefault();
+        /* 読み順で挿入位置を決める */
+        var siblings = Array.prototype.slice.call(
+          container.querySelectorAll(selector)).filter(function(n){ return n !== item; });
+        var inserted = false;
+        for(var i = 0; i < siblings.length; i++){
+          var r = siblings[i].getBoundingClientRect();
+          var cx = r.left + r.width / 2;
+          if(ev.clientY < r.top || (ev.clientY <= r.bottom && ev.clientX < cx)){
+            if(item.nextSibling !== siblings[i]){
+              container.insertBefore(item, siblings[i]);
+            }
+            inserted = true;
+            break;
+          }
+        }
+        if(!inserted){
+          var anchor = endAnchorFn ? endAnchorFn() : null;
+          if(anchor) container.insertBefore(item, anchor);
+          else container.appendChild(item);
+        }
+        item.style.transform = "";
+        var rect = item.getBoundingClientRect();
+        var dx = ev.clientX - grabDX - rect.left;
+        var dy = ev.clientY - grabDY - rect.top;
+        item.style.transform = "translate(" + dx + "px," + dy + "px) scale(1.07)";
+      }
+      function cleanup(){
+        clearTimeout(longTimer);
+        document.removeEventListener("pointermove", move, true);
+        document.removeEventListener("pointerup", up, true);
+        document.removeEventListener("pointercancel", up, true);
+      }
+      function up(){
+        cleanup();
+        if(active){
+          item.classList.remove("os-dragging");
+          item.style.transform = "";
+          os[saveKey] = orderOf(container, selector);
+          saveOs();
+          suppressClickUntil = Date.now() + 350;
+        }
+      }
+      document.addEventListener("pointermove", move, true);
+      document.addEventListener("pointerup", up, true);
+      document.addEventListener("pointercancel", up, true);
+    });
+  }
+  makeReorderable(iconsBox, ".app-icon", "iconOrder", null);
+  makeReorderable(dockBox, "button[data-open]", "dockOrder", dockSep);
+
+  /* ---------- 初期化 ---------- */
+  restoreOrders();
+  applyAppearance();
+  updateBadge();
+  setInterval(updateBadge, 30000);
+  if(Store.onClear){
+    Store.onClear(function(){
+      os = loadOs();
+      os.iconOrder = DEFAULT_ICON_ORDER.slice();
+      os.dockOrder = DEFAULT_DOCK_ORDER.slice();
+      restoreOrders();
+      applyAppearance();
+      if(lockScreen && !os.lockScreen) lockScreen.classList.add("os-lock-hidden");
+    });
+  }
 })();
 </script>
 </body>
