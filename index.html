@@ -2085,6 +2085,93 @@
   }
   @media print{.account-overlay,.conflict-overlay{display:none!important}}
 
+  /* チャットアプリ */
+  .icon-tile.chat{background:linear-gradient(180deg,#3fe07f,#0da64e)}
+  #winChat{left:max(12px,calc(50% - 400px));top:54px;width:min(560px,calc(100% - 264px));height:min(700px,calc(100% - 54px - 100px - var(--bottom-padding,0px)))}
+  .chat-badge{
+    position:absolute;z-index:3;min-width:20px;height:20px;padding:0 5px;border-radius:999px;
+    display:none;place-items:center;background:#ff3b30;color:#fff;
+    font-size:11.5px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;
+    border:1.5px solid rgba(255,255,255,.9);box-shadow:0 2px 7px rgba(0,0,0,.30);
+    pointer-events:none;
+  }
+  .chat-badge.show{display:grid}
+  .dock .chat-badge{top:-6px;right:-7px}
+  .app-icon .chat-badge{top:0;right:calc(50% - 33px)}
+  #winChat .window-body{overflow:hidden;display:flex;flex-direction:column}
+  .chat-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;position:relative}
+  .chat-status{
+    flex:0 0 auto;display:flex;align-items:center;gap:10px;
+    padding:10px 16px;font-size:13.5px;line-height:1.6;
+    background:var(--ng-bg);color:var(--ng);font-weight:600;
+  }
+  .chat-status[hidden]{display:none}
+  .chat-status span{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+  .chat-status button{
+    flex:0 0 auto;border:1px solid currentColor;background:none;color:inherit;
+    border-radius:999px;padding:5px 14px;min-height:34px;font-weight:700;font-size:13px;
+  }
+  .chat-list{
+    flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+    padding:18px 18px 10px;display:flex;flex-direction:column;gap:14px;
+  }
+  .chat-empty{margin:auto;text-align:center;color:var(--muted);font-size:14.5px;line-height:1.8;padding:24px 12px}
+  .chat-msg{display:flex;flex-direction:column;align-items:flex-start;max-width:82%}
+  .chat-msg.mine{align-self:flex-end;align-items:flex-end}
+  .chat-meta{display:flex;align-items:baseline;gap:7px;margin:0 4px 3px;font-size:12px;color:var(--muted);max-width:100%}
+  .chat-meta b{color:var(--ink);font-size:12.5px;font-weight:700;overflow-wrap:anywhere}
+  .chat-meta time{flex:0 0 auto;font-variant-numeric:tabular-nums}
+  .chat-bubble{
+    padding:9px 14px;border-radius:19px;border-bottom-left-radius:6px;
+    background:var(--paper2);color:var(--ink);
+    font-size:15px;line-height:1.65;overflow-wrap:anywhere;white-space:pre-wrap;
+  }
+  .chat-msg.mine .chat-bubble{
+    background:var(--btn);color:#fff;
+    border-bottom-left-radius:19px;border-bottom-right-radius:6px;
+  }
+  .chat-new-btn{
+    position:absolute;left:50%;bottom:86px;transform:translateX(-50%);z-index:4;
+    border:none;border-radius:999px;padding:8px 16px;min-height:38px;
+    background:var(--btn);color:#fff;font-size:13.5px;font-weight:700;
+    box-shadow:0 8px 22px rgba(0,0,0,.28);white-space:nowrap;
+  }
+  .chat-new-btn[hidden]{display:none}
+  .chat-form{
+    flex:0 0 auto;display:flex;align-items:flex-end;gap:9px;
+    padding:11px 14px calc(11px + env(safe-area-inset-bottom,0px));
+    border-top:1px solid var(--line);background:var(--win-bg);
+  }
+  .chat-input-wrap{flex:1 1 auto;min-width:0;position:relative}
+  .chat-input{
+    display:block;width:100%;min-height:46px;max-height:118px;resize:none;
+    border:1px solid transparent;border-radius:23px;padding:11px 16px;
+    background:var(--paper2);color:var(--ink);font:inherit;font-size:16px;line-height:1.5;
+  }
+  .chat-input:focus{border-color:var(--blue);background:var(--paper);outline:none;box-shadow:0 0 0 3px var(--blue-tint)}
+  .chat-input::placeholder{color:var(--muted)}
+  .chat-count{
+    position:absolute;right:13px;bottom:-17px;font-size:11px;color:var(--muted);
+    font-variant-numeric:tabular-nums;pointer-events:none;
+  }
+  .chat-send{
+    flex:0 0 auto;width:46px;height:46px;min-height:0;border:none;border-radius:50%;
+    display:grid;place-items:center;background:var(--btn);color:#fff;padding:0;
+    box-shadow:0 3px 10px rgba(0,113,227,.35);
+  }
+  .chat-send svg{width:21px;height:21px}
+  .chat-send:disabled{opacity:.45;box-shadow:none}
+  @media(max-width:620px){
+    .chat-list{padding:14px 13px 8px}
+    .chat-msg{max-width:88%}
+    .chat-form{padding-left:11px;padding-right:11px}
+  }
+  @media print{
+    #winChat .window-body{overflow:visible}
+    .chat-list{overflow:visible}
+    .chat-form,.chat-new-btn,.chat-status{display:none!important}
+  }
+
   /* ===== ダークモード ===== */
   body.os-dark{
     color-scheme:dark;
@@ -2323,6 +2410,7 @@ try{
           <button type="button" role="menuitem" data-menu-open="school"><span class="menu-check" data-menu-check="school" aria-hidden="true"></span>学校の予定</button>
           <button type="button" role="menuitem" data-menu-open="kanken"><span class="menu-check" data-menu-check="kanken" aria-hidden="true"></span>漢検対策</button>
           <button type="button" role="menuitem" data-menu-open="records"><span class="menu-check" data-menu-check="records" aria-hidden="true"></span>学習記録</button>
+          <button type="button" role="menuitem" data-menu-open="chat"><span class="menu-check" data-menu-check="chat" aria-hidden="true"></span>チャット</button>
           <button type="button" role="menuitem" data-menu-open="account"><span class="menu-check" data-menu-check="account" aria-hidden="true"></span>アカウント</button>
           <hr>
           <button type="button" role="menuitem" data-menu-open="settings"><span class="menu-check" data-menu-check="settings" aria-hidden="true"></span>設定</button>
@@ -2413,6 +2501,12 @@ try{
     <button type="button" class="app-icon" data-open="records" aria-label="学習記録を開く">
       <span class="icon-tile records"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 52h40"/><rect x="17" y="36" width="7" height="14" rx="2" fill="rgba(255,255,255,.85)" stroke="none"/><rect x="28.5" y="27" width="7" height="23" rx="2" fill="rgba(255,255,255,.85)" stroke="none"/><rect x="40" y="18" width="7" height="32" rx="2" fill="#fff" stroke="none"/><path d="M16 30l11-8 9 4 12-11"/></svg></span>
       <span class="icon-label">学習記録<small>履歴・苦手分析</small></span>
+      <span class="run-dot" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="app-icon" data-open="chat" aria-label="チャットを開く">
+      <span class="icon-tile chat"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10h32a8 8 0 0 1 8 8v20a8 8 0 0 1-8 8H30l-13 10V46h-1a8 8 0 0 1-8-8V18a8 8 0 0 1 8-8z" fill="rgba(255,255,255,.20)"/><circle cx="22" cy="28" r="3.1" fill="#fff" stroke="none"/><circle cx="32" cy="28" r="3.1" fill="#fff" stroke="none"/><circle cx="42" cy="28" r="3.1" fill="#fff" stroke="none"/></svg></span>
+      <span class="chat-badge" data-chat-badge aria-hidden="true"></span>
+      <span class="icon-label">チャット<small>みんなでトーク</small></span>
       <span class="run-dot" aria-hidden="true"></span>
     </button>
     <button type="button" class="app-icon" data-open="account" aria-label="アカウントを開く">
@@ -3272,6 +3366,42 @@ try{
   </section>
 
 
+  <!-- ===== アプリ：チャット ===== -->
+  <section class="window is-closed" id="winChat" role="dialog" aria-label="チャット" aria-hidden="true" tabindex="-1">
+    <div class="titlebar" data-drag>
+      <div class="traffic">
+        <button type="button" class="tl-close" data-act="close" aria-label="チャットを閉じる"><span><i>×</i></span></button>
+        <button type="button" class="tl-min" data-act="minimize" aria-label="チャットを最小化"><span><i>−</i></span></button>
+        <button type="button" class="tl-max" data-act="maximize" aria-label="チャットを最大化" aria-pressed="false"><span><i>⤢</i></span></button>
+      </div>
+      <div class="win-title">チャット</div>
+    </div>
+    <div class="window-body">
+      <div class="chat-body">
+        <div class="chat-status" id="chatStatus" role="alert" hidden>
+          <span id="chatStatusText"></span>
+          <button type="button" id="chatRetryBtn">再試行</button>
+        </div>
+        <div class="chat-list" id="chatList" aria-live="polite" aria-label="メッセージ一覧">
+          <p class="chat-empty" id="chatEmpty">読み込んでいます…</p>
+        </div>
+        <button type="button" class="chat-new-btn" id="chatNewBtn" hidden>新着メッセージ ↓</button>
+        <form class="chat-form" id="chatForm">
+          <div class="chat-input-wrap">
+            <textarea class="chat-input" id="chatInput" rows="1" maxlength="500"
+              placeholder="メッセージを入力" aria-label="メッセージを入力"
+              autocomplete="off" autocapitalize="sentences"></textarea>
+            <span class="chat-count" id="chatCount" aria-hidden="true"></span>
+          </div>
+          <button type="submit" class="chat-send" id="chatSendBtn" aria-label="送信">
+            <svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M32 52V14"/><path d="M16 29l16-16 16 16"/></svg>
+          </button>
+        </form>
+      </div>
+    </div>
+    <div class="resize-handle" data-resize aria-hidden="true"></div>
+  </section>
+
   <!-- ===== アプリ：アカウント ===== -->
   <section class="window is-closed" id="winAccount" role="dialog" aria-label="アカウント" aria-hidden="true" tabindex="-1">
     <div class="titlebar" data-drag>
@@ -3588,6 +3718,11 @@ try{
     </button>
     <button type="button" data-open="records" data-label="学習記録" aria-label="学習記録を開く">
       <span class="icon-tile records"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 52h40"/><rect x="17" y="36" width="7" height="14" rx="2" fill="rgba(255,255,255,.85)" stroke="none"/><rect x="28.5" y="27" width="7" height="23" rx="2" fill="rgba(255,255,255,.85)" stroke="none"/><rect x="40" y="18" width="7" height="32" rx="2" fill="#fff" stroke="none"/><path d="M16 30l11-8 9 4 12-11"/></svg></span>
+      <span class="run-dot" aria-hidden="true"></span>
+    </button>
+    <button type="button" data-open="chat" data-label="チャット" aria-label="チャットを開く">
+      <span class="icon-tile chat"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10h32a8 8 0 0 1 8 8v20a8 8 0 0 1-8 8H30l-13 10V46h-1a8 8 0 0 1-8-8V18a8 8 0 0 1 8-8z" fill="rgba(255,255,255,.20)"/><circle cx="22" cy="28" r="3.1" fill="#fff" stroke="none"/><circle cx="32" cy="28" r="3.1" fill="#fff" stroke="none"/><circle cx="42" cy="28" r="3.1" fill="#fff" stroke="none"/></svg></span>
+      <span class="chat-badge" data-chat-badge aria-hidden="true"></span>
       <span class="run-dot" aria-hidden="true"></span>
     </button>
     <button type="button" data-open="account" data-label="アカウント" aria-label="アカウントを開く">
@@ -6805,6 +6940,7 @@ var APPS = {
   school:{el:$("winSchool"), title:"学校の予定", minW:380, minH:520}
   ,kanken:{el:$("winKanken"), title:"漢検対策", minW:360, minH:480}
   ,records:{el:$("winRecords"), title:"学習記録", minW:340, minH:420}
+  ,chat:{el:$("winChat"), title:"チャット", minW:320, minH:420}
   ,account:{el:$("winAccount"), title:"アカウント", minW:340, minH:480}
   ,settings:{el:$("winSettings"), title:"設定", minW:340, minH:440}
 };
@@ -6875,6 +7011,7 @@ function openApp(key){
   if(key === "kanken" && window.kankenFit) requestAnimationFrame(window.kankenFit);
   if(key === "records" && window.renderRecords) window.renderRecords();
   if(key === "account" && window.renderAccount) window.renderAccount();
+  if(key === "chat" && window.openChat) window.openChat();
 }
 function hideWin(key, mode){
   var el = APPS[key].el;
@@ -13504,6 +13641,11 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       if(idx >= 0) out.splice(idx, 0, "account");
       else out.push("account");
     }
+    if(out.length && out.indexOf("chat") < 0){
+      var cIdx = out.indexOf("account");
+      if(cIdx >= 0) out.splice(cIdx, 0, "chat");
+      else out.push("chat");
+    }
     return out;
   }
   function restoreOrders(){
@@ -13945,6 +14087,7 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
     units:"単位変換 換算", graph:"グラフ 関数", calendar:"カレンダー 予定",
     timetable:"時間割 授業", school:"学校の予定 行事 テスト",
     kanken:"漢検 漢字検定", records:"学習記録 履歴 苦手",
+    chat:"チャット トーク メッセージ みんな",
     account:"アカウント ログイン 同期 みんなの成績 ランキング", settings:"設定 壁紙 表示"
   };
   function normalize(s){
@@ -14476,8 +14619,9 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   var SESSION_KEY = "kakomon-drill-account-session-v1";
   var META_KEY = "kakomon-drill-account-sync-v1";
   var DEFAULT_ORDER = ["drill","range","memo","calc","timer","words","todo","units",
-    "graph","calendar","timetable","school","kanken","records","account","settings"];
-  var OLD_DEFAULT_ORDER = DEFAULT_ORDER.filter(function(k){ return k !== "account"; });
+    "graph","calendar","timetable","school","kanken","records","chat","account","settings"];
+  var OLD_DEFAULT_ORDER = DEFAULT_ORDER.filter(function(k){ return k !== "chat"; });
+  var OLDER_DEFAULT_ORDER = OLD_DEFAULT_ORDER.filter(function(k){ return k !== "account"; });
   var OS_DEFAULTS = {
     wallpaper:"aurora", accent:"blue", fontScale:1, dark:false,
     brightness:100, focus:false, widgets:true, lockScreen:true
@@ -14645,7 +14789,8 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
       if(!Array.isArray(os[k]) || !os[k].length) return;
       var order = os[k].filter(function(key){ return DEFAULT_ORDER.indexOf(key) >= 0; });
       var isDefault = stableStringify(order) === stableStringify(DEFAULT_ORDER) ||
-        stableStringify(order) === stableStringify(OLD_DEFAULT_ORDER);
+        stableStringify(order) === stableStringify(OLD_DEFAULT_ORDER) ||
+        stableStringify(order) === stableStringify(OLDER_DEFAULT_ORDER);
       if(order.length && !isDefault) out[k] = order;
     });
     return Object.keys(out).length ? out : null;
@@ -15536,6 +15681,322 @@ var K_GRADE_KEYS = ["5","4","3","準2","2","準1"];
   }else{
     updateOverlayVisibility(true);
   }
+})();
+</script>
+<script>
+/* ================= アプリ：チャット =================
+   ログイン中のアカウントで、みんなと同じ部屋で話す。
+   開いている間は5秒ごとに新着を取りに行き、閉じている間も
+   15秒ごとに確認して未読バッジを出す。トークンはアカウント
+   アプリと同じ sessionStorage のセッションを使う。 */
+(function(){
+  "use strict";
+  var API_BASE = "https://drill-api.hiro-guitar0000.workers.dev";
+  var SESSION_KEY = "kakomon-drill-account-session-v1";
+  var MAX_LEN = 500;
+
+  function el(id){ return document.getElementById(id); }
+  var win = el("winChat"), list = el("chatList"), form = el("chatForm"),
+      input = el("chatInput"), sendBtn = el("chatSendBtn"),
+      statusBox = el("chatStatus"), statusText = el("chatStatusText"),
+      retryBtn = el("chatRetryBtn"), newBtn = el("chatNewBtn"),
+      countEl = el("chatCount");
+  if(!win || !list || !form || !input) return;
+
+  var messages = [];
+  var signature = "";
+  var lastSeenId = null;   /* null = まだ基準が決まっていない */
+  var unread = 0;
+  var fetching = false;
+  var sending = false;
+  var loadedOnce = false;
+  var sessionId = null;
+
+  function escHtml(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function getSession(){
+    try{
+      var s = JSON.parse(window.sessionStorage.getItem(SESSION_KEY) || "null");
+      if(s && typeof s.token === "string" && s.token &&
+         typeof s.id === "string" && s.id){
+        return {token:s.token, id:s.id,
+          nickname:(typeof s.nickname === "string" && s.nickname) ? s.nickname : s.id};
+      }
+    }catch(e){}
+    return null;
+  }
+  function isChatVisible(){
+    return !win.classList.contains("is-closed") &&
+           !win.classList.contains("is-minimized");
+  }
+  function nearBottom(){
+    return list.scrollHeight - list.scrollTop - list.clientHeight < 90;
+  }
+  function scrollToBottom(){
+    list.scrollTop = list.scrollHeight;
+    newBtn.hidden = true;
+  }
+  function formatTime(at){
+    var t = null;
+    if(typeof at === "number" && isFinite(at)) t = at < 1e11 ? at * 1000 : at;
+    else if(typeof at === "string" && /^\d+$/.test(at.trim())){
+      var n = Number(at.trim());
+      t = n < 1e11 ? n * 1000 : n;
+    }else if(at){
+      var p = Date.parse(at);
+      t = isNaN(p) ? null : p;
+    }
+    if(!t) return "";
+    var d = new Date(t), now = new Date();
+    function pad(n){ return ("0" + n).slice(-2); }
+    var hm = pad(d.getHours()) + ":" + pad(d.getMinutes());
+    if(d.getFullYear() === now.getFullYear() &&
+       d.getMonth() === now.getMonth() && d.getDate() === now.getDate()) return hm;
+    if(d.getFullYear() === now.getFullYear()){
+      return (d.getMonth() + 1) + "/" + d.getDate() + " " + hm;
+    }
+    return d.getFullYear() + "/" + (d.getMonth() + 1) + "/" + d.getDate() + " " + hm;
+  }
+
+  function updateBadge(){
+    document.querySelectorAll("[data-chat-badge]").forEach(function(b){
+      b.textContent = unread > 99 ? "99+" : String(unread);
+      b.classList.toggle("show", unread > 0);
+    });
+    document.querySelectorAll('[data-open="chat"]').forEach(function(btn){
+      btn.setAttribute("aria-label",
+        unread > 0 ? "チャットを開く（未読" + unread + "件）" : "チャットを開く");
+    });
+  }
+  function markRead(){
+    if(messages.length) lastSeenId = messages[messages.length - 1].id;
+    if(unread !== 0){ unread = 0; updateBadge(); }
+  }
+  function countUnread(session){
+    if(lastSeenId === null) return 0;
+    var idx = -1;
+    for(var i = 0; i < messages.length; i++){
+      if(messages[i].id === lastSeenId){ idx = i; break; }
+    }
+    var from = idx >= 0 ? idx + 1 : 0;
+    var n = 0;
+    for(var j = from; j < messages.length; j++){
+      if(!session || messages[j].nickname !== session.nickname) n++;
+    }
+    return n;
+  }
+
+  function showStatus(msg){
+    statusText.textContent = msg;
+    statusBox.hidden = false;
+  }
+  function hideStatus(){ statusBox.hidden = true; }
+
+  function render(session, forceScroll){
+    var wasNearBottom = nearBottom();
+    var prevScrollTop = list.scrollTop;
+    if(!session){
+      list.innerHTML = '<p class="chat-empty">アカウントにログインすると、みんなとチャットできます。</p>';
+    }else if(!messages.length){
+      list.innerHTML = '<p class="chat-empty">' +
+        (loadedOnce ? "まだメッセージがありません。<br>最初のひとことを送ってみよう。"
+                    : "読み込んでいます…") + "</p>";
+    }else{
+      var html = "";
+      messages.forEach(function(m){
+        var mine = session && m.nickname === session.nickname;
+        html += '<div class="chat-msg' + (mine ? " mine" : "") + '">' +
+          '<p class="chat-meta"><b>' + escHtml(m.nickname) + "</b>" +
+          (formatTime(m.at) ? "<time>" + escHtml(formatTime(m.at)) + "</time>" : "") +
+          '</p><div class="chat-bubble">' + escHtml(m.text) + "</div></div>";
+      });
+      list.innerHTML = html;
+    }
+    if(forceScroll || wasNearBottom || !loadedOnce){
+      scrollToBottom();
+    }else{
+      list.scrollTop = prevScrollTop;
+    }
+  }
+
+  function apiFetch(path, options){
+    options = options || {};
+    var controller = ("AbortController" in window) ? new AbortController() : null;
+    var timer = controller ? setTimeout(function(){ controller.abort(); }, 15000) : null;
+    var init = {method:options.method || "GET", headers:options.headers || {}};
+    if(options.body !== undefined) init.body = options.body;
+    if(controller) init.signal = controller.signal;
+    return fetch(API_BASE + path, init).then(function(res){
+      if(timer) clearTimeout(timer);
+      return res.text().then(function(text){
+        var data = null;
+        try{ data = text ? JSON.parse(text) : null; }catch(e){}
+        if(!res.ok){
+          var msg = (data && typeof data.error === "string" && data.error) ? data.error : "";
+          var err = new Error(msg || ("通信エラー（" + res.status + "）"));
+          err.status = res.status;
+          throw err;
+        }
+        return data;
+      });
+    }, function(err){
+      if(timer) clearTimeout(timer);
+      throw err;
+    });
+  }
+  function errorMessage(err, fallback){
+    if(err && err.status === 401){
+      return "ログインの有効期限が切れています。アカウントから再ログインしてください。";
+    }
+    if(err && err.name === "AbortError") return "通信がタイムアウトしました。";
+    if(err && err.message && !/failed to fetch|networkerror|load failed/i.test(err.message)){
+      return err.message;
+    }
+    return fallback;
+  }
+
+  function fetchMessages(forceScroll){
+    var session = getSession();
+    if(!session){
+      if(sessionId !== null){
+        sessionId = null; messages = []; signature = "";
+        lastSeenId = null; unread = 0; loadedOnce = false;
+        updateBadge(); render(null, true); syncComposer();
+      }
+      return Promise.resolve();
+    }
+    if(session.id !== sessionId){
+      sessionId = session.id; messages = []; signature = "";
+      lastSeenId = null; unread = 0; loadedOnce = false;
+      updateBadge(); syncComposer();
+    }
+    if(fetching) return Promise.resolve();
+    fetching = true;
+    return apiFetch("/api/chat", {
+      headers:{"Authorization":"Bearer " + session.token}
+    }).then(function(data){
+      fetching = false;
+      hideStatus();
+      var next = (data && Array.isArray(data.messages)) ? data.messages.filter(function(m){
+        return m && typeof m.text === "string" && typeof m.nickname === "string";
+      }) : [];
+      var nextSig = next.length + ":" +
+        (next.length ? String(next[next.length - 1].id) : "");
+      var changed = nextSig !== signature;
+      var hadNew = changed && loadedOnce && next.length > 0 &&
+        (!messages.length ||
+         next[next.length - 1].id !== messages[messages.length - 1].id);
+      messages = next;
+      signature = nextSig;
+      if(lastSeenId === null && messages.length){
+        lastSeenId = messages[messages.length - 1].id;
+      }
+      if(isChatVisible()){
+        if(changed) render(session, forceScroll);
+        else if(forceScroll) scrollToBottom();
+        markRead();
+        if(hadNew && !nearBottom() && !forceScroll) newBtn.hidden = false;
+      }else{
+        unread = countUnread(session);
+        updateBadge();
+        if(changed) render(session, false);
+      }
+      loadedOnce = true;
+    }).catch(function(err){
+      fetching = false;
+      if(isChatVisible()){
+        showStatus(errorMessage(err, "メッセージを読み込めませんでした。通信環境を確認してください。"));
+        if(!loadedOnce) render(session, true);
+      }
+    });
+  }
+
+  function syncComposer(){
+    var session = getSession();
+    var canSend = !!session && !sending && input.value.trim().length > 0;
+    sendBtn.disabled = !canSend;
+    input.disabled = !session;
+    input.placeholder = session ? "メッセージを入力" : "ログインすると送れます";
+    var len = input.value.length;
+    countEl.textContent = len >= MAX_LEN - 100 ? len + " / " + MAX_LEN : "";
+  }
+  function autoGrow(){
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 118) + "px";
+  }
+
+  form.addEventListener("submit", function(e){
+    e.preventDefault();
+    var session = getSession();
+    var text = input.value.trim();
+    if(!session || !text || sending) return;
+    if(text.length > MAX_LEN) text = text.slice(0, MAX_LEN);
+    sending = true;
+    syncComposer();
+    apiFetch("/api/chat", {
+      method:"POST",
+      headers:{
+        "Authorization":"Bearer " + session.token,
+        "Content-Type":"application/json"
+      },
+      body:JSON.stringify({text:text})
+    }).then(function(){
+      sending = false;
+      input.value = "";
+      autoGrow();
+      hideStatus();
+      syncComposer();
+      return fetchMessages(true);
+    }).catch(function(err){
+      sending = false;
+      syncComposer();
+      showStatus(errorMessage(err, "送信できませんでした。もう一度試してください。"));
+      input.focus();
+    });
+  });
+  input.addEventListener("keydown", function(e){
+    /* 日本語入力の変換確定Enterでは送信しない */
+    if(e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229){
+      e.preventDefault();
+      if(form.requestSubmit) form.requestSubmit();
+      else form.dispatchEvent(new Event("submit", {cancelable:true}));
+    }
+  });
+  input.addEventListener("input", function(){ autoGrow(); syncComposer(); });
+  retryBtn.addEventListener("click", function(){
+    hideStatus();
+    fetchMessages(true);
+  });
+  newBtn.addEventListener("click", function(){
+    scrollToBottom();
+    markRead();
+  });
+  list.addEventListener("scroll", function(){
+    if(nearBottom()){ newBtn.hidden = true; markRead(); }
+  });
+
+  window.openChat = function(){
+    fetchMessages(true);
+    syncComposer();
+    if(window.innerWidth > 700){
+      setTimeout(function(){ input.focus({preventScroll:true}); }, 60);
+    }
+  };
+
+  /* 開いている間は5秒ごと、閉じている間は15秒ごとに新着確認 */
+  var tick = 0;
+  setInterval(function(){
+    tick++;
+    if(document.visibilityState !== "visible") return;
+    if(!getSession()) return;
+    if(isChatVisible()) fetchMessages(false);
+    else if(tick % 3 === 0) fetchMessages(false);
+  }, 5000);
+  setTimeout(function(){ fetchMessages(false); }, 1200);
+  syncComposer();
 })();
 </script>
 </body>
