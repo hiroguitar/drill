@@ -20381,9 +20381,12 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
      参加状態と offer/answer/ICE はチャットのWebSocketで
      中継してもらう。音声は参加者同士のメッシュ接続で、
      STUNで直接つながらない回線（対称NAT等）のときだけ無料
-     TURN（OpenRelay）を経由する。音質は控えめに上限を付け
-     て通信量を抑える。offer する側はIDの小さい方に決めて
-     同時 offer の衝突を避けるが、応答が来ない・接続が失敗
+     TURN（OpenRelay）を経由する。サーバーは参加状態と
+     シグナリングの中継だけで、音声自体は運ばない。人数が
+     増えるほど1接続あたりの送信ビットレートを下げ、Opusの
+     DTXで無音時は送らないようにして、メッシュでも10人程度
+     まで上り帯域が膨らまないようにする。offer する側は
+     IDの小さい方に決めて同時 offer の衝突を避けるが、応答が来ない・接続が失敗
      したときは見張り（watchdog）が ICE restart や再 offer
      で自己修復する。相手ごとの接続状態は画面に出す。 */
   /* 相手の音声を鳴らしてよいのは「ボイチャ参加」を押して
@@ -20502,7 +20505,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
         }
       }catch(e){}
     });
-    while(voiceAudioPool.length < 6){
+    while(voiceAudioPool.length < 9){
       var audio = document.createElement("audio");
       audio.autoplay = true;
       audio.playsInline = true;
@@ -20553,6 +20556,110 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     var n = onlineUsers.filter(function(u){ return u.voice; }).length;
     if(voiceJoined && n < 1) n = 1;
     return n;
+  }
+  /* ビットレート判定に使う参加人数。presence の反映が
+     シグナリングより遅れることがあるので、実際に張って
+     いる接続数（＋自分）も下限として見る。人数を少なく
+     見積もって上限を緩めるより、安全側に倒す。 */
+  function effectiveVoiceCount(){
+    var n = voiceCount();
+    if(voiceJoined){
+      n = Math.max(n, Object.keys(voicePeers).length + 1);
+    }
+    return n;
+  }
+  /* メッシュでは送信先の数だけ同じ音声を送るので、人数が
+     増えるほど1接続あたりを絞る。10人でも上りは
+     9接続 × 16kbps ≒ 144kbps（+オーバーヘッド）程度で、
+     サーバー側はシグナリングだけなので負担は増えない。 */
+  function voiceBitrateForCount(n){
+    if(n >= 8) return 16000;
+    if(n >= 5) return 24000;
+    return 32000;
+  }
+  function applyVoiceBitrate(peer, bitrate){
+    if(!peer || peer.closed) return;
+    if(peer.appliedVoiceBitrate === bitrate) return;
+    var senders = [];
+    try{ senders = peer.pc.getSenders(); }catch(e){ return; }
+    senders = senders.filter(function(sender){
+      return sender && sender.track && sender.track.kind === "audio";
+    });
+    if(!senders.length) return;
+    /* 先に記録して、同期のたびに setParameters を繰り返さない。
+       失敗したら記録を戻し、見張り（watchdog）の同期で再試行する。 */
+    peer.appliedVoiceBitrate = bitrate;
+    senders.forEach(function(sender){
+      try{
+        var params = sender.getParameters();
+        if(!params.encodings || !params.encodings.length){
+          params.encodings = [{}];
+        }
+        params.encodings[0].maxBitrate = bitrate;
+        var setP = sender.setParameters(params);
+        if(setP && typeof setP.catch === "function"){
+          setP.catch(function(){
+            if(peer.appliedVoiceBitrate === bitrate){
+              peer.appliedVoiceBitrate = 0;
+            }
+          });
+        }
+      }catch(e){
+        if(peer.appliedVoiceBitrate === bitrate){
+          peer.appliedVoiceBitrate = 0;
+        }
+      }
+    });
+  }
+  /* 参加人数が変わったら既存の全接続にも新しい上限を適用する */
+  function refreshVoiceBitrates(){
+    if(!voiceIsActive()) return;
+    var bitrate = voiceBitrateForCount(effectiveVoiceCount());
+    Object.keys(voicePeers).forEach(function(id){
+      applyVoiceBitrate(voicePeers[id], bitrate);
+    });
+  }
+  /* OpusのDTX（無音時にパケットを送らない）を有効化する。
+     offer/answer の opus fmtp に usedtx=1 を入れて相手へ
+     伝え合うことで、話していない人の送信がほぼ止まる。
+     fmtp が無いSDPには rtpmap の直後に追加する。 */
+  function enableOpusDtx(sdp){
+    if(typeof sdp !== "string" || !sdp) return sdp;
+    var lines = sdp.split(/\r\n|\n/);
+    var opusPayloads = {};
+    lines.forEach(function(line){
+      var m = line.match(/^a=rtpmap:(\d+)\s+opus\/48000(?:\/\d+)?\s*$/i);
+      if(m) opusPayloads[m[1]] = true;
+    });
+    if(!Object.keys(opusPayloads).length) return sdp;
+    var seenFmtp = {};
+    var out = [];
+    lines.forEach(function(line){
+      var fmtp = line.match(/^a=fmtp:(\d+)(?:\s+(.*))?$/);
+      if(fmtp && opusPayloads[fmtp[1]]){
+        seenFmtp[fmtp[1]] = true;
+        var params = (fmtp[2] || "").split(";")
+          .map(function(param){ return param.trim(); })
+          .filter(function(param){
+            return param && !/^usedtx\s*=/i.test(param);
+          });
+        params.push("usedtx=1");
+        out.push("a=fmtp:" + fmtp[1] + " " + params.join(";"));
+        return;
+      }
+      out.push(line);
+    });
+    Object.keys(opusPayloads).forEach(function(pt){
+      if(seenFmtp[pt]) return;
+      for(var i = 0; i < out.length; i++){
+        var m = out[i].match(/^a=rtpmap:(\d+)\s+opus\/48000(?:\/\d+)?\s*$/i);
+        if(m && m[1] === pt){
+          out.splice(i + 1, 0, "a=fmtp:" + pt + " usedtx=1");
+          break;
+        }
+      }
+    });
+    return out.join("\r\n");
   }
   /* 相手1人分の接続状態。どこで止まっているか（応答待ちか、
      ICE接続中か、つながったのに再生が止まっているか）を
@@ -20771,12 +20878,14 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       peer.audio = null;
       silenceVoiceAudio(audio);
       /* 再生許可を取った要素は捨てずに次の相手へ使い回す */
-      if(voiceAudioPool.length < 8){
+      if(voiceAudioPool.length < 9){
         voiceAudioPool.push(audio);
       }else if(audio.parentNode){
         audio.parentNode.removeChild(audio);
       }
     }
+    /* 人数が減ったら残りの接続の上限も戻す */
+    refreshVoiceBitrates();
   }
   function closeAllVoicePeers(){
     Object.keys(voicePeers).forEach(function(id){ closeVoicePeer(id); });
@@ -20864,16 +20973,11 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     audio.onplaying = function(){ updateVoiceUi(); };
     audio.onpause = function(){ updateVoiceUi(); };
     localStream.getAudioTracks().forEach(function(track){
-      var sender = pc.addTrack(track, localStream);
-      /* 音質は控えめでよいので、送信ビットレートに上限を付ける */
-      try{
-        var params = sender.getParameters();
-        if(!params.encodings || !params.encodings.length) params.encodings = [{}];
-        params.encodings[0].maxBitrate = 24000;
-        var setP = sender.setParameters(params);
-        if(setP && typeof setP.catch === "function") setP.catch(function(){});
-      }catch(e){}
+      pc.addTrack(track, localStream);
     });
+    /* 新しい相手が増えた分、既存接続も含めて人数に応じた
+       送信ビットレート上限を適用し直す */
+    refreshVoiceBitrates();
     pc.onicecandidate = function(e){
       if(!e.candidate) return;
       var candidate = null;
@@ -20938,7 +21042,9 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       return pc.createOffer(iceRestart ? {iceRestart:true} : undefined);
     }).then(function(offer){
       if(!offer || peer.closed || voicePeers[peer.id] !== peer) return null;
-      return pc.setLocalDescription(offer);
+      return pc.setLocalDescription({
+        type:offer.type, sdp:enableOpusDtx(offer.sdp)
+      });
     }).then(function(){
       if(peer.closed || voicePeers[peer.id] !== peer) return;
       if(pc.localDescription){
@@ -21022,7 +21128,9 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
           flushPendingIce(peer);
           return pc.createAnswer();
         }).then(function(answer){
-          return pc.setLocalDescription(answer);
+          return pc.setLocalDescription({
+            type:answer.type, sdp:enableOpusDtx(answer.sdp)
+          });
         }).then(function(){
           if(!peer.closed && pc.localDescription){
             peer.lastLocalSeq = (data.seq != null ? data.seq : null);
@@ -21143,6 +21251,8 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
         makeVoiceOffer(peer, false, false);
       }
     });
+    /* presence 上の人数が変わっていたら既存接続にも反映する */
+    refreshVoiceBitrates();
     updateVoiceUi();
   }
   /* 参加中は数秒ごとに見張り、止まっている接続を立て直す。
@@ -21259,7 +21369,8 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
         echoCancellation:true,
         noiseSuppression:true,
         autoGainControl:true,
-        channelCount:1
+        channelCount:1,
+        sampleRate:48000
       },
       video:false
     }).then(function(stream){
