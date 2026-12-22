@@ -487,6 +487,16 @@
     box-shadow:0 1px 2px rgba(255,255,255,.7);transition:opacity .2s;
   }
   .is-running .run-dot{opacity:1}
+  /* 最小化中バッジ（デスクトップ／ドックのアイコン左上。未読バッジは右上） */
+  [data-open].is-minimized::before{
+    content:"\2212";position:absolute;z-index:4;top:-4px;left:-4px;
+    width:18px;height:18px;border-radius:50%;display:grid;place-items:center;
+    background:#febc2e;color:#5c3d00;font-size:13px;font-weight:800;line-height:1;
+    border:1.5px solid rgba(255,255,255,.95);box-shadow:0 2px 7px rgba(0,0,0,.30);
+    pointer-events:none;
+  }
+  .app-icon.is-minimized::before{top:1px;left:calc(50% - 31px)}
+  [data-open].is-minimized .run-dot{background:#e69c00;opacity:1}
 
   /* 次のテストのウィジェット（左上） */
   .widget{
@@ -1500,8 +1510,9 @@
       padding-right:max(6px,env(safe-area-inset-right,0px));
       cursor:default;
     }
-    .traffic button{width:40px;height:44px}
-    .traffic button span{width:16px;height:16px;font-size:11px}
+    .traffic{position:relative;z-index:3}
+    .traffic button{width:44px;height:44px}
+    .traffic button span{width:18px;height:18px;font-size:12px}
     .traffic button i{opacity:.8}
     .traffic .tl-max{display:none} /* すでに全画面なので最大化ボタンは不要 */
     .win-title{
@@ -2356,9 +2367,58 @@
   /* 相手音声の audio 要素。display:none だと再生が止まる
      ブラウザがあるので、見えないだけで存在させる */
   .chat-voice-audios{
-    position:absolute;width:1px;height:1px;opacity:0;
+    position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;
     pointer-events:none;overflow:hidden;
   }
+  /* ボイチャ通話バー：チャットを最小化／ほかのアプリ使用中でも
+     参加人数・ミュート・退出を操作できるよう画面下部に出す */
+  .voice-callbar{
+    position:fixed;z-index:880;left:50%;transform:translateX(-50%);
+    bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 96px);
+    display:flex;align-items:center;gap:8px;
+    max-width:calc(100% - 20px);padding:8px;border-radius:999px;
+    color:#fff;background:rgba(28,28,30,.90);
+    border:1px solid rgba(255,255,255,.24);
+    box-shadow:0 18px 44px rgba(0,0,0,.42),0 3px 10px rgba(0,0,0,.28);
+    -webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);
+  }
+  .voice-callbar[hidden]{display:none}
+  .voice-call-open{
+    display:flex;align-items:center;gap:8px;min-width:0;min-height:40px;
+    border:none;background:none;color:#fff;padding:0 6px 0 8px;text-align:left;
+  }
+  .voice-call-dot{
+    flex:0 0 auto;width:10px;height:10px;border-radius:50%;background:#30d158;
+    box-shadow:0 0 0 4px rgba(48,209,88,.25);
+  }
+  .voice-call-text{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+  .voice-call-text b{font-size:13.5px;font-weight:700;white-space:nowrap}
+  .voice-call-text small{font-size:11px;color:rgba(255,255,255,.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .voice-call-btn{
+    flex:0 0 auto;border:1px solid rgba(255,255,255,.30);border-radius:999px;
+    background:rgba(255,255,255,.14);color:#fff;
+    min-height:40px;padding:0 14px;font-size:13.5px;font-weight:700;
+  }
+  .voice-call-btn.muted{background:#d70015;border-color:transparent}
+  .voice-call-btn:disabled{opacity:.55}
+  .voice-call-leave{background:#d70015;border-color:transparent}
+  @media(max-width:700px),(max-height:500px) and (pointer:coarse){
+    /* アプリ表示中はドックが隠れるので下端へ。デスクトップでは
+       ドック（複数行になる）と重ならないよう上に逃がす */
+    body.has-open .voice-callbar{
+      bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 12px);
+    }
+    body:not(.has-open) .voice-callbar{
+      bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 182px);
+    }
+    .app-icon.is-minimized::before{left:calc(50% - 27px)}
+  }
+  @media(max-width:380px){
+    .voice-callbar{gap:6px;padding:7px}
+    .voice-call-btn{padding:0 10px;font-size:13px}
+    .voice-call-open{padding:0 2px 0 6px}
+  }
+  @media print{.voice-callbar{display:none!important}}
   .chat-room-form{
     flex:0 0 auto;display:flex;gap:8px;padding:10px 14px;
     border-bottom:1px solid var(--line);background:var(--win-bg);
@@ -4296,7 +4356,7 @@ try{
             </article>
             <article>
               <h4>チャット</h4>
-              <p>部屋に分かれてみんなで話せます。メッセージに「@AI」と付けるとAIが返信してくれます。ボイスチャットは参加したときだけ声が聞こえる仕組みで、参加していない人には聞こえません。</p>
+              <p>部屋に分かれてみんなで話せます。メッセージに「@AI」と付けるとAIが返信してくれます。ボイスチャットは参加したときだけ声が聞こえる仕組みで、参加していない人には聞こえません。チャットを最小化（黄色ボタン）しても通話は続くので、ほかのアプリを使いながら話せます。画面下の通話バーからミュート・退出・チャットへの復帰ができます。</p>
             </article>
             <article>
               <h4>ランキング</h4>
@@ -4473,6 +4533,16 @@ try{
       <span class="run-dot" aria-hidden="true"></span>
     </button>
   </nav>
+
+  <!-- ===== ボイチャ通話バー（最小化中・他アプリ使用中） ===== -->
+  <div class="voice-callbar" id="voiceCallBar" role="region" aria-label="ボイスチャット通話中" hidden>
+    <button type="button" class="voice-call-open" id="voiceCallOpenBtn" aria-label="チャットに戻る">
+      <span class="voice-call-dot" aria-hidden="true"></span>
+      <span class="voice-call-text"><b id="voiceCallInfo">ボイチャ・1人</b><small id="voiceCallRoom"></small></span>
+    </button>
+    <button type="button" class="voice-call-btn" id="voiceCallMuteBtn" aria-pressed="false">ミュート</button>
+    <button type="button" class="voice-call-btn voice-call-leave" id="voiceCallLeaveBtn">退出</button>
+  </div>
 
   <!-- ===== OSパネル：Spotlight検索 ===== -->
   <div class="spotlight" id="spotlight" role="dialog" aria-label="Spotlight検索" aria-hidden="true">
@@ -7745,9 +7815,11 @@ function updateDesktopState(){
   Object.keys(APPS).forEach(function(key){
     var el = APPS[key].el;
     var running = !el.classList.contains("is-closed");
+    var minimized = el.classList.contains("is-minimized");
     if(isVisibleWin(el)) anyVisible = true;
     document.querySelectorAll('[data-open="'+key+'"]').forEach(function(btn){
       btn.classList.toggle("is-running", running);
+      btn.classList.toggle("is-minimized", minimized);
     });
   });
   document.body.classList.toggle("has-open", anyVisible);
@@ -7798,6 +7870,13 @@ function openApp(key){
   if(key === "chat" && window.openChat) window.openChat();
 }
 function hideWin(key, mode){
+  /* ボイチャ中はチャットを「閉じる」でも最小化扱いにして音声を維持する。
+     本当に退出するのは通話バー／チャット内の退出ボタン、部屋切り替え、
+     ログアウトのときだけ。 */
+  if(key === "chat" && mode === "close" &&
+     typeof window.voiceCallActive === "function" && window.voiceCallActive()){
+    mode = "minimize";
+  }
   var el = APPS[key].el;
   if(!isVisibleWin(el)) return;
   var finish = function(){
@@ -20076,8 +20155,18 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       voicePlayBtn = el("chatVoicePlayBtn"),
       voiceStatusEl = el("chatVoiceStatus"),
       voicePeersEl = el("chatVoicePeers"),
-      voiceAudiosEl = el("chatVoiceAudios");
+      voiceAudiosEl = el("chatVoiceAudios"),
+      callBar = el("voiceCallBar"),
+      callInfo = el("voiceCallInfo"),
+      callRoom = el("voiceCallRoom"),
+      callOpenBtn = el("voiceCallOpenBtn"),
+      callMuteBtn = el("voiceCallMuteBtn"),
+      callLeaveBtn = el("voiceCallLeaveBtn");
   if(!win || !list || !form || !input) return;
+  /* 相手音声の audio はチャット窓の外（body直下）へ移す。
+     窓の中にあると最小化時の display:none に巻き込まれて
+     再生が止まるブラウザがあるため。 */
+  if(voiceAudiosEl && document.body) document.body.appendChild(voiceAudiosEl);
 
   function storeGet(key){
     try{ return window.localStorage.getItem(key); }catch(e){ return null; }
@@ -20154,6 +20243,8 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   var voiceSignalQueue = [];    /* WebSocket未接続時に送れなかったシグナル */
   var voicePendingSignals = []; /* 参加処理中に届いたシグナル */
   var voicePeersSignature = "";
+  var voiceKeepAlive = null; /* バックグラウンド維持用の無音ループ */
+  var mediaSessionKey = "";  /* Media Session 登録済みの状態 */
   /* メンション候補ポップアップの状態（閉じているときは null） */
   var mentionState = null;
 
@@ -20503,9 +20594,11 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     audio.srcObject = null;
     audio.removeAttribute("src");
   }
-  /* 退出・部屋切り替え・チャットを閉じたとき、相手用に
-     作った audio 要素も予備（プール）も全部止めて黙らせる */
+  /* 退出・部屋切り替え・ログアウトのとき、相手用に作った
+     audio 要素も予備（プール）も全部止めて黙らせる。
+     最小化・閉じるだけでは呼ばない（通話を続けるため）。 */
   function stopAllVoiceAudio(){
+    stopVoiceKeepAlive();
     Object.keys(voicePeers).forEach(function(id){
       silenceVoiceAudio(voicePeers[id].audio);
     });
@@ -20630,6 +20723,111 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
         playPeerAudio(peer);
       }
     });
+    startVoiceKeepAlive();
+  }
+  /* 無音ループを鳴らし続けて、最小化中・他アプリ表示中・
+     ページがバックグラウンドでも音声セッションを維持する。
+     参加タップの中で開始し、退出で止める。 */
+  function startVoiceKeepAlive(){
+    if(!voiceJoined && !voiceJoining) return;
+    try{
+      if(!voiceKeepAlive){
+        voiceKeepAlive = document.createElement("audio");
+        voiceKeepAlive.loop = true;
+        voiceKeepAlive.playsInline = true;
+        voiceKeepAlive.setAttribute("playsinline", "");
+        voiceKeepAlive.setAttribute("aria-hidden", "true");
+        voiceKeepAlive.style.cssText =
+          "position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none";
+        voiceKeepAlive.src = VOICE_SILENT_WAV;
+        document.body.appendChild(voiceKeepAlive);
+      }
+      if(voiceKeepAlive.paused){
+        var played = voiceKeepAlive.play();
+        if(played && typeof played.catch === "function"){
+          played.catch(function(){});
+        }
+      }
+    }catch(e){}
+  }
+  function stopVoiceKeepAlive(){
+    if(!voiceKeepAlive) return;
+    try{ voiceKeepAlive.pause(); }catch(e){}
+  }
+  /* 通話バー：チャットが前面にない間だけ出す */
+  function renderCallBar(){
+    if(!callBar) return;
+    var chatForeground = isChatVisible() &&
+      win.classList.contains("is-active") &&
+      !win.classList.contains("is-minimizing") &&
+      !win.classList.contains("is-closing");
+    var show = (voiceJoined || voiceJoining) && !chatForeground;
+    callBar.hidden = !show;
+    if(!show) return;
+    if(callInfo){
+      callInfo.textContent = voiceJoining ? "ボイチャ接続中…"
+        : "ボイチャ・" + Math.max(1, voiceCount()) + "人" +
+          (voiceMuted ? "・ミュート中" : "");
+    }
+    if(callRoom) callRoom.textContent = "「" + (voiceRoom || currentRoom) + "」タップでチャットへ";
+    if(callMuteBtn){
+      callMuteBtn.disabled = !voiceJoined;
+      callMuteBtn.classList.toggle("muted", voiceMuted);
+      callMuteBtn.setAttribute("aria-pressed", voiceMuted ? "true" : "false");
+      callMuteBtn.textContent = voiceMuted ? "ミュート解除" : "ミュート";
+    }
+  }
+  /* Media Session：ロック画面／通知領域に再生中として登録を試みる。
+     一時停止＝ミュート、再生＝ミュート解除＋音声再開、停止＝退出。 */
+  function updateMediaSession(force){
+    try{
+      if(!("mediaSession" in navigator)) return;
+      var key = (voiceJoined || voiceJoining)
+        ? "on:" + (voiceRoom || currentRoom) : "off";
+      if(!force && key === mediaSessionKey) return;
+      mediaSessionKey = key;
+      var setHandler = function(action, fn){
+        try{ navigator.mediaSession.setActionHandler(action, fn); }catch(e){}
+      };
+      if(voiceJoined || voiceJoining){
+        if(window.MediaMetadata){
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title:"ボイチャ「" + (voiceRoom || currentRoom) + "」",
+            artist:"過去問ドリル",
+            album:"ボイスチャット"
+          });
+        }
+        navigator.mediaSession.playbackState = "playing";
+        setHandler("play", function(){
+          if(voiceMuted) toggleVoiceMute();
+          resumeVoicePlayback();
+        });
+        setHandler("pause", function(){
+          if(voiceJoined && !voiceMuted) toggleVoiceMute();
+        });
+        setHandler("stop", function(){ leaveVoice(true); });
+      }else{
+        navigator.mediaSession.playbackState = "none";
+        navigator.mediaSession.metadata = null;
+        setHandler("play", null);
+        setHandler("pause", null);
+        setHandler("stop", null);
+      }
+    }catch(e){}
+  }
+  /* バックグラウンド化・復帰・最小化のたびに、止まっていたら
+     音声再生と接続確認を再開する（接続自体は切らない） */
+  function resumeVoicePlayback(){
+    if(!voiceJoined && !voiceJoining) return;
+    unlockVoiceAudio();
+    Object.keys(voicePeers).forEach(function(id){
+      var peer = voicePeers[id];
+      if(peer.audio && peer.audio.srcObject && peer.audio.paused){
+        playPeerAudio(peer);
+      }
+    });
+    updateMediaSession(true);
+    renderCallBar();
   }
   function takeVoiceAudio(){
     var audio = voiceAudioPool.pop();
@@ -20881,6 +21079,8 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       voicePlayBtn.hidden = !needPlay;
     }
     renderVoicePeers();
+    renderCallBar();
+    updateMediaSession();
     if(!voiceStatusEl) return;
     var text;
     if(voiceError){
@@ -20908,6 +21108,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       }).length;
       text = "ボイチャ参加中・" + voiceCount() + "人" +
         (voiceMuted ? "（ミュート中）" : "") +
+        "・最小化しても通話は続きます" +
         (!wsIsOpen() ? "（サーバー再接続待ち…音声はそのまま）"
           : reconnecting ? "・" + reconnecting + "人と再接続中…"
           : peerIds.length && okCount === peerIds.length
@@ -21366,8 +21567,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       /* 参加していない状態で届いた signal は接続を作らず無視。
          例外は「ボイチャ参加」を押した直後のマイク許可待ち
          だけで、その分も参加完了後にしか処理しない */
-      if(voiceJoining && isChatVisible() &&
-         voicePendingSignals.length < 100){
+      if(voiceJoining && voicePendingSignals.length < 100){
         voicePendingSignals.push({from:from,
           fromNickname:fromNickname, data:data, at:Date.now()});
       }
@@ -21668,8 +21868,10 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       video:false
     }).then(function(stream){
       var now = getSession();
+      /* 最小化したままマイク許可が終わっても参加を完了させる
+         （部屋・セッションが変わったときだけ取り消す） */
       if(gen !== voiceGen || room !== currentRoom ||
-         !isChatVisible() || !now || now.id !== sid){
+         !now || now.id !== sid){
         stream.getTracks().forEach(function(t){ t.stop(); });
         if(gen === voiceGen){
           voiceJoining = false;
@@ -22793,20 +22995,28 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   window.addEventListener("pagehide", function(){
     leaveVoice(true);
   });
-  /* チャットを閉じる・最小化したらボイチャからも退出して
-     音声を止める（閉じるアニメーション開始時点で止める）。
-     開き直しても自動では再参加しない。 */
+  /* チャットを最小化・閉じてもボイチャは切断しない。
+     退出は退出ボタン・部屋切り替え・ログアウトのときだけ。
+     窓の状態が変わったら通話バーの表示だけ切り替える。
+     hideWin 側がボイチャ中の「閉じる」を最小化扱いにするため、
+     通話中かどうかを公開しておく。 */
+  window.voiceCallActive = function(){ return voiceJoined || voiceJoining; };
   if(window.MutationObserver){
     new MutationObserver(function(){
-      if(!voiceJoined && !voiceJoining) return;
-      if(win.classList.contains("is-closed") ||
-         win.classList.contains("is-minimized") ||
-         win.classList.contains("is-closing") ||
-         win.classList.contains("is-minimizing")){
-        leaveVoice(true);
-      }
+      renderCallBar();
     }).observe(win, {attributes:true, attributeFilter:["class"]});
   }
+  if(callOpenBtn) callOpenBtn.addEventListener("click", function(){
+    if(window.openApp) window.openApp("chat");
+    resumeVoicePlayback();
+  });
+  if(callMuteBtn) callMuteBtn.addEventListener("click", function(){
+    toggleVoiceMute();
+  });
+  if(callLeaveBtn) callLeaveBtn.addEventListener("click", function(){
+    voiceError = "";
+    leaveVoice(true);
+  });
 
   input.addEventListener("keydown", function(e){
     /* メンション候補が出ている間は、上下・Enter・Tab・Escを候補操作に使う。
@@ -22933,8 +23143,21 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     if(!wsIsOpen()) fetchMessages(false);
   });
   document.addEventListener("visibilitychange", function(){
-    if(document.hidden) return;
+    if(document.hidden){
+      /* バックグラウンド（他アプリ表示・画面オフ等）でも
+         ボイチャの音声接続と再生は止めない。止まっていたら
+         鳴らし直し、Media Session の再生中登録も保つ。 */
+      if(voiceJoined || voiceJoining){
+        resumeVoicePlayback();
+        ensureConnection(false);
+      }
+      return;
+    }
     ensureConnection(true);
+    if(voiceJoined || voiceJoining){
+      resumeVoicePlayback();
+      syncVoicePeers();
+    }
     pollOtherRooms();
     if(isChatLooking()) markRead();
     if(!wsIsOpen()) fetchMessages(false);
