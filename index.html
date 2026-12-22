@@ -2406,7 +2406,7 @@
   .chat-voice-peer.is-wait .chat-voice-peer-dot{background:#ff9f0a}
   .chat-voice-peer.is-ng{color:var(--ng)}
   .chat-voice-peer.is-ng .chat-voice-peer-dot{background:var(--ng)}
-  /* ボイチャ使用量の目安（Stream無料枠に対する今月の概算） */
+  /* ボイチャ使用量の目安（Stream無料枠に対する今月のサーバー記録） */
   .chat-voice-usage{
     flex:1 1 100%;min-width:0;font-size:12px;line-height:1.55;
     color:var(--muted);overflow-wrap:anywhere;
@@ -4078,7 +4078,7 @@ try{
           <button type="button" class="chat-voice-play" id="chatVoicePlayBtn" hidden>音声を再生する</button>
           <span class="chat-voice-status" id="chatVoiceStatus" role="status" aria-live="polite"></span>
           <div class="chat-voice-peers" id="chatVoicePeers" aria-live="polite" hidden></div>
-          <div class="chat-voice-usage" id="chatVoiceUsage">今月の概算使用量 <b>0分</b> / 約333,333分（無料枠）<br><small>※この端末で見た概算です。実際の使用量とは異なる場合があります。</small></div>
+          <div class="chat-voice-usage" id="chatVoiceUsage">今月の使用量 <b>—分</b> / 約333,333分（無料枠）<br><small>※サーバーで記録した概算です</small></div>
           <div id="chatVoiceAudios" class="chat-voice-audios" aria-hidden="true"></div>
         </div>
         <form class="chat-room-form" id="chatRoomForm" hidden>
@@ -20266,10 +20266,10 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   var ROOMS_KEY = "kakomon-drill-chat-rooms-v1";
   var NOTIFY_KEY = "kakomon-drill-chat-notify-v1";
   var MAX_ROOM_LEN = 20;
-  /* ボイチャ使用量の概算（この端末の localStorage に今月分だけ）。
+  /* ボイチャ使用量はサーバーで記録する（/api/voice-usage）。
      Stream の無料枠は月$100分、音声は1,000参加者分あたり
-     $0.30 なので、月約333,333参加者分まで使える計算。 */
-  var VOICE_USAGE_KEY = "kakomon-drill-voice-usage-v1";
+     $0.30 なので、月約333,333参加者分まで使える計算。
+     上限はサーバー応答の limit を正とし、これは未取得時の目安。 */
   var VOICE_FREE_MINUTES = 333333;
 
   function el(id){ return document.getElementById(id); }
@@ -20316,6 +20316,8 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   function storeRemove(key){
     try{ window.localStorage.removeItem(key); }catch(e){}
   }
+  /* 旧方式（この端末の localStorage への概算積算）の残りを消す */
+  storeRemove("kakomon-drill-voice-usage-v1");
   function cleanRoomName(name){
     if(typeof name !== "string") return "";
     return name.replace(/[\u0000-\u001F\u007F]/g, " ")
@@ -20384,7 +20386,10 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   var voicePeersSignature = "";
   var voiceKeepAlive = null; /* バックグラウンド維持用の無音ループ */
   var voiceMuteSeq = 0;      /* ミュート切り替えの競合対策 */
-  var voiceUsageTimer = null; /* 使用量概算の1分ごとの積算タイマー */
+  var voiceUsageTimer = null; /* 参加中1分ごとの使用量記録タイマー */
+  var voiceUsageMinutes = null; /* サーバー記録の今月分（未取得は null） */
+  var voiceUsageLimit = VOICE_FREE_MINUTES;
+  var voiceUsageMonthValue = ""; /* サーバー応答の month */
   var voiceUsageSignature = ""; /* 使用量表示の再描画抑制用 */
   var mediaSessionKey = "";  /* Media Session 登録済みの状態 */
   /* メンション候補ポップアップの状態（閉じているときは null） */
@@ -20995,54 +21000,65 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     if(voiceJoined && n < 1) n = 1;
     return n;
   }
-  /* ボイチャ使用量の目安。参加中は1分ごとにその時点の
-     参加人数分（自分含む）をこの端末の localStorage へ
-     積算し、今月分の概算としてボイチャ欄に出す。月が
-     変わったらリセット。ほかの端末で見た分や、自分が
-     参加していない間の分は含まない概算。 */
-  function voiceUsageMonth(now){
-    return now.getFullYear() + "-" +
-      ("0" + (now.getMonth() + 1)).slice(-2);
-  }
-  function readVoiceUsage(){
-    var month = voiceUsageMonth(new Date());
-    try{
-      var saved = JSON.parse(storeGet(VOICE_USAGE_KEY) || "null");
-      if(saved && saved.month === month &&
-         typeof saved.minutes === "number" &&
-         isFinite(saved.minutes) && saved.minutes > 0){
-        return Math.floor(saved.minutes);
-      }
-    }catch(e){}
-    return 0;
-  }
+  /* ボイチャ使用量はサーバーで記録する。表示は
+     GET /api/voice-usage の minutes（全員分）で、チャットを
+     開いたときと参加開始時に取りに行く。参加中は1分ごとに
+     POST /api/voice-usage を1回送って自分の参加分だけを
+     1分加算し、返ってきた minutes で表示も更新する
+     （各参加者が自分の分を送るので合計が参加者分になる）。 */
   function formatMinutes(n){
     return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   }
   function renderVoiceUsage(){
     if(!voiceUsageEl) return;
-    var minutes = readVoiceUsage();
-    var sig = voiceUsageMonth(new Date()) + ":" + minutes;
+    var sig = voiceUsageMonthValue + ":" + voiceUsageMinutes +
+      ":" + voiceUsageLimit;
     if(sig === voiceUsageSignature) return;
     voiceUsageSignature = sig;
     voiceUsageEl.innerHTML =
-      "今月の概算使用量 <b>" + formatMinutes(minutes) +
-      "分</b> / 約" + formatMinutes(VOICE_FREE_MINUTES) +
-      "分（無料枠）<br><small>※この端末で見た概算です。" +
-      "実際の使用量とは異なる場合があります。</small>";
+      "今月の使用量 <b>" +
+      (voiceUsageMinutes === null ? "—" : formatMinutes(voiceUsageMinutes)) +
+      "分</b> / 約" + formatMinutes(voiceUsageLimit) +
+      "分（無料枠）<br><small>※サーバーで記録した概算です</small>";
   }
-  function accumulateVoiceUsage(){
-    if(!voiceJoined) return;
-    var minutes = readVoiceUsage() + Math.max(1, voiceCount());
-    storeSet(VOICE_USAGE_KEY, JSON.stringify({
-      month:voiceUsageMonth(new Date()), minutes:minutes
-    }));
+  function applyVoiceUsage(data){
+    if(!data || typeof data.minutes !== "number" ||
+       !isFinite(data.minutes) || data.minutes < 0) return;
+    var month = (typeof data.month === "string") ? data.month : "";
+    var minutes = Math.floor(data.minutes);
+    /* 同じ月の中で古い応答が後から届いても数字を戻さない */
+    if(month && month === voiceUsageMonthValue &&
+       voiceUsageMinutes !== null && minutes < voiceUsageMinutes){
+      minutes = voiceUsageMinutes;
+    }
+    voiceUsageMonthValue = month;
+    voiceUsageMinutes = minutes;
+    if(typeof data.limit === "number" && isFinite(data.limit) &&
+       data.limit > 0){
+      voiceUsageLimit = Math.floor(data.limit);
+    }
     renderVoiceUsage();
+  }
+  function refreshVoiceUsage(){
+    var session = getSession();
+    if(!session){ renderVoiceUsage(); return; }
+    apiFetch("/api/voice-usage", {
+      headers:{"Authorization":"Bearer " + session.token}
+    }).then(applyVoiceUsage).catch(function(){});
+  }
+  function reportVoiceUsageMinute(){
+    if(!voiceJoined) return;
+    var session = getSession();
+    if(!session || session.id !== voiceSessionId) return;
+    apiFetch("/api/voice-usage", {
+      method:"POST",
+      headers:{"Authorization":"Bearer " + session.token}
+    }).then(applyVoiceUsage).catch(function(){});
   }
   function startVoiceUsageTimer(){
     stopVoiceUsageTimer();
-    renderVoiceUsage();
-    voiceUsageTimer = setInterval(accumulateVoiceUsage, 60000);
+    refreshVoiceUsage();
+    voiceUsageTimer = setInterval(reportVoiceUsageMinute, 60000);
   }
   function stopVoiceUsageTimer(){
     if(voiceUsageTimer){
@@ -21490,7 +21506,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
         syncStreamParticipants(list);
       });
       streamSub = sub;
-      /* 参加完了から使用量の概算積算（1分ごと）を始める */
+      /* 参加完了から使用量のサーバー記録（1分ごとに自分の1分分）を始める */
       startVoiceUsageTimer();
       markSelfVoice(true);
       sendVoiceState(true);
@@ -22803,6 +22819,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     ensureConnection(true);
     renderPresence();
     updateVoiceUi();
+    refreshVoiceUsage();
     renderRoomChips();
     updateNotifyBtn();
     render(getSession(), true);
