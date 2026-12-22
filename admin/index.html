@@ -279,6 +279,7 @@ textarea.f-input.big{min-height:196px;line-height:1.75;font-family:"JetBrains Mo
 .msg-name{font-weight:900;font-size:13.5px}
 .msg-time{font-size:11.5px;color:var(--sub)}
 .msg-text{font-size:14.5px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:1px}
+.msg-del{flex:none;align-self:flex-start}
 
 /* ---------- ranking ---------- */
 .rank-list{display:grid;gap:9px}
@@ -1715,12 +1716,59 @@ function renderChat(){
     var name = m.nickname || m.user || m.name || m.sender || m.userId || m.id || "不明";
     var text = m.text != null ? m.text : (m.message != null ? m.message : (m.body || ""));
     var when = m.created || m.at || m.time || m.timestamp;
+    var mid = m.mid != null ? m.mid : m.messageId;
+    var delBtn = mid != null
+      ? '<button class="btn small danger msg-del" type="button" data-del-msg="' + esc(mid) +
+        '" aria-label="' + esc(name) + 'さんのメッセージを削除">削除</button>'
+      : '<button class="btn small msg-del" type="button" disabled title="このメッセージにはIDがないため削除できません">削除不可</button>';
     return '<div class="msg"><div class="avatar">' + esc(initial(name)) + "</div>" +
       '<div class="msg-main"><div class="msg-head"><span class="msg-name">' + esc(name) + "</span>" +
       '<span class="msg-time">' + fmtDateTime(when) + "</span></div>" +
-      '<div class="msg-text">' + esc(text) + "</div></div></div>";
+      '<div class="msg-text">' + esc(text) + "</div></div>" + delBtn + "</div>";
   }).join("") + "</div>";
 }
+$("chatArea").addEventListener("click", function(e){
+  var btn = e.target.closest("[data-del-msg]");
+  if (!btn || btn.disabled) return;
+  var target = (state.chat || []).filter(function(m){
+    var mid = m.mid != null ? m.mid : m.messageId;
+    return mid != null && String(mid) === btn.dataset.delMsg;
+  })[0];
+  if (!target) return;
+  var room = state.room;
+  var mid = target.mid != null ? target.mid : target.messageId;
+  var name = target.nickname || target.user || target.name || target.sender || target.userId || target.id || "不明";
+  var text = target.text != null ? target.text : (target.message != null ? target.message : (target.body || ""));
+  var excerpt = String(text).trim();
+  if (excerpt.length > 80) excerpt = excerpt.slice(0, 80) + "…";
+  confirmModal(
+    "メッセージを削除しますか？",
+    "「" + esc(room) + "」部屋の <b>" + esc(name) + "</b> さんのメッセージ" +
+      (excerpt ? "「" + esc(excerpt) + "」" : "（本文なし）") +
+      "を削除します。部屋の参加者全員の画面からも消え、元に戻せません。",
+    "削除する", "danger"
+  ).then(function(ok){
+    if (!ok) return;
+    btn.disabled = true;
+    btn.textContent = "削除中…";
+    api("/api/admin/chat/delete", { method: "POST", body: { room: room, mid: mid } })
+      .then(function(){
+        if (state.room === room && state.chat) {
+          state.chat = state.chat.filter(function(m){
+            var mMid = m.mid != null ? m.mid : m.messageId;
+            return String(mMid) !== String(mid);
+          });
+          renderChat();
+        }
+        toast("メッセージを削除しました");
+      })
+      .catch(function(err){
+        btn.disabled = false;
+        btn.textContent = "削除";
+        toast("削除できませんでした：" + err.message, true);
+      });
+  });
+});
 
 /* ---------------- ranking ---------------- */
 function loadRank(){
