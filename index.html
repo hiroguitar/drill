@@ -18769,6 +18769,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       auth:true,
       body:{data:localData, stats:statsForData(localData)}
     });
+    if(!session) return {resolved:false, authError:true}; /* 送信中にセッション切断された */
     lastObservedHash = localHash;
     if(!meta.localModifiedAt) meta.localModifiedAt = Date.now();
     setSyncBase(localHash, Date.now());
@@ -18880,6 +18881,12 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
         hideOverlay();
       }
     }catch(e){
+      if(!session){
+        /* 選択の処理中にセッション切断されたら、確認を復活させずログイン画面のままにする */
+        pending.choiceResolve = null;
+        if(resolve) resolve("error");
+        return;
+      }
       pendingConflict = pending;
       pending.choiceResolve = null;
       setStatus(e.message || "同期できませんでした。", "error");
@@ -18943,19 +18950,45 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     var choice = await requestConflict(remote, context);
     return {resolved:choice !== "later" && choice !== "error", action:choice};
   }
-  function handleSessionExpired(context){
-    if(window.clearAnnouncements) window.clearAnnouncements();
+  /* 管理画面からのセッション強制切断・BAN・有効期限切れで使う即時ログアウト。
+     トークンはもう使えないので同期は試みず、セッションとアカウント由来
+     データを消してログイン画面へ戻す（通常のログアウトと同じ消去範囲）。 */
+  function forceLogout(message){
+    if(!session) return false;
+    clearTimeout(autoSyncTimer);
+    autoSyncTimer = null;
+    clearTimeout(hashCheckTimer);
+    hashCheckTimer = null;
     session = null;
     saveSession();
     pendingConflict = null;
-    setStatus("ログインの有効期限が切れました。もう一度ログインしてください。", "error");
-    renderAccount();
-    var accountWin = el("winAccount");
-    var accountOpen = accountWin && !accountWin.classList.contains("is-closed");
-    if(context === "initial" || context === "login" || context === "register" || accountOpen){
-      closeAllWindows();
-      showOverlay(true);
-    }
+    if(conflictOverlay) conflictOverlay.hidden = true;
+    clearAccountLocalData();
+    document.querySelectorAll("[data-auth-form] input[name='password'], [data-auth-form] input[name='passwordConfirm']").forEach(function(input){
+      input.value = "";
+      input.type = "password";
+    });
+    hideIdChangeConfirm();
+    ["nicknameChangeInput", "idChangeInput", "idChangePassword"].forEach(function(id){
+      var input = el(id);
+      if(input){
+        input.value = "";
+        input.removeAttribute("data-current-nickname");
+        if(id === "idChangePassword") input.type = "password";
+      }
+    });
+    closeAllWindows();
+    setStatus(message || "セッションが切断されました。もう一度ログインしてください。", "error");
+    showOverlay(true);
+    fetchRanking();
+    return true;
+  }
+  /* チャットのWebSocketで {type:"revoked"} を受けたら、ここを呼んで即時ログアウトする */
+  window.forceSessionLogout = function(message){
+    return forceLogout(message);
+  };
+  function handleSessionExpired(context){
+    forceLogout("セッションが切断されました。もう一度ログインしてください。");
   }
   async function syncCheck(context, force){
     if(!session) return {resolved:false, noSession:true};
@@ -18972,13 +19005,23 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     }
     syncBusy = true;
     renderAccount();
+    var requesterToken = session.token;
     syncPromise = (async function(){
       try{
         var remote = await api("/api/sync", {method:"GET", auth:true});
+        if(!session || session.token !== requesterToken){
+          /* 取得中にセッション切断／アカウント切替したら、消したデータを復活させない */
+          return {resolved:false, authError:true};
+        }
         return await reconcileRemote(remote, context || "manual");
       }catch(e){
-        if(e.status === 401){
-          handleSessionExpired(context);
+        if(e.status === 401 || e.status === 403){
+          if(session && session.token === requesterToken){
+            handleSessionExpired(context);
+          }
+          return {resolved:false, authError:true, error:e};
+        }
+        if(!session || session.token !== requesterToken){
           return {resolved:false, authError:true, error:e};
         }
         setStatus(e.message || "同期できませんでした。この端末のデータはそのまま使えます。", "error");
@@ -19595,6 +19638,61 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       syncCheck("open", false);
     }
   };
+
+  /* セッション強制切断・BAN・メンテナンス開始を、リロードを待たずに拾う。
+     ログイン中は30秒ごとに GET /api/sync のステータスだけ軽く確認し、
+     401/403 なら即時ログアウト、503＋maintenance:true ならメンテナンス
+     画面を出す。ネットワークエラーやその他のステータスでは何もしない
+     （一時的な通信不良でログアウトさせない）。 */
+  var sessionCheckBusy = false;
+  function checkSessionRevoked(){
+    if(!session || sessionCheckBusy) return;
+    if(document.body.classList.contains("maintenance")) return;
+    var requester = session;
+    sessionCheckBusy = true;
+    var controller = null, timer = null;
+    if(window.AbortController){
+      controller = new AbortController();
+      timer = setTimeout(function(){ controller.abort(); }, 15000);
+    }
+    fetch(API_BASE + "/api/sync", {
+      method:"GET",
+      headers:{
+        "Accept":"application/json",
+        "Authorization":"Bearer " + requester.token
+      },
+      cache:"no-store",
+      signal:controller ? controller.signal : undefined
+    }).then(function(response){
+      /* 確認中にログアウト／ID変更／再ログインしたら、この結果は使わない */
+      if(!session || session.token !== requester.token) return null;
+      if(response.status === 401 || response.status === 403){
+        forceLogout("セッションが切断されました。もう一度ログインしてください。");
+        return null;
+      }
+      if(response.status === 503){
+        return response.json().catch(function(){ return null; }).then(function(data){
+          if(data && data.maintenance === true && window.showMaintenance){
+            window.showMaintenance(data.message);
+          }
+        });
+      }
+      /* 正常時は本文を使わないので、受信を止めて軽く済ませる */
+      try{
+        if(response.body && response.body.cancel){
+          var cancelled = response.body.cancel();
+          if(cancelled && cancelled.catch) cancelled.catch(function(){});
+        }
+      }catch(e){}
+      return null;
+    }).catch(function(){
+      /* ネットワークエラー時はログアウトしない。次の確認でまた見る */
+    }).then(function(){
+      if(timer) clearTimeout(timer);
+      sessionCheckBusy = false;
+    });
+  }
+  setInterval(checkSessionRevoked, 30000);
 
   window.addEventListener("online", function(){
     if(session && !pendingConflict) syncCheck("online", true);
@@ -21564,6 +21662,16 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     var data = null;
     try{ data = JSON.parse(raw); }catch(e){ return; }
     if(!data) return;
+    if(data.type === "revoked"){
+      /* 管理画面でセッションを切られたら、部屋に関係なく即時ログアウト。
+         ボイチャと接続もその場で止める */
+      leaveVoice(false);
+      disconnectWs();
+      if(window.forceSessionLogout){
+        window.forceSessionLogout("セッションが切断されました。もう一度ログインしてください。");
+      }
+      return;
+    }
     if(wsRoom !== currentRoom) return;
     if(typeof data.room === "string" && data.room && data.room !== currentRoom) return;
     syncSessionState(session);
