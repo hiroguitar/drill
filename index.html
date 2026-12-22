@@ -20299,7 +20299,12 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   var pendingLogoutBtn = el("accountPendingLogout");
   if(pendingLogoutBtn) pendingLogoutBtn.addEventListener("click", logout);
   var syncBtn = el("accountSyncBtn");
-  if(syncBtn) syncBtn.addEventListener("click", function(){ syncCheck("manual", true); });
+  if(syncBtn) syncBtn.addEventListener("click", function(){
+    /* 同期ボタンでは、学習データに加えてサーバーの最新の
+       名前・アイコン・ひとことも取り直して反映する */
+    checkSessionRevoked(true);
+    syncCheck("manual", true);
+  });
   var resolveBtn = el("accountResolveBtn");
   if(resolveBtn) resolveBtn.addEventListener("click", function(){ reopenConflict(); });
   var logoutBtn = el("accountLogoutBtn");
@@ -20358,8 +20363,11 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
      401/403 なら即時ログアウト、503＋maintenance:true ならメンテナンス
      画面を出す。ネットワークエラーやその他のステータスでは何もしない
      （一時的な通信不良でログアウトさせない）。
-     正常時の応答 {ok, id, nickname, icon, bio} は、別の端末で変えた
-     名前・アイコン・ひとことをこの端末へ反映するのにも使う。 */
+     正常時の応答 {ok, id, nickname, icon, bio} に含まれる
+     名前・アイコン・ひとことは、30秒ごとの確認では反映しない。
+     反映するのは起動時の1回と、アカウントアプリの同期ボタンを
+     押したときだけ（別の端末で変えた分をそのタイミングで
+     取り直す）。切断・メンテナンスの検知は30秒ごとのまま。 */
   function applyServerIdentity(data, startedAt){
     if(!session || !data || data.ok === false) return;
     /* 別アカウントの応答や、この端末で変更する前に始まった確認の
@@ -20400,8 +20408,18 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     fetchRanking();
   }
   var sessionCheckBusy = false;
-  function checkSessionRevoked(){
-    if(!session || sessionCheckBusy) return;
+  var sessionIdentityRefreshPending = false;
+  /* applyIdentity が true のときだけ、応答の名前・アイコン・
+     ひとことを反映する（起動時と同期ボタン）。30秒ごとの
+     確認は false で、切断・メンテナンスの検知だけ行う。 */
+  function checkSessionRevoked(applyIdentity){
+    if(!session) return;
+    if(sessionCheckBusy){
+      /* 名前等を反映しない確認の最中に同期ボタンが押されたら、
+         その確認が終わってから取り直しをもう一度行う */
+      if(applyIdentity) sessionIdentityRefreshPending = true;
+      return;
+    }
     if(document.body.classList.contains("maintenance")) return;
     var requester = session;
     var startedAt = Date.now();
@@ -20433,14 +20451,16 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
           }
         });
       }
-      if(response.ok){
-        /* 別の端末での名前・プロフィール変更を反映する */
+      if(response.ok && applyIdentity){
+        /* 起動時・同期ボタンのときだけ、別の端末での
+           名前・プロフィール変更を反映する */
         return response.json().catch(function(){ return null; }).then(function(data){
           if(!session || session.token !== requester.token) return;
           applyServerIdentity(data, startedAt);
         });
       }
-      /* その他のステータスは本文を使わないので、受信を止めて軽く済ませる */
+      /* 名前等を反映しない確認やその他のステータスは本文を
+         使わないので、受信を止めて軽く済ませる */
       try{
         if(response.body && response.body.cancel){
           var cancelled = response.body.cancel();
@@ -20453,9 +20473,15 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     }).then(function(){
       if(timer) clearTimeout(timer);
       sessionCheckBusy = false;
+      if(sessionIdentityRefreshPending){
+        sessionIdentityRefreshPending = false;
+        checkSessionRevoked(true);
+      }
     });
   }
-  setInterval(checkSessionRevoked, 30000);
+  /* 30秒ごとの確認は切断・メンテナンスの検知だけ。
+     名前・アイコン・ひとことは反映しない */
+  setInterval(function(){ checkSessionRevoked(false); }, 30000);
 
   window.addEventListener("online", function(){
     if(session && !pendingConflict) syncCheck("online", true);
@@ -20491,8 +20517,8 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   updateOverlayVisibility(false);
   if(session){
     initialSyncDone = true;
-    /* 起動時にも確認し、別の端末で変えた名前等をすぐ反映する */
-    checkSessionRevoked();
+    /* 起動時の1回だけは、別の端末で変えた名前等も反映する */
+    checkSessionRevoked(true);
     syncCheck("initial", true);
     fetchRanking();
     fetchProfile();
