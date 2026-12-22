@@ -2004,6 +2004,36 @@
   .guide-share .qr-cap{font-size:13px;color:var(--muted);margin:12px auto 0}
   @media(max-width:560px){.guide-body{padding:20px 16px 28px;gap:24px}.guide-hero h2{font-size:23px}}
 
+  /* ヘビゲームアプリ */
+  .icon-tile.snake{background:linear-gradient(180deg,#0a84ff,#0060df)}
+  #winSnake{left:max(12px,calc(50% - 340px));top:48px;width:min(480px,calc(100% - 264px));height:min(740px,calc(100% - 48px - 100px - var(--bottom-padding,0px)))}
+  .snake-body{padding:18px 18px 22px;display:flex;flex-direction:column;gap:14px;align-items:center}
+  .snake-stats{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .snake-stat{background:var(--paper2);border:1px solid var(--line);border-radius:999px;padding:6px 16px;font-size:14px;font-weight:600}
+  .snake-stat b{color:var(--blue);font-variant-numeric:tabular-nums}
+  .snake-board{position:relative;width:min(100%,440px);aspect-ratio:1/1;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--paper2);touch-action:none}
+  .snake-board canvas{display:block;width:100%;height:100%}
+  .snake-overlay{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+  body.os-dark .snake-overlay{background:rgba(28,28,30,.72)}
+  .snake-overlay[hidden]{display:none}
+  .snake-overlay h2{margin:0 0 6px;font-size:24px;font-weight:700}
+  .snake-overlay p{margin:0;font-size:14.5px;line-height:1.7;color:var(--muted)}
+  .snake-controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
+  .snake-speed{display:flex;background:var(--paper2);border:1px solid var(--line);border-radius:999px;padding:3px}
+  .snake-speed button{border:none;background:none;border-radius:999px;padding:8px 16px;font-size:14px;font-weight:600;color:var(--muted);min-height:40px}
+  .snake-speed button[aria-pressed="true"]{background:var(--btn);color:#fff}
+  .snake-dpad{display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,58px);gap:6px}
+  .snake-dpad button{border:1px solid var(--line);background:var(--paper);border-radius:16px;font-size:22px;color:var(--blue);display:grid;place-items:center;min-height:0;padding:0;touch-action:none;-webkit-user-select:none;user-select:none}
+  .snake-dpad button:active{background:var(--blue-tint)}
+  .snake-dpad .d-up{grid-area:1/2}.snake-dpad .d-left{grid-area:2/1}
+  .snake-dpad .d-right{grid-area:2/3}.snake-dpad .d-down{grid-area:3/2}
+  .snake-hint{margin:0;font-size:13px;color:var(--muted);text-align:center;line-height:1.7}
+  @media(max-width:1340px) and (min-width:1121px){
+    .dock{gap:7px}
+    .dock .icon-tile{width:44px;height:44px;border-radius:12px}
+    .dock .icon-tile svg{width:28px;height:28px}
+  }
+
   /* アカウントアプリ／ログイン画面／みんなの成績 */
   .icon-tile.account{background:linear-gradient(180deg,#64d2ff,#5e5ce6)}
   #winAccount{left:max(12px,calc(50% - 430px));top:54px;width:min(640px,calc(100% - 264px));height:min(700px,calc(100% - 54px - 100px - var(--bottom-padding,0px)))}
@@ -2769,6 +2799,7 @@ try{
           <hr>
           <button type="button" role="menuitem" data-menu-open="settings"><span class="menu-check" data-menu-check="settings" aria-hidden="true"></span>設定</button>
           <button type="button" role="menuitem" data-menu-open="guide"><span class="menu-check" data-menu-check="guide" aria-hidden="true"></span>使い方</button>
+          <button type="button" role="menuitem" data-menu-open="snake"><span class="menu-check" data-menu-check="snake" aria-hidden="true"></span>ヘビゲーム</button>
         </div>
       </div>
       <div class="menu-item" data-menu="help">
@@ -2883,6 +2914,11 @@ try{
     <button type="button" class="app-icon" data-open="guide" aria-label="使い方を開く">
       <span class="icon-tile guide"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="19" fill="rgba(255,255,255,.18)"/><path d="M25.5 25.5c.8-3.6 3.4-5.5 6.5-5.5 3.4 0 6 2.2 6 5.2 0 4.3-6 4.6-6 8.3"/><circle cx="32" cy="41.5" r="2.6" fill="#fff" stroke="none"/></svg></span>
       <span class="icon-label">使い方<small>このサイトについて</small></span>
+      <span class="run-dot" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="app-icon" data-open="snake" aria-label="ヘビゲームを開く">
+      <span class="icon-tile snake"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 47h22a8 8 0 0 0 0-16H26a8 8 0 0 1 0-16h13"/><circle cx="45" cy="15" r="6.5" fill="#fff" stroke="none"/><circle cx="47" cy="13" r="1.8" fill="#0060df" stroke="none"/><circle cx="50" cy="47" r="4" fill="#ff3b30" stroke="none"/></svg></span>
+      <span class="icon-label">ヘビゲーム<small>息抜きゲーム</small></span>
       <span class="run-dot" aria-hidden="true"></span>
     </button>
   </div>
@@ -4225,7 +4261,7 @@ try{
           <h2>このサイトについて</h2>
           <p>「過去問ドリル」は、中学校の5教科（国語・数学・理科・社会・英語）の問題を解ける学習サイトです。漢検・英検対策や単語帳はもちろん、時間割・カレンダー・提出物チェック・メモ・チャット・ランキングまで、勉強まわりの道具がひとつのデスクトップにまとまっています。アイコンをクリック（タップ）するとアプリが開きます。</p>
           <div class="guide-apps" aria-label="入っているアプリ">
-            <span>過去問ドリル</span><span>テスト範囲</span><span>漢検対策</span><span>英検対策</span><span>単語帳</span><span>学習記録</span><span>時間割</span><span>カレンダー</span><span>提出物チェック</span><span>メモ</span><span>チャット</span><span>ランキング</span>
+            <span>過去問ドリル</span><span>テスト範囲</span><span>漢検対策</span><span>英検対策</span><span>単語帳</span><span>学習記録</span><span>時間割</span><span>カレンダー</span><span>提出物チェック</span><span>メモ</span><span>チャット</span><span>ランキング</span><span>ヘビゲーム</span>
           </div>
         </div>
 
@@ -4267,6 +4303,10 @@ try{
               <p>「アカウント」アプリで、みんなの成績とランキングが見られます。ドリルや漢検・英検を解くと反映されるので、友達と競ってみよう。</p>
             </article>
             <article>
+              <h4>ヘビゲーム</h4>
+              <p>息抜き用のスネークゲームです。餌を食べるとヘビが伸びてスコアが増えます。壁や自分の体に当たったらゲームオーバー。矢印キー／WASD、スマホはスワイプか画面のボタンで操作できます。ベストスコアはこのブラウザに保存されます。</p>
+            </article>
+            <article>
               <h4>アカウント名の変更</h4>
               <p>「アカウント」アプリからニックネームとIDを変更できます。IDの変更にはパスワード確認が必要で、学習データも一緒に新しいIDへ移ります。</p>
             </article>
@@ -4292,6 +4332,54 @@ try{
           <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANgAAADYAQMAAACz7r+uAAAABlBMVEX///8AAABVwtN+AAAACXBIWXMAAA7EAAAOxAGVKw4bAAABUElEQVRYhe2XQZKFIAxEmxXH8KaiN+UYrGDoBnTqj8tfNb0wZQnyWJBU6ETgtde+ZrF1qzHvsR1858SF7Mc47NhqbBXbWfp8Lrqx1PLO1e3kBN2Z6svkBjaF25oNS+XJBw8GOdCzAUyLp3yxYNcdm8/j/ft/hrnjYE4w1n/Mg8Wmq8WsDeVTC4wYth7ajlPhpBUEzmHHIr93etK6bNVRCWDKugWengCKuyFbgc7hCrQlOzQm1SqoVt064cOIKVX9PT1p+nRjY+gRV4gpCnTDj11NycIQtmNRKVumG70PQLw1y4m1qufUBdO+X1pgxTAUgYIVRi+1Ym3FpFkspUk1YFQsO7Z2NEV5JPEBPzZ6vt6b6vDsV0xZxtU3q/BDmWHIks49BCssT5zZ+imlKJgyNfqjh2abYsmAW6d0zT7+RU2Y7licqRBUqzDNib322lfsB8ZtSIqC6RhxAAAAAElFTkSuQmCC" alt="このサイトへのQRコード" width="216" height="216">
           <p class="qr-cap">このサイトのQRコード</p>
         </section>
+      </div>
+    </div>
+    <div class="resize-handle" data-resize aria-hidden="true"></div>
+  </section>
+
+  <!-- ===== アプリ：ヘビゲーム ===== -->
+  <section class="window is-closed" id="winSnake" role="dialog" aria-label="ヘビゲーム" aria-hidden="true" tabindex="-1">
+    <div class="titlebar" data-drag>
+      <div class="traffic">
+        <button type="button" class="tl-close" data-act="close" aria-label="ヘビゲームを閉じる"><span><i>×</i></span></button>
+        <button type="button" class="tl-min" data-act="minimize" aria-label="ヘビゲームを最小化"><span><i>−</i></span></button>
+        <button type="button" class="tl-max" data-act="maximize" aria-label="ヘビゲームを最大化" aria-pressed="false"><span><i>⤢</i></span></button>
+      </div>
+      <div class="win-title">ヘビゲーム</div>
+    </div>
+    <div class="window-body">
+      <div class="snake-body">
+        <div class="snake-stats" aria-label="スコア">
+          <span class="snake-stat">スコア <b id="snakeScore">0</b></span>
+          <span class="snake-stat">ベスト <b id="snakeBest">0</b></span>
+          <span class="snake-stat">長さ <b id="snakeLen">3</b></span>
+        </div>
+        <div class="snake-board" id="snakeBoard">
+          <canvas id="snakeCanvas" width="600" height="600" aria-label="ヘビゲームの画面"></canvas>
+          <div class="snake-overlay" id="snakeOverlay">
+            <div>
+              <h2 id="snakeOverlayTitle">ヘビゲーム</h2>
+              <p id="snakeOverlayText">餌を食べて伸びよう。壁や自分の体に当たったら終わり。</p>
+            </div>
+          </div>
+        </div>
+        <div class="snake-controls">
+          <button type="button" class="primary" id="snakeMainBtn">スタート</button>
+          <button type="button" class="ghost" id="snakeRestartBtn">リスタート</button>
+        </div>
+        <div class="snake-speed" role="group" aria-label="速度">
+          <button type="button" data-snake-speed="slow" aria-pressed="false">ゆっくり</button>
+          <button type="button" data-snake-speed="normal" aria-pressed="true">ふつう</button>
+          <button type="button" data-snake-speed="fast" aria-pressed="false">はやい</button>
+        </div>
+        <div class="snake-dpad" aria-label="方向ボタン">
+          <button type="button" class="d-up" data-snake-dir="up" aria-label="上へ">↑</button>
+          <button type="button" class="d-left" data-snake-dir="left" aria-label="左へ">←</button>
+          <button type="button" class="d-right" data-snake-dir="right" aria-label="右へ">→</button>
+          <button type="button" class="d-down" data-snake-dir="down" aria-label="下へ">↓</button>
+        </div>
+        <p class="snake-hint">矢印キー／WASDで操作、スペースで開始・一時停止。スマホは画面スワイプか方向ボタンでもOK。</p>
+        <p class="snake-hint" id="snakeStatus" aria-live="polite"></p>
       </div>
     </div>
     <div class="resize-handle" data-resize aria-hidden="true"></div>
@@ -4373,6 +4461,10 @@ try{
     </button>
     <button type="button" data-open="guide" data-label="使い方" aria-label="使い方を開く">
       <span class="icon-tile guide"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="32" cy="32" r="19" fill="rgba(255,255,255,.18)"/><path d="M25.5 25.5c.8-3.6 3.4-5.5 6.5-5.5 3.4 0 6 2.2 6 5.2 0 4.3-6 4.6-6 8.3"/><circle cx="32" cy="41.5" r="2.6" fill="#fff" stroke="none"/></svg></span>
+      <span class="run-dot" aria-hidden="true"></span>
+    </button>
+    <button type="button" data-open="snake" data-label="ヘビゲーム" aria-label="ヘビゲームを開く">
+      <span class="icon-tile snake"><svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 47h22a8 8 0 0 0 0-16H26a8 8 0 0 1 0-16h13"/><circle cx="45" cy="15" r="6.5" fill="#fff" stroke="none"/><circle cx="47" cy="13" r="1.8" fill="#0060df" stroke="none"/><circle cx="50" cy="47" r="4" fill="#ff3b30" stroke="none"/></svg></span>
       <span class="run-dot" aria-hidden="true"></span>
     </button>
     <span class="dock-sep" aria-hidden="true"></span>
@@ -7634,6 +7726,7 @@ var APPS = {
   ,account:{el:$("winAccount"), title:"アカウント", minW:340, minH:480}
   ,settings:{el:$("winSettings"), title:"設定", minW:340, minH:440}
   ,guide:{el:$("winGuide"), title:"使い方", minW:340, minH:440}
+  ,snake:{el:$("winSnake"), title:"ヘビゲーム", minW:340, minH:560}
 };
 var zTop = 10;
 var currentAppKey = null;
@@ -17657,7 +17750,8 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     kanken:"漢検 漢字検定", eiken:"英検 英語検定 実用英語技能検定 english", records:"学習記録 履歴 苦手",
     chat:"チャット トーク メッセージ みんな 部屋 通知 メンション",
     account:"アカウント ログイン 同期 みんなの成績 ランキング", settings:"設定 壁紙 表示",
-    guide:"使い方 ヘルプ このサイトについて 作った経緯 QRコード 広める 共有"
+    guide:"使い方 ヘルプ このサイトについて 作った経緯 QRコード 広める 共有",
+    snake:"ヘビゲーム へび スネーク ゲーム 息抜き snake"
   };
   function normalize(s){
     return String(s).toLowerCase().replace(/[\u30a1-\u30f6]/g, function(c){
@@ -18190,7 +18284,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   var SESSION_KEY = "kakomon-drill-account-session-v1";
   var META_KEY = "kakomon-drill-account-sync-v1";
   var DEFAULT_ORDER = ["drill","range","memo","calc","timer","words","todo","units",
-    "graph","calendar","timetable","school","kanken","eiken","records","chat","account","settings"];
+    "graph","calendar","timetable","school","kanken","eiken","records","chat","account","settings","snake"];
   var PREV_DEFAULT_ORDER = DEFAULT_ORDER.filter(function(k){ return k !== "eiken"; });
   var OLD_DEFAULT_ORDER = DEFAULT_ORDER.filter(function(k){ return k !== "chat"; });
   var OLDER_DEFAULT_ORDER = OLD_DEFAULT_ORDER.filter(function(k){ return k !== "account"; });
@@ -22941,6 +23035,292 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       navigator.serviceWorker.register("sw.js").catch(function(){});
     });
   }
+})();
+</script>
+<script>
+/* ================= ヘビゲーム ================= */
+(function(){
+  "use strict";
+  var win = document.getElementById("winSnake");
+  var canvas = document.getElementById("snakeCanvas");
+  if(!win || !canvas) return;
+  var ctx = canvas.getContext("2d");
+  var board = document.getElementById("snakeBoard");
+  var overlay = document.getElementById("snakeOverlay");
+  var ovTitle = document.getElementById("snakeOverlayTitle");
+  var ovText = document.getElementById("snakeOverlayText");
+  var scoreEl = document.getElementById("snakeScore");
+  var bestEl = document.getElementById("snakeBest");
+  var lenEl = document.getElementById("snakeLen");
+  var mainBtn = document.getElementById("snakeMainBtn");
+  var restartBtn = document.getElementById("snakeRestartBtn");
+  var statusEl = document.getElementById("snakeStatus");
+
+  var GRID = 20;
+  var CELL = canvas.width / GRID;
+  var SPEEDS = { slow: 190, normal: 130, fast: 80 };
+  var BEST_KEY = "kakomon-drill-snake-best-v1";
+
+  var snake, dir, queue, food, score, eaten, state, timer = null;
+  var speedKey = "normal";
+  var best = 0;
+  try{ best = Math.max(0, parseInt(localStorage.getItem(BEST_KEY), 10) || 0); }catch(e){}
+
+  function saveBest(){
+    if(score > best){
+      best = score;
+      try{ localStorage.setItem(BEST_KEY, String(best)); }catch(e){}
+    }
+  }
+  function placeFood(){
+    var free = [];
+    for(var y = 0; y < GRID; y++) for(var x = 0; x < GRID; x++){
+      var onSnake = snake.some(function(s){ return s.x === x && s.y === y; });
+      if(!onSnake) free.push({x:x, y:y});
+    }
+    food = free.length ? free[Math.floor(Math.random() * free.length)] : null;
+    return !!food;
+  }
+  function reset(){
+    var cy = Math.floor(GRID / 2);
+    snake = [{x:9,y:cy},{x:8,y:cy},{x:7,y:cy}];
+    dir = {x:1, y:0};
+    queue = [];
+    score = 0;
+    eaten = 0;
+    placeFood();
+  }
+  function interval(){
+    var base = SPEEDS[speedKey];
+    return Math.max(Math.round(base * 0.55), base - eaten * 2);
+  }
+  function draw(){
+    var dark = document.body.classList.contains("os-dark");
+    ctx.fillStyle = dark ? "#1c1c1e" : "#f5f5f7";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = dark ? "rgba(255,255,255,.06)" : "rgba(0,0,0,.05)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for(var i = 1; i < GRID; i++){
+      ctx.moveTo(i * CELL + .5, 0); ctx.lineTo(i * CELL + .5, canvas.height);
+      ctx.moveTo(0, i * CELL + .5); ctx.lineTo(canvas.width, i * CELL + .5);
+    }
+    ctx.stroke();
+    if(food){
+      var fx = food.x * CELL + CELL / 2, fy = food.y * CELL + CELL / 2;
+      ctx.fillStyle = "#ff3b30";
+      ctx.beginPath();
+      ctx.arc(fx, fy + 2, CELL * .34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#248a3d";
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(fx, fy - CELL * .28);
+      ctx.quadraticCurveTo(fx + 2, fy - CELL * .48, fx + CELL * .22, fy - CELL * .5);
+      ctx.stroke();
+    }
+    for(var j = snake.length - 1; j >= 0; j--){
+      var s = snake[j];
+      var t = snake.length > 1 ? j / (snake.length - 1) : 0;
+      ctx.fillStyle = j === 0 ? "#0055d4" : (t < .5 ? "#0071e3" : "#64a8e8");
+      var pad = j === 0 ? 1.5 : 2.5;
+      var x = s.x * CELL + pad, y = s.y * CELL + pad;
+      var w = CELL - pad * 2, r = Math.min(9, w / 2);
+      ctx.beginPath();
+      if(ctx.roundRect) ctx.roundRect(x, y, w, w, r); else ctx.rect(x, y, w, w);
+      ctx.fill();
+    }
+    var head = snake[0];
+    var hx = head.x * CELL + CELL / 2, hy = head.y * CELL + CELL / 2;
+    var ex = dir.y !== 0 ? CELL * .18 : 0, ey = dir.x !== 0 ? CELL * .18 : 0;
+    var ox = dir.x * CELL * .12, oy = dir.y * CELL * .12;
+    ctx.fillStyle = "#fff";
+    [[hx + ox - ex, hy + oy - ey], [hx + ox + ex, hy + oy + ey]].forEach(function(p){
+      ctx.beginPath(); ctx.arc(p[0], p[1], 3.4, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.fillStyle = "#1d1d1f";
+    [[hx + ox - ex + dir.x * 1.4, hy + oy - ey + dir.y * 1.4],
+     [hx + ox + ex + dir.x * 1.4, hy + oy + ey + dir.y * 1.4]].forEach(function(p){
+      ctx.beginPath(); ctx.arc(p[0], p[1], 1.7, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+  function syncUi(){
+    scoreEl.textContent = String(score);
+    bestEl.textContent = String(Math.max(best, score));
+    lenEl.textContent = String(snake.length);
+    if(state === "ready"){
+      overlay.hidden = false;
+      ovTitle.textContent = "ヘビゲーム";
+      ovText.textContent = "餌を食べて伸びよう。壁や自分の体に当たったら終わり。";
+      mainBtn.textContent = "スタート";
+    }else if(state === "playing"){
+      overlay.hidden = true;
+      mainBtn.textContent = "一時停止";
+    }else if(state === "paused"){
+      overlay.hidden = false;
+      ovTitle.textContent = "一時停止中";
+      ovText.textContent = "スコア " + score + " 点。再開ボタンかスペースキーで続きから。";
+      mainBtn.textContent = "再開";
+    }else if(state === "over"){
+      overlay.hidden = false;
+      ovTitle.textContent = "ゲームオーバー";
+      ovText.textContent = "スコア " + score + " 点（ベスト " + best + " 点）。もう一回いく？";
+      mainBtn.textContent = "もう一回";
+    }else if(state === "clear"){
+      overlay.hidden = false;
+      ovTitle.textContent = "クリア！";
+      ovText.textContent = "盤面いっぱいまで伸びた。スコア " + score + " 点（ベスト " + best + " 点）。";
+      mainBtn.textContent = "もう一回";
+    }
+  }
+  function stopTimer(){
+    if(timer !== null){ clearTimeout(timer); timer = null; }
+  }
+  function schedule(){
+    stopTimer();
+    timer = setTimeout(tick, interval());
+  }
+  function winVisible(){
+    return !win.classList.contains("is-closed") && !win.classList.contains("is-minimized");
+  }
+  function gameOver(clear){
+    state = clear ? "clear" : "over";
+    stopTimer();
+    saveBest();
+    statusEl.textContent = (clear ? "クリア！" : "ゲームオーバー。") +
+      "スコア " + score + " 点、ベスト " + best + " 点。";
+    draw(); syncUi();
+  }
+  function tick(){
+    timer = null;
+    if(state !== "playing") return;
+    if(!winVisible() || document.hidden){ pause(); return; }
+    while(queue.length){
+      var next = queue.shift();
+      if(next.x !== -dir.x || next.y !== -dir.y){ dir = next; break; }
+    }
+    var head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+    if(head.x < 0 || head.y < 0 || head.x >= GRID || head.y >= GRID){
+      gameOver(false); return;
+    }
+    var eating = food && head.x === food.x && head.y === food.y;
+    var body = eating ? snake : snake.slice(0, -1);
+    if(body.some(function(s){ return s.x === head.x && s.y === head.y; })){
+      gameOver(false); return;
+    }
+    snake.unshift(head);
+    if(eating){
+      score += 10;
+      eaten++;
+      if(!placeFood()){ gameOver(true); return; }
+    }else{
+      snake.pop();
+    }
+    draw(); syncUi();
+    schedule();
+  }
+  function start(){
+    if(state === "over" || state === "clear" || state === "ready") reset();
+    state = "playing";
+    statusEl.textContent = "";
+    draw(); syncUi(); schedule();
+  }
+  function pause(){
+    if(state !== "playing") return;
+    state = "paused";
+    stopTimer();
+    syncUi();
+  }
+  function restart(){
+    reset();
+    state = "playing";
+    statusEl.textContent = "";
+    draw(); syncUi(); schedule();
+  }
+  function setDir(x, y){
+    if(state === "ready"){ start(); }
+    if(state !== "playing") return;
+    var last = queue.length ? queue[queue.length - 1] : dir;
+    if((x === -last.x && y === -last.y) || (x === last.x && y === last.y)) return;
+    if(queue.length < 3) queue.push({x:x, y:y});
+  }
+
+  mainBtn.addEventListener("click", function(){
+    if(state === "playing") pause(); else start();
+  });
+  restartBtn.addEventListener("click", restart);
+
+  var speedBtns = win.querySelectorAll("[data-snake-speed]");
+  speedBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      speedKey = btn.getAttribute("data-snake-speed");
+      speedBtns.forEach(function(b){
+        b.setAttribute("aria-pressed", String(b === btn));
+      });
+      if(state === "playing") schedule();
+    });
+  });
+
+  var DIRS = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] };
+  win.querySelectorAll("[data-snake-dir]").forEach(function(btn){
+    btn.addEventListener("pointerdown", function(e){
+      e.preventDefault();
+      var d = DIRS[btn.getAttribute("data-snake-dir")];
+      if(d) setDir(d[0], d[1]);
+    });
+  });
+
+  /* スワイプ操作 */
+  var swipeStart = null;
+  board.addEventListener("pointerdown", function(e){
+    swipeStart = {x: e.clientX, y: e.clientY};
+  });
+  board.addEventListener("pointermove", function(e){
+    if(!swipeStart) return;
+    var dx = e.clientX - swipeStart.x, dy = e.clientY - swipeStart.y;
+    if(Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+    if(Math.abs(dx) > Math.abs(dy)) setDir(dx > 0 ? 1 : -1, 0);
+    else setDir(0, dy > 0 ? 1 : -1);
+    swipeStart = {x: e.clientX, y: e.clientY};
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(function(type){
+    board.addEventListener(type, function(){ swipeStart = null; });
+  });
+
+  /* キーボード操作（ヘビゲームが前面のときだけ） */
+  document.addEventListener("keydown", function(e){
+    if(!winVisible() || !win.classList.contains("is-active")) return;
+    var t = e.target;
+    if(t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+    var k = e.key;
+    var handled = true;
+    if(k === "ArrowUp" || k === "w" || k === "W") setDir(0, -1);
+    else if(k === "ArrowDown" || k === "s" || k === "S") setDir(0, 1);
+    else if(k === "ArrowLeft" || k === "a" || k === "A") setDir(-1, 0);
+    else if(k === "ArrowRight" || k === "d" || k === "D") setDir(1, 0);
+    else if(k === " " || k === "Spacebar"){
+      if(state === "playing") pause(); else start();
+    }
+    else handled = false;
+    if(handled) e.preventDefault();
+  });
+
+  document.addEventListener("visibilitychange", function(){
+    if(document.hidden) pause();
+  });
+  /* ウィンドウを閉じたり最小化したら一時停止 */
+  if(window.MutationObserver){
+    new MutationObserver(function(){
+      if(!winVisible()) pause();
+      else draw();
+    }).observe(win, {attributes: true, attributeFilter: ["class"]});
+  }
+
+  reset();
+  state = "ready";
+  draw();
+  syncUi();
 })();
 </script>
 </body>
