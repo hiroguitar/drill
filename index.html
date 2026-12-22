@@ -19640,7 +19640,9 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   };
 
   /* セッション強制切断・BAN・メンテナンス開始を、リロードを待たずに拾う。
-     ログイン中は30秒ごとに GET /api/sync のステータスだけ軽く確認し、
+     ログイン中は30秒ごとに、応答が {ok:true} だけの軽い確認用
+     GET https://drill-api.hiro-guitar0000.workers.dev/api/session-check
+     のステータスだけ確認し（帯域節約のため同期データは取得しない）、
      401/403 なら即時ログアウト、503＋maintenance:true ならメンテナンス
      画面を出す。ネットワークエラーやその他のステータスでは何もしない
      （一時的な通信不良でログアウトさせない）。 */
@@ -19655,7 +19657,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       controller = new AbortController();
       timer = setTimeout(function(){ controller.abort(); }, 15000);
     }
-    fetch(API_BASE + "/api/sync", {
+    fetch(API_BASE + "/api/session-check", {
       method:"GET",
       headers:{
         "Accept":"application/json",
