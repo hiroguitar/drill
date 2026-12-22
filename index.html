@@ -18962,6 +18962,9 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   var draftIcon = ""; /* 編集中のアイコン（保存前） */
   var profileDirty = false;
   var profileLoadError = "";
+  /* この端末で名前・プロフィールを変更した時刻。これより前に
+     始まったセッション確認の応答（変更前の値）で上書きしない */
+  var identityLocalChangeAt = 0;
   var applyingRemote = false;
   var pendingConflict = null;
   var syncPromise = null;
@@ -19023,8 +19026,12 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     var nicknameInput = el("nicknameChangeInput");
     if(nicknameInput && session &&
        nicknameInput.getAttribute("data-current-nickname") !== session.nickname){
-      /* 現在のニックネームを初期表示する（入力途中の文字は上書きしない） */
-      nicknameInput.value = session.nickname;
+      /* 現在のニックネームを初期表示する。別の端末で名前が変わって
+         反映されたときも追従するが、入力途中の文字は上書きしない */
+      var shownNickname = nicknameInput.getAttribute("data-current-nickname");
+      if(shownNickname === null || nicknameInput.value === shownNickname){
+        nicknameInput.value = session.nickname;
+      }
       nicknameInput.setAttribute("data-current-nickname", session.nickname);
     }
     var profileBusy = authBusy || syncBusy || !!profileBusyAction;
@@ -19823,6 +19830,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       profileLoadedFor = session.id;
       profileLoadError = "";
       profileDirty = false;
+      identityLocalChangeAt = Date.now();
       applyProfileToForm();
       cacheProfile();
       setStatus("プロフィールを保存しました。チャットやみんなの成績にも反映されます。", "success");
@@ -19919,7 +19927,15 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       session.nickname = typeof data.nickname === "string" && data.nickname
         ? data.nickname : nickname;
       saveSession();
+      identityLocalChangeAt = Date.now();
       setStatus("ニックネームを「" + session.nickname + "」に変更しました。", "success");
+      /* チャットのオンライン一覧の名前は接続時に決まるので、
+         この端末でも張り替えて新しい名前で出し直す */
+      if(window.refreshChatProfile){
+        window.refreshChatProfile({
+          nicknameChanged:session.nickname !== requester.nickname
+        });
+      }
       fetchRanking();
     }catch(e){
       failed = true;
@@ -20336,17 +20352,59 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   };
 
   /* セッション強制切断・BAN・メンテナンス開始を、リロードを待たずに拾う。
-     ログイン中は30秒ごとに、応答が {ok:true} だけの軽い確認用
+     ログイン中は起動時と30秒ごとに
      GET https://drill-api.hiro-guitar0000.workers.dev/api/session-check
-     のステータスだけ確認し（帯域節約のため同期データは取得しない）、
+     を確認し（帯域節約のため同期データは取得しない）、
      401/403 なら即時ログアウト、503＋maintenance:true ならメンテナンス
      画面を出す。ネットワークエラーやその他のステータスでは何もしない
-     （一時的な通信不良でログアウトさせない）。 */
+     （一時的な通信不良でログアウトさせない）。
+     正常時の応答 {ok, id, nickname, icon, bio} は、別の端末で変えた
+     名前・アイコン・ひとことをこの端末へ反映するのにも使う。 */
+  function applyServerIdentity(data, startedAt){
+    if(!session || !data || data.ok === false) return;
+    /* 別アカウントの応答や、この端末で変更する前に始まった確認の
+       応答（変更前の値）では上書きしない */
+    if(data.id != null && String(data.id) !== session.id) return;
+    if(startedAt < identityLocalChangeAt) return;
+    var nicknameChanged = false;
+    if(typeof data.nickname === "string" && data.nickname.trim() &&
+       data.nickname !== session.nickname){
+      session.nickname = data.nickname;
+      saveSession();
+      nicknameChanged = true;
+    }
+    var profileChanged = false;
+    if(typeof data.bio === "string" || typeof data.icon === "string"){
+      var nextBio = typeof data.bio === "string" ? data.bio : profileBio;
+      var nextIcon = typeof data.icon === "string"
+        ? validProfileIcon(data.icon) : profileIcon;
+      if(profileLoadedFor !== session.id ||
+         nextBio !== profileBio || nextIcon !== profileIcon){
+        profileBio = nextBio;
+        profileIcon = nextIcon;
+        profileLoadedFor = session.id;
+        profileLoadError = "";
+        /* 入力途中のプロフィール編集は上書きしない */
+        if(!profileDirty) applyProfileToForm();
+        cacheProfile();
+        profileChanged = true;
+      }
+    }
+    if(!nicknameChanged && !profileChanged) return;
+    renderAccount();
+    /* チャットのアバター・オンライン一覧の自分の名前を更新し、
+       名前が変わっていたら接続も張り替えて presence を新しくする */
+    if(window.refreshChatProfile){
+      window.refreshChatProfile({nicknameChanged:nicknameChanged});
+    }
+    fetchRanking();
+  }
   var sessionCheckBusy = false;
   function checkSessionRevoked(){
     if(!session || sessionCheckBusy) return;
     if(document.body.classList.contains("maintenance")) return;
     var requester = session;
+    var startedAt = Date.now();
     sessionCheckBusy = true;
     var controller = null, timer = null;
     if(window.AbortController){
@@ -20375,7 +20433,14 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
           }
         });
       }
-      /* 正常時は本文を使わないので、受信を止めて軽く済ませる */
+      if(response.ok){
+        /* 別の端末での名前・プロフィール変更を反映する */
+        return response.json().catch(function(){ return null; }).then(function(data){
+          if(!session || session.token !== requester.token) return;
+          applyServerIdentity(data, startedAt);
+        });
+      }
+      /* その他のステータスは本文を使わないので、受信を止めて軽く済ませる */
       try{
         if(response.body && response.body.cancel){
           var cancelled = response.body.cancel();
@@ -20426,6 +20491,8 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   updateOverlayVisibility(false);
   if(session){
     initialSyncDone = true;
+    /* 起動時にも確認し、別の端末で変えた名前等をすぐ反映する */
+    checkSessionRevoked();
     syncCheck("initial", true);
     fetchRanking();
     fetchProfile();
@@ -21201,13 +21268,14 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     var seen = {};
     var out = [];
     list.forEach(function(entry){
-      var nickname = "", id = null, voice = false;
+      var nickname = "", id = null, voice = false, icon = "";
       if(typeof entry === "string"){
         nickname = entry;
       }else if(entry && typeof entry === "object"){
         if(typeof entry.nickname === "string") nickname = entry.nickname;
         if(entry.id != null && entry.id !== "") id = String(entry.id);
         voice = entry.voice === true;
+        icon = validChatIcon(entry.icon);
       }
       nickname = nickname.replace(/\s+/g, " ").trim().slice(0, 40).trim();
       if(!nickname) return;
@@ -21215,11 +21283,12 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       if(seen[key]){
         /* 同じ人の別タブ・別端末。どちらかでボイチャ参加中なら参加中 */
         if(voice) seen[key].voice = true;
+        if(icon && !seen[key].icon) seen[key].icon = icon;
         return;
       }
       var mine = !!session &&
         (id ? id === String(session.id) : nickname === session.nickname);
-      var user = {id:id, nickname:nickname, mine:mine, voice:voice};
+      var user = {id:id, nickname:nickname, mine:mine, voice:voice, icon:icon};
       seen[key] = user;
       out.push(user);
     });
@@ -23586,11 +23655,36 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     if(nearBottom()){ newBtn.hidden = true; markRead(); }
   });
 
-  /* アカウントアプリでプロフィールを保存／取得した直後に呼ばれる。
-     自分のアバター表示を再取得なしで即時反映する。 */
-  window.refreshChatProfile = function(){
-    render(getSession(), false);
-    renderPresence();
+  /* アカウントアプリでプロフィールを保存／取得した直後と、
+     セッション確認で別の端末での名前・プロフィール変更を
+     反映した直後に呼ばれる。自分のアバター表示とオンライン
+     一覧の自分の名前・アイコンを再取得なしで即時反映する。
+     名前が変わっていたら、presence の名前は接続時に決まるので
+     WebSocket を張り替えて新しい名前で出し直す（ボイチャの
+     音声は Stream 経由なので通話は切れない）。 */
+  window.refreshChatProfile = function(options){
+    var session = getSession();
+    var nicknameChanged = !!(options && options.nicknameChanged);
+    if(session && onlineUsers){
+      onlineUsers.forEach(function(u){
+        if(u.mine || (u.id && u.id === String(session.id))){
+          u.nickname = session.nickname;
+          u.icon = ownProfileIcon(session);
+          u.mine = true;
+        }
+      });
+    }
+    if(session && nicknameChanged && pending.length){
+      /* 送信中の仮表示も新しい名前の自分の発言として出す */
+      pending.forEach(function(p){ p.nickname = session.nickname; });
+      rebuildDisplay();
+    }
+    render(session, false);
+    renderPresence(session);
+    if(session && nicknameChanged && wsSupported){
+      disconnectWs();
+      ensureConnection(true);
+    }
   };
   window.openChat = function(){
     ensureConnection(true);
