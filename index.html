@@ -2451,6 +2451,49 @@
   .voice-call-btn.muted{background:#d70015;border-color:transparent}
   .voice-call-btn:disabled{opacity:.55}
   .voice-call-leave{background:#d70015;border-color:transparent}
+  /* 自動退出の延長確認・通知：通話バーのすぐ上に出し、
+     チャット最小化中・ほかのアプリ使用中でも見えるようにする */
+  .voice-auto-prompt{
+    position:fixed;z-index:890;left:50%;transform:translateX(-50%);
+    bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 164px);
+    display:flex;flex-wrap:wrap;align-items:center;gap:10px;
+    width:min(440px,calc(100% - 20px));padding:12px 14px;border-radius:18px;
+    color:#fff;background:rgba(28,28,30,.94);
+    border:1px solid rgba(255,159,10,.55);
+    box-shadow:0 18px 44px rgba(0,0,0,.42),0 3px 10px rgba(0,0,0,.28);
+    -webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);
+  }
+  .voice-auto-prompt[hidden]{display:none}
+  .voice-auto-prompt.is-notice{border-color:rgba(255,255,255,.24)}
+  .voice-auto-dot{
+    flex:0 0 auto;width:10px;height:10px;border-radius:50%;background:#ff9f0a;
+    box-shadow:0 0 0 4px rgba(255,159,10,.25);
+    animation:voiceAutoPulse 1.2s ease-in-out infinite;
+  }
+  .voice-auto-prompt.is-notice .voice-auto-dot{
+    background:#0a84ff;box-shadow:0 0 0 4px rgba(10,132,255,.25);animation:none;
+  }
+  @keyframes voiceAutoPulse{50%{box-shadow:0 0 0 8px rgba(255,159,10,.10)}}
+  @media(prefers-reduced-motion:reduce){.voice-auto-dot{animation:none}}
+  .voice-auto-text{flex:1 1 170px;min-width:0;display:flex;flex-direction:column;line-height:1.4}
+  .voice-auto-text b{font-size:14.5px;font-weight:700}
+  .voice-auto-text small{font-size:12px;color:rgba(255,255,255,.75)}
+  .voice-auto-btn{
+    flex:0 0 auto;border:1px solid rgba(255,255,255,.30);border-radius:999px;
+    background:rgba(255,255,255,.14);color:#fff;
+    min-height:42px;padding:0 16px;font-size:13.5px;font-weight:700;
+  }
+  .voice-auto-btn[hidden]{display:none}
+  .voice-auto-extend{background:#30d158;border-color:transparent;color:#062b12;font-weight:800}
+  @media(max-width:700px),(max-height:500px) and (pointer:coarse){
+    body.has-open .voice-auto-prompt{
+      bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 76px);
+    }
+    body:not(.has-open) .voice-auto-prompt{
+      bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 246px);
+    }
+  }
+  @media print{.voice-auto-prompt{display:none!important}}
   @media(max-width:700px),(max-height:500px) and (pointer:coarse){
     /* アプリ表示中はドックが隠れるので下端へ。デスクトップでは
        ドック（複数行になる）と重ならないよう上に逃がす */
@@ -2552,6 +2595,11 @@
   }
   .chat-msg.mine:not(.grouped) .chat-bubble{border-top-right-radius:5px}
   .chat-msg.pending .chat-bubble{opacity:.65}
+  /* 既読人数：自分の吹き出しの下に小さく出す */
+  .chat-read{
+    font-size:10.5px;line-height:1.4;color:var(--chat-time);
+    padding:1px 2px 0;font-variant-numeric:tabular-nums;white-space:nowrap;
+  }
   /* メンション：@ニックネーム を色付きで出し、自分宛は吹き出しごと強調 */
   .chat-mention{
     color:var(--blue);font-weight:700;background:var(--blue-tint);
@@ -4479,7 +4527,7 @@ try{
             </article>
             <article>
               <h4>チャット</h4>
-              <p>部屋に分かれてみんなで話せます。自分で作った部屋は、名前の横の×でこの端末の一覧から消せます（サーバー側の履歴は残り、同じ名前で作り直すとまた見られます）。メッセージに「@AI」と付けるとAIが返信してくれます。ボイスチャットは参加したときだけ声が聞こえる仕組みで、参加していない人には聞こえません。チャットを最小化（黄色ボタン）しても通話は続くので、ほかのアプリを使いながら話せます。画面下の通話バーからミュート・退出・チャットへの復帰ができます。</p>
+              <p>部屋に分かれてみんなで話せます。自分で作った部屋は、名前の横の×でこの端末の一覧から消せます（サーバー側の履歴は残り、同じ名前で作り直すとまた見られます）。メッセージに「@AI」と付けるとAIが返信してくれます。自分のメッセージの下には、読んだ人数が「既読 ○人」と表示されます。ボイスチャットは参加したときだけ声が聞こえる仕組みで、参加していない人には聞こえません。チャットを最小化（黄色ボタン）しても通話は続くので、ほかのアプリを使いながら話せます。画面下の通話バーからミュート・退出・チャットへの復帰ができます。無駄な使用量を防ぐため、一人だけの状態が3分続くと自動退出し、10分間発言がないと延長の確認が出て、1分以内に「延長する」を押さないと自動退出します。</p>
             </article>
             <article>
               <h4>ランキング</h4>
@@ -4665,6 +4713,15 @@ try{
     </button>
     <button type="button" class="voice-call-btn" id="voiceCallMuteBtn" aria-pressed="false">ミュート</button>
     <button type="button" class="voice-call-btn voice-call-leave" id="voiceCallLeaveBtn">退出</button>
+  </div>
+
+  <!-- ===== ボイチャ自動退出の延長確認・通知（最小化中でも表示） ===== -->
+  <div class="voice-auto-prompt" id="voiceAutoPrompt" role="alertdialog" aria-live="assertive" aria-label="ボイスチャットの確認" hidden>
+    <span class="voice-auto-dot" aria-hidden="true"></span>
+    <span class="voice-auto-text"><b id="voiceAutoTitle"></b><small id="voiceAutoBody"></small></span>
+    <button type="button" class="voice-auto-btn voice-auto-extend" id="voiceAutoExtendBtn">延長する</button>
+    <button type="button" class="voice-auto-btn" id="voiceAutoLeaveBtn">退出する</button>
+    <button type="button" class="voice-auto-btn" id="voiceAutoCloseBtn" hidden>閉じる</button>
   </div>
 
   <!-- ===== OSパネル：Spotlight検索 ===== -->
@@ -20271,6 +20328,13 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
      $0.30 なので、月約333,333参加者分まで使える計算。
      上限はサーバー応答の limit を正とし、これは未取得時の目安。 */
   var VOICE_FREE_MINUTES = 333333;
+  /* ボイチャの無駄な消費を防ぐ自動退出：
+     一人だけの状態が3分続いたら退出。自分が10分間
+     喋らなかったら「延長しますか？」を出し、1分以内に
+     押されなければ退出する。 */
+  var VOICE_ALONE_LIMIT_MS = 3 * 60 * 1000;
+  var VOICE_SILENT_LIMIT_MS = 10 * 60 * 1000;
+  var VOICE_EXTEND_GRACE_MS = 60 * 1000;
 
   function el(id){ return document.getElementById(id); }
   var win = el("winChat"), list = el("chatList"), form = el("chatForm"),
@@ -20300,7 +20364,13 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       callRoom = el("voiceCallRoom"),
       callOpenBtn = el("voiceCallOpenBtn"),
       callMuteBtn = el("voiceCallMuteBtn"),
-      callLeaveBtn = el("voiceCallLeaveBtn");
+      callLeaveBtn = el("voiceCallLeaveBtn"),
+      autoPrompt = el("voiceAutoPrompt"),
+      autoTitle = el("voiceAutoTitle"),
+      autoBody = el("voiceAutoBody"),
+      autoExtendBtn = el("voiceAutoExtendBtn"),
+      autoLeaveBtn = el("voiceAutoLeaveBtn"),
+      autoCloseBtn = el("voiceAutoCloseBtn");
   if(!win || !list || !form || !input) return;
   /* 相手音声の audio はチャット窓の外（body直下）へ移す。
      窓の中にあると最小化時の display:none に巻き込まれて
@@ -20344,6 +20414,8 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   var unreadByRoom = {};    /* 部屋名 -> 未読件数 */
   var lastSeenByRoom = {};  /* 部屋名 -> {id, at} 既読の基準 */
   var notifiedByRoom = {};  /* 部屋名 -> {id, at} 通知済みの基準 */
+  var readPositionsByRoom = {}; /* 部屋名 -> {ユーザーキー: 既読のlastMid} */
+  var readSentByRoom = {};      /* 部屋名 -> 送信済みの自分のlastMid */
   var baselineByRoom = {};  /* 部屋名 -> 基準を決めたか */
   var fetching = false;
   var fetchQueued = false;
@@ -20391,6 +20463,11 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   var voiceUsageLimit = VOICE_FREE_MINUTES;
   var voiceUsageMonthValue = ""; /* サーバー応答の month */
   var voiceUsageSignature = ""; /* 使用量表示の再描画抑制用 */
+  var voiceAloneSince = null;    /* 一人だけになった時刻（2人以上で null） */
+  var voiceLastSpokeAt = 0;      /* 自分が最後に喋った時刻 */
+  var voiceExtendDeadline = null; /* 延長確認の締切（確認中だけ） */
+  var voiceAutoTimer = null;     /* 自動退出チェック（参加中1秒ごと） */
+  var voiceAutoNoticeTimer = null; /* 自動退出通知を閉じるタイマー */
   var mediaSessionKey = "";  /* Media Session 登録済みの状態 */
   /* メンション候補ポップアップの状態（閉じているときは null） */
   var mentionState = null;
@@ -20589,6 +20666,120 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       unreadByRoom[currentRoom] = 0;
       updateBadge();
     }
+    sendReadReceipt();
+  }
+  /* ===== 既読 =====
+     チャットを開いてメッセージを見たら、最後のメッセージの
+     mid を {type:"read", room, lastMid} でWebSocket送信し、
+     サーバー（Durable Object）が同じ部屋の参加者へ中継する
+     前提。他の人の既読位置を受け取ったら、自分のメッセージ
+     ごとに「既読 ○人」を数えて吹き出しの下に出す。
+     受信は単発 {type:"read", id/userId, nickname, lastMid} と
+     一覧 {type:"reads", reads:[...]}（history／presence に
+     reads が付く形や presence の各人に lastMid が付く形も）
+     のどれでも拾えるようにしておく。 */
+  function sendReadReceipt(){
+    if(!isChatLooking()) return;
+    var lastMid = null, lastMidKey = null;
+    for(var i = serverMessages.length - 1; i >= 0; i--){
+      var m = serverMessages[i];
+      if(m.mid != null && m.mid !== ""){
+        lastMid = m.mid;
+        lastMidKey = String(m.mid);
+        break;
+      }
+    }
+    if(lastMid === null) return;
+    if(readSentByRoom[currentRoom] === lastMidKey) return;
+    if(wsSend({type:"read", room:currentRoom, lastMid:lastMid})){
+      readSentByRoom[currentRoom] = lastMidKey;
+    }
+  }
+  /* 既読位置を1人分記録する。後戻りはしない。変わったら true */
+  function recordReadPosition(id, nickname, lastMid, session){
+    if(lastMid == null || lastMid === "") return false;
+    if(session){
+      if(id != null && id !== "" &&
+         String(id) === String(session.id)) return false;
+      if((id == null || id === "") && nickname &&
+         nickname === session.nickname) return false;
+    }
+    var key = (id != null && id !== "") ? "id:" + id
+      : (nickname ? "name:" + nickname : null);
+    if(!key) return false;
+    var positions = readPositionsByRoom[currentRoom] ||
+      (readPositionsByRoom[currentRoom] = {});
+    var prev = positions[key];
+    var next = String(lastMid);
+    if(prev === next) return false;
+    if(prev !== undefined){
+      var prevIdx = -1, nextIdx = -1;
+      serverMessages.forEach(function(m, i){
+        if(m.mid == null) return;
+        if(String(m.mid) === prev) prevIdx = i;
+        if(String(m.mid) === next) nextIdx = i;
+      });
+      if(prevIdx >= 0 && nextIdx >= 0 && nextIdx < prevIdx) return false;
+      if(prevIdx < 0 && nextIdx < 0 &&
+         isFinite(Number(prev)) && isFinite(Number(next)) &&
+         Number(next) < Number(prev)) return false;
+    }
+    positions[key] = next;
+    return true;
+  }
+  function applyReadEntries(entries, session){
+    if(!Array.isArray(entries)) return;
+    var changed = false;
+    entries.forEach(function(entry){
+      if(!entry || typeof entry !== "object") return;
+      if(typeof entry.room === "string" && entry.room &&
+         entry.room !== currentRoom) return;
+      var lastMid = entry.lastMid != null ? entry.lastMid
+        : entry.readMid != null ? entry.readMid
+        : entry.lastReadMid != null ? entry.lastReadMid
+        : entry.mid;
+      var id = entry.userId != null ? entry.userId : entry.id;
+      var nickname = (typeof entry.nickname === "string" && entry.nickname)
+        ? entry.nickname
+        : (typeof entry.name === "string" ? entry.name : "");
+      if(recordReadPosition(id, nickname, lastMid, session)){
+        changed = true;
+      }
+    });
+    if(changed) render(session, false);
+  }
+  /* 自分の各メッセージについて、そこまで読んだ人数を数える。
+     serverMessages と同じ並びの配列を返し、読んだ人が
+     いなければ null（表示なし）。 */
+  function computeReadCounts(){
+    var positions = readPositionsByRoom[currentRoom];
+    if(!positions) return null;
+    var keys = Object.keys(positions);
+    if(!keys.length) return null;
+    var midIndex = {};
+    serverMessages.forEach(function(m, i){
+      if(m.mid != null && m.mid !== "") midIndex[String(m.mid)] = i;
+    });
+    var readerIdx = [], readerMidNum = [];
+    keys.forEach(function(k){
+      var mid = positions[k];
+      if(Object.prototype.hasOwnProperty.call(midIndex, mid)){
+        readerIdx.push(midIndex[mid]);
+      }else if(isFinite(Number(mid))){
+        /* 読み込み済み履歴より前／後の mid は数値比較で判定 */
+        readerMidNum.push(Number(mid));
+      }
+    });
+    if(!readerIdx.length && !readerMidNum.length) return null;
+    return serverMessages.map(function(m, i){
+      var n = 0;
+      readerIdx.forEach(function(ri){ if(ri >= i) n++; });
+      if(m.mid != null && m.mid !== "" && isFinite(Number(m.mid))){
+        var mn = Number(m.mid);
+        readerMidNum.forEach(function(rm){ if(rm >= mn) n++; });
+      }
+      return n;
+    });
   }
   function markerIndex(marker, msgs){
     if(!marker) return -1;
@@ -20911,7 +21102,16 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
         : "ボイチャ・" + Math.max(1, voiceCount()) + "人" +
           (voiceMuted ? "・ミュート中" : "");
     }
-    if(callRoom) callRoom.textContent = "「" + (voiceRoom || currentRoom) + "」タップでチャットへ";
+    if(callRoom){
+      var nowMs = Date.now();
+      callRoom.textContent = voiceExtendDeadline !== null
+        ? "延長しますか？あと" +
+          formatVoiceCountdown(voiceExtendDeadline - nowMs) + "で自動退出"
+        : (voiceJoined && voiceAloneSince !== null)
+          ? "一人だけ・あと" + formatVoiceCountdown(
+              VOICE_ALONE_LIMIT_MS - (nowMs - voiceAloneSince)) + "で自動退出"
+          : "「" + (voiceRoom || currentRoom) + "」タップでチャットへ";
+    }
     if(callMuteBtn){
       callMuteBtn.disabled = !voiceJoined;
       callMuteBtn.classList.toggle("muted", voiceMuted);
@@ -20970,6 +21170,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     });
     updateMediaSession(true);
     renderCallBar();
+    checkVoiceAutoLeave();
   }
   function takeVoiceAudio(){
     var audio = voiceAudioPool.pop();
@@ -21120,7 +21321,12 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     streamParticipants = Array.isArray(list) ? list : [];
     var seen = {};
     streamParticipants.forEach(function(p){
-      if(!p || p.isLocalParticipant) return;
+      if(!p) return;
+      if(p.isLocalParticipant){
+        /* 自分が喋ったら無言タイマーをリセットする */
+        if(isParticipantSpeaking(p)) markVoiceSpoke();
+        return;
+      }
       var key = String(p.sessionId || p.userId || "");
       if(!key) return;
       seen[key] = true;
@@ -21137,7 +21343,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       }
       peer.nickname = (typeof p.name === "string" && p.name)
         ? p.name : String(p.userId || key);
-      peer.speaking = p.isSpeaking === true;
+      peer.speaking = isParticipantSpeaking(p);
       if(p.audioStream){
         peer.hasTrack = true;
         if(peer.audio.srcObject !== p.audioStream){
@@ -21160,6 +21366,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       if(!seen[id]) closeVoicePeer(id);
     });
     updateVoiceUi();
+    checkVoiceAutoLeave();
   }
   /* 相手1人分の状態表示 */
   function peerVoiceState(peer){
@@ -21264,6 +21471,16 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
         "・最小化しても通話は続きます" +
         (peerIds.length && okCount === peerIds.length
           ? "・全員と接続済み" : "");
+      var nowMs = Date.now();
+      if(voiceExtendDeadline !== null){
+        text += "・延長確認中（あと" +
+          formatVoiceCountdown(voiceExtendDeadline - nowMs) +
+          "で自動退出）";
+      }else if(voiceAloneSince !== null){
+        text += "・一人だけのためあと" + formatVoiceCountdown(
+          VOICE_ALONE_LIMIT_MS - (nowMs - voiceAloneSince)) +
+          "で自動退出";
+      }
     }else if(voiceCount() > 0){
       text = "ボイチャに" + voiceCount() +
         "人参加中。参加するまで音声は聞こえません。";
@@ -21438,6 +21655,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       return;
     }
     voiceError = "";
+    hideVoiceAutoPrompt();
     voiceJoining = true;
     /* 参加ボタンのタップ処理の中で同期的に再生許可を取る。
        マイク許可ダイアログのあとではユーザー操作として
@@ -21481,10 +21699,19 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       streamClient = client;
       call = client.call("default", callId);
       streamCall = call;
-      return call.join({create:true});
+      /* 音声だけの通話。join前にカメラを明示的に無効化しないと、
+         通話タイプの初期設定（カメラON）が適用されてカメラの
+         権限まで求められてしまう。デバイス取得はマイクのみ。 */
+      var disabling = null;
+      try{ disabling = call.camera.disable(); }catch(e){}
+      return Promise.resolve(disabling).catch(function(){})
+        .then(function(){
+          if(stale()) return null;
+          return call.join({create:true});
+        });
     }).then(function(joined){
       if(joined === null || stale()) return null;
-      /* カメラは有効化しない（音声だけ） */
+      /* 念のためカメラ無効を再確認し、マイクだけ有効化する */
       return Promise.resolve(call.camera.disable())
         .catch(function(){})
         .then(function(){ return call.microphone.enable(); });
@@ -21508,6 +21735,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       streamSub = sub;
       /* 参加完了から使用量のサーバー記録（1分ごとに自分の1分分）を始める */
       startVoiceUsageTimer();
+      startVoiceAutoLeave();
       markSelfVoice(true);
       sendVoiceState(true);
       if(!wsIsOpen()) ensureConnection(true);
@@ -21517,6 +21745,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       if(client || call || sub) teardownStream(client, call, sub);
       if(gen !== voiceGen) return;
       stopVoiceUsageTimer();
+      stopVoiceAutoLeave();
       voiceJoining = false;
       voiceJoined = false;
       voiceMuted = false;
@@ -21528,11 +21757,141 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       updateVoiceUi();
     });
   }
+  /* ===== ボイチャ自動退出 =====
+     一人だけ3分／無言10分＋延長確認1分。判定は1秒ごとの
+     チェックと参加者一覧の変化の両方で行い、締切は時刻で
+     持つのでバックグラウンドでタイマーが間引かれても
+     復帰した時点で正しく判定できる。 */
+  function formatVoiceCountdown(ms){
+    var sec = Math.max(0, Math.ceil(ms / 1000));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return m + ":" + (s < 10 ? "0" : "") + s;
+  }
+  /* 喋っている判定：Stream の isSpeaking を正とし、
+     無い環境では音量（audioLevel）で代用する */
+  function isParticipantSpeaking(p){
+    if(!p) return false;
+    if(p.isSpeaking === true) return true;
+    if(typeof p.isSpeaking === "boolean") return false;
+    return typeof p.audioLevel === "number" && p.audioLevel > 0.1;
+  }
+  function hideVoiceAutoPrompt(){
+    if(voiceAutoNoticeTimer){
+      clearTimeout(voiceAutoNoticeTimer);
+      voiceAutoNoticeTimer = null;
+    }
+    if(autoPrompt) autoPrompt.hidden = true;
+  }
+  function showVoiceExtendPrompt(now){
+    if(!autoPrompt) return;
+    autoPrompt.classList.remove("is-notice");
+    if(autoTitle) autoTitle.textContent = "延長しますか？";
+    if(autoExtendBtn) autoExtendBtn.hidden = false;
+    if(autoLeaveBtn) autoLeaveBtn.hidden = false;
+    if(autoCloseBtn) autoCloseBtn.hidden = true;
+    updateVoiceExtendPrompt(now);
+    autoPrompt.hidden = false;
+  }
+  function updateVoiceExtendPrompt(now){
+    if(!autoBody || voiceExtendDeadline === null) return;
+    autoBody.textContent = "10分間発言がありません。あと" +
+      formatVoiceCountdown(voiceExtendDeadline - now) +
+      "で自動退出します。";
+  }
+  function showVoiceAutoNotice(detail){
+    if(!autoPrompt) return;
+    hideVoiceAutoPrompt();
+    autoPrompt.classList.add("is-notice");
+    if(autoTitle) autoTitle.textContent = "ボイチャから自動退出しました";
+    if(autoBody) autoBody.textContent = detail;
+    if(autoExtendBtn) autoExtendBtn.hidden = true;
+    if(autoLeaveBtn) autoLeaveBtn.hidden = true;
+    if(autoCloseBtn) autoCloseBtn.hidden = false;
+    autoPrompt.hidden = false;
+    voiceAutoNoticeTimer = setTimeout(hideVoiceAutoPrompt, 20000);
+  }
+  function markVoiceSpoke(){
+    voiceLastSpokeAt = Date.now();
+    /* 延長確認中に喋り始めたら確認を取り消す */
+    if(voiceExtendDeadline !== null){
+      voiceExtendDeadline = null;
+      hideVoiceAutoPrompt();
+      updateVoiceUi();
+    }
+  }
+  function startVoiceAutoLeave(){
+    stopVoiceAutoLeave();
+    var now = Date.now();
+    voiceAloneSince = streamParticipants.length >= 2 ? null : now;
+    voiceLastSpokeAt = now;
+    voiceExtendDeadline = null;
+    hideVoiceAutoPrompt();
+    voiceAutoTimer = setInterval(checkVoiceAutoLeave, 1000);
+  }
+  function stopVoiceAutoLeave(){
+    if(voiceAutoTimer){
+      clearInterval(voiceAutoTimer);
+      voiceAutoTimer = null;
+    }
+    voiceAloneSince = null;
+    voiceExtendDeadline = null;
+    hideVoiceAutoPrompt();
+  }
+  function autoLeaveVoice(reason){
+    var room = voiceRoom || currentRoom;
+    var message = reason === "alone"
+      ? "一人だけの状態が3分続いたため、ボイチャから自動退出しました。"
+      : "発言がないため、ボイチャから自動退出しました。";
+    var detail = reason === "alone"
+      ? "一人だけの状態が3分続いたためです。再度参加するにはチャットから「ボイチャ参加」を押してください。"
+      : "10分間発言がなく、延長の確認が押されなかったためです。再度参加するにはチャットから「ボイチャ参加」を押してください。";
+    leaveVoice(true);
+    voiceError = message;
+    showVoiceAutoNotice(detail);
+    showChatNotification("ボイチャ（" + room + "）", message, room, true);
+    updateVoiceUi();
+  }
+  function checkVoiceAutoLeave(){
+    if(!voiceJoined || !voiceAutoTimer) return;
+    var now = Date.now();
+    /* 参加人数は Stream の参加者一覧を正とする。
+       一覧がまだ届いていない間は一人として数える。 */
+    var count = streamParticipants.length ? streamParticipants.length : 1;
+    if(count >= 2){
+      voiceAloneSince = null;
+    }else if(voiceAloneSince === null){
+      voiceAloneSince = now;
+    }else if(now - voiceAloneSince >= VOICE_ALONE_LIMIT_MS){
+      autoLeaveVoice("alone");
+      return;
+    }
+    if(voiceExtendDeadline !== null){
+      if(now >= voiceExtendDeadline){
+        autoLeaveVoice("silent");
+        return;
+      }
+      updateVoiceExtendPrompt(now);
+    }else if(voiceLastSpokeAt &&
+             now - voiceLastSpokeAt >= VOICE_SILENT_LIMIT_MS){
+      voiceExtendDeadline = now + VOICE_EXTEND_GRACE_MS;
+      showVoiceExtendPrompt(now);
+      showChatNotification("ボイチャ（" + (voiceRoom || currentRoom) + "）",
+        "10分間発言がありません。1分以内に「延長する」を押さないと自動退出します。",
+        voiceRoom || currentRoom, true);
+      try{ if(navigator.vibrate) navigator.vibrate(200); }catch(e){}
+    }
+    /* カウントダウン表示がある間だけ毎秒描き直す */
+    if(voiceAloneSince !== null || voiceExtendDeadline !== null){
+      updateVoiceUi();
+    }
+  }
+
   /* 退出・部屋切り替え・ログアウトで通話とマイクを確実に止める */
   function leaveVoice(notify){
     voiceGen++;
     voiceMuteSeq++;
     stopVoiceUsageTimer();
+    stopVoiceAutoLeave();
     var wasIn = voiceJoined || voiceJoining;
     if(notify && wasIn) sendVoiceState(false);
     voiceJoined = false;
@@ -21598,8 +21957,9 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     }else{
       var html = "";
       var names = mentionNames(session);
+      var readCounts = computeReadCounts();
       var prevDay = null, prevNickname = null;
-      messages.forEach(function(m){
+      messages.forEach(function(m, msgIndex){
         var mine = session && m.nickname === session.nickname;
         var parts = scanMentions(m.text, names);
         var mentioned = !mine && partsMentionMe(parts, session);
@@ -21633,11 +21993,17 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
         if(!mine && !grouped){
           html += '<p class="chat-name">' + escHtml(m.nickname) + "</p>";
         }
+        var readHtml = "";
+        if(mine && !m.pending && readCounts &&
+           readCounts[msgIndex] > 0){
+          readHtml = '<span class="chat-read">既読 ' +
+            readCounts[msgIndex] + "人</span>";
+        }
         html += '<div class="chat-bubble-row">' +
           (mine ? timeHtml : "") +
           '<div class="chat-bubble">' + mentionPartsHtml(parts, session) + "</div>" +
           (mine ? "" : timeHtml) +
-          "</div></div></div>";
+          "</div>" + readHtml + "</div></div>";
       });
       list.innerHTML = html;
     }
@@ -21853,6 +22219,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     signature = "";
     unreadByRoom = {}; lastSeenByRoom = {};
     notifiedByRoom = {}; baselineByRoom = {};
+    readPositionsByRoom = {}; readSentByRoom = {};
     loadedOnce = false; loadFailed = false;
     wsReceivedAt = {};
     lastOtherPollAt = 0;
@@ -21929,6 +22296,9 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     if(data.type === "presence" && Array.isArray(data.online)){
       onlineUsers = normalizePresence(data.online, session);
       renderPresence(session);
+      /* presence の各人に既読位置が付いていれば拾う */
+      applyReadEntries(data.online, session);
+      if(Array.isArray(data.reads)) applyReadEntries(data.reads, session);
     }else if(data.type === "history" && Array.isArray(data.messages)){
       var next = data.messages.filter(validMessage);
       applyServerMessages(next, session, false, 0);
@@ -21936,6 +22306,10 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       serverMessages.forEach(function(m){
         wsReceivedAt[String(m.id)] = nowMs;
       });
+      if(Array.isArray(data.reads)) applyReadEntries(data.reads, session);
+    }else if(data.type === "read" || data.type === "reads"){
+      applyReadEntries(
+        Array.isArray(data.reads) ? data.reads : [data], session);
     }else if(data.type === "message" && validMessage(data.message)){
       var m = data.message;
       if(typeof m.room === "string" && m.room && m.room !== currentRoom) return;
@@ -22023,6 +22397,8 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       if(voiceIsActive()){
         sendVoiceState(true);
       }
+      delete readSentByRoom[currentRoom];
+      sendReadReceipt();
       updateVoiceUi();
     };
     socket.onmessage = function(ev){
@@ -22734,6 +23110,20 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   if(callLeaveBtn) callLeaveBtn.addEventListener("click", function(){
     voiceError = "";
     leaveVoice(true);
+  });
+  if(autoExtendBtn) autoExtendBtn.addEventListener("click", function(){
+    if(!voiceJoined || voiceExtendDeadline === null) return;
+    voiceExtendDeadline = null;
+    voiceLastSpokeAt = Date.now();
+    hideVoiceAutoPrompt();
+    updateVoiceUi();
+  });
+  if(autoLeaveBtn) autoLeaveBtn.addEventListener("click", function(){
+    voiceError = "";
+    leaveVoice(true);
+  });
+  if(autoCloseBtn) autoCloseBtn.addEventListener("click", function(){
+    hideVoiceAutoPrompt();
   });
 
   input.addEventListener("keydown", function(e){
