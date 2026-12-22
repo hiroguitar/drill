@@ -124,7 +124,19 @@ section.panel.active{display:block}
 .maint-badge.unknown{background:var(--panel2);color:var(--sub)}
 .ops .f-input{flex:1 1 220px;width:auto}
 .ops-note{font-size:12.5px;color:var(--sub);line-height:1.6;margin:0}
+.ops-note.err{color:var(--red);font-weight:700}
 .ops-divider{border:0;border-top:1px solid var(--line);margin:0;width:100%}
+.status-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(max-width:640px){.status-grid{grid-template-columns:repeat(2,1fr)}}
+.status-tile{background:var(--panel2);border-radius:12px;padding:11px 13px;min-width:0}
+.status-tile .v{font-size:21px;font-weight:900;line-height:1.2;overflow-wrap:anywhere}
+.status-tile .v.small{font-size:15.5px;padding-top:3px}
+.status-tile .l{font-size:11.5px;font-weight:700;color:var(--sub);margin-top:2px}
+.status-tile .s{font-size:11.5px;color:var(--sub);line-height:1.5;margin-top:3px;overflow-wrap:anywhere}
+.status-tile.good .v{color:var(--green)}
+.status-tile.bad{background:var(--red-soft)}
+.status-tile.bad .v{color:var(--red)}
+.status-tile.alert .v{color:var(--red)}
 .user-actions{flex-wrap:wrap}
 
 /* ---------- stats ---------- */
@@ -444,6 +456,14 @@ body.unlocked .lock-screen{display:none}
   <section class="panel active" id="panel-users">
     <div class="card ops">
       <div class="ops-row">
+        <h2>サーバー状態</h2>
+        <span class="spacer" style="flex:1"></span>
+        <button class="btn small" id="reloadStatus" type="button">↻ 更新</button>
+      </div>
+      <div class="status-grid" id="serverStatusGrid"></div>
+      <p class="ops-note" id="serverStatusNote">管理者トークンで接続すると、サーバーの状態を自動で取得します。</p>
+      <hr class="ops-divider">
+      <div class="ops-row">
         <h2>メンテナンスモード</h2>
         <span class="maint-badge unknown" id="maintBadge">未取得</span>
         <span class="spacer" style="flex:1"></span>
@@ -609,6 +629,8 @@ var state = {
   chat: null,
   ranking: null,
   maintenance: null,    // null = 未取得 {on, message}
+  serverStatus: null,   // null = 未取得（/api/admin/status の応答）
+  serverStatusError: "",
   loaded: {}            // タブごとの初回読み込み済みフラグ
 };
 
@@ -929,6 +951,7 @@ function connect(){
     setStatus("ok", "接続中");
     renderUsers();
     loadMaintenance();
+    loadServerStatus();
     $("token").value = "";
     updateTokenPlaceholder();
     state.loaded = { users: true };
@@ -970,6 +993,7 @@ $("clearToken").addEventListener("click", function(){
     setStatus("", "未接続");
     state.users = null; state.chat = null; state.ranking = null; state.loaded = {};
     state.maintenance = null; renderMaintenance();
+    state.serverStatus = null; state.serverStatusError = ""; renderServerStatus();
     renderUsers(); renderChat();
     $("rankArea").innerHTML = needTokenHTML(); $("rankHint").textContent = "";
     toast("保存済みトークンを消去しました");
@@ -987,6 +1011,7 @@ function loadUsers(){
     setStatus("ok", "接続中");
     renderUsers();
     loadMaintenance();
+    loadServerStatus();
     return true;
   }).catch(function(err){
     state.users = null;
@@ -1101,6 +1126,7 @@ function toggleBan(id, btn){
       .then(function(){
         u.banned = toBan;
         renderUsers();
+        loadServerStatus();
         toast(toBan ? name + " をBANしました" : name + " のBANを解除しました");
       })
       .catch(function(err){ btn.disabled = false; toast(err.message, true); });
@@ -1142,6 +1168,110 @@ function resetPassword(id, btn){
       .catch(function(err){ btn.disabled = false; toast(err.message, true); });
   });
 }
+
+/* ---------------- ops: server status ---------------- */
+function fmtDateTimeSec(v){
+  var d = parseDate(v); if (!d) return "—";
+  var p = function(n){ return (n < 10 ? "0" : "") + n; };
+  return d.getFullYear() + "/" + (d.getMonth()+1) + "/" + d.getDate() + " " +
+    p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+}
+function relTime(fromMs, toMs){
+  var diff = Math.max(0, num(toMs) - num(fromMs));
+  var min = Math.floor(diff / 60000);
+  if (min < 1) return "たった今";
+  if (min < 60) return min + "分前";
+  var hours = Math.floor(min / 60);
+  if (hours < 24) return hours + "時間前";
+  return Math.floor(hours / 24) + "日前";
+}
+function statusTile(value, label, sub, cls, small){
+  return '<div class="status-tile' + (cls ? " " + cls : "") + '">' +
+    '<div class="v' + (small ? " small" : "") + '">' + esc(value) + "</div>" +
+    '<div class="l">' + esc(label) + "</div>" +
+    (sub ? '<div class="s">' + esc(sub) + "</div>" : "") + "</div>";
+}
+function renderServerStatus(){
+  var s = state.serverStatus;
+  var note = $("serverStatusNote");
+  if (!s) {
+    $("serverStatusGrid").innerHTML =
+      statusTile("–", "稼働状態", "") +
+      statusTile("–", "ユーザー", "") +
+      statusTile("–", "BAN中", "") +
+      statusTile("–", "セッション", "") +
+      statusTile("–", "総回答数", "") +
+      statusTile("–", "今日のAI返信", "") +
+      statusTile("–", "最終アクティブ", "") +
+      statusTile("–", "サーバー時刻", "");
+    note.className = "ops-note" + (state.serverStatusError ? " err" : "");
+    note.textContent = state.serverStatusError
+      ? "サーバー状態を取得できませんでした：" + state.serverStatusError
+      : "管理者トークンで接続すると、サーバーの状態を自動で取得します。";
+    return;
+  }
+  var total = num(s.totalQuestions);
+  var correct = num(s.correctQuestions);
+  var rate = total > 0 ? Math.round(correct / total * 100) : null;
+  var maintOn = !!s.maintenance;
+  var maintMsg = String(s.maintenanceMessage || "");
+  $("serverStatusGrid").innerHTML =
+    statusTile(
+      maintOn ? "メンテナンス中" : "通常稼働中", "稼働状態",
+      maintOn ? (maintMsg || "全員にメンテナンス画面を表示中") : "全員が利用できます",
+      maintOn ? "bad" : "good", true) +
+    statusTile(num(s.users).toLocaleString() + "人", "ユーザー", "") +
+    statusTile(num(s.banned).toLocaleString() + "人", "BAN中", "",
+      num(s.banned) > 0 ? "alert" : "") +
+    statusTile(num(s.sessions).toLocaleString(), "セッション", "ログイン中の端末") +
+    statusTile(total.toLocaleString() + "問", "総回答数",
+      "正解 " + correct.toLocaleString() + "問" + (rate != null ? "・正答率 " + rate + "%" : "")) +
+    statusTile(num(s.aiRepliesToday).toLocaleString() + "回", "今日のAI返信", "") +
+    statusTile(
+      num(s.lastActive) > 0 ? fmtDateTime(s.lastActive) : "記録なし", "最終アクティブ",
+      num(s.lastActive) > 0 && num(s.serverTime) > 0 ? relTime(s.lastActive, s.serverTime) : "",
+      "", true) +
+    statusTile(fmtDateTimeSec(s.serverTime), "サーバー時刻", "取得した時点", "", true);
+  note.className = "ops-note" + (state.serverStatusError ? " err" : "");
+  note.textContent = state.serverStatusError
+    ? "最新の状態を取得できませんでした（表示は前回取得分）：" + state.serverStatusError
+    : "「更新」で最新の状態を取得できます。";
+}
+function loadServerStatus(){
+  if (!state.token) {
+    state.serverStatus = null;
+    state.serverStatusError = "";
+    renderServerStatus();
+    return Promise.resolve(false);
+  }
+  var btn = $("reloadStatus");
+  btn.disabled = true;
+  btn.textContent = "取得中…";
+  return api("/api/admin/status").then(function(data){
+    btn.disabled = false;
+    btn.textContent = "↻ 更新";
+    if (!data || typeof data !== "object") throw new Error("応答の形式が想定と違います");
+    state.serverStatus = data;
+    state.serverStatusError = "";
+    // メンテ状態は運用カード側の表示にも反映する（入力中のメッセージ欄には触れない）
+    state.maintenance = { on: !!data.maintenance, message: String(data.maintenanceMessage || "") };
+    renderMaintenance();
+    renderServerStatus();
+    return true;
+  }).catch(function(err){
+    btn.disabled = false;
+    btn.textContent = "↻ 更新";
+    state.serverStatusError = err.message;
+    renderServerStatus();
+    return false;
+  });
+}
+$("reloadStatus").addEventListener("click", function(){
+  if (!state.token) { toast("先に管理者トークンで接続してください", true); return; }
+  loadServerStatus().then(function(ok){
+    toast(ok ? "サーバー状態を更新しました" : "サーバー状態を取得できませんでした", !ok);
+  });
+});
 
 /* ---------------- ops: maintenance & sessions ---------------- */
 function maintStateOf(data){
@@ -1209,6 +1339,7 @@ $("maintToggle").addEventListener("click", function(){
         state.maintenance = maintStateOf(data) || { on: turningOn, message: message };
         $("maintMessage").value = state.maintenance.message;
         renderMaintenance();
+        loadServerStatus();
         toast(turningOn ? "メンテナンスを開始しました" : "メンテナンスを終了しました");
       })
       .catch(function(err){ btn.disabled = false; toast(err.message, true); });
@@ -1235,7 +1366,7 @@ $("revokeAllSessions").addEventListener("click", function(){
     var btn = $("revokeAllSessions");
     btn.disabled = true;
     api("/api/admin/revoke-all-sessions", { method: "POST", body: {} })
-      .then(function(){ btn.disabled = false; toast("全員のセッションを切断しました"); })
+      .then(function(){ btn.disabled = false; toast("全員のセッションを切断しました"); loadServerStatus(); })
       .catch(function(err){ btn.disabled = false; toast(err.message, true); });
   });
 });
@@ -1250,7 +1381,7 @@ function revokeUserSessions(id, btn){
     if (!ok) return;
     btn.disabled = true;
     api("/api/admin/revoke-sessions", { method: "POST", body: { id: u.id } })
-      .then(function(){ btn.disabled = false; toast(name + " のセッションを切断しました"); })
+      .then(function(){ btn.disabled = false; toast(name + " のセッションを切断しました"); loadServerStatus(); })
       .catch(function(err){ btn.disabled = false; toast(err.message, true); });
   });
 }
@@ -1825,6 +1956,7 @@ function startApp(notice, preloadedUsers){
   setAnnType("notice");
   updateTokenPlaceholder();
   renderMaintenance();
+  renderServerStatus();
   if (state.token) {
     state.loaded.users = true;
     var done = function(ok){
@@ -1843,6 +1975,7 @@ function startApp(notice, preloadedUsers){
       setStatus("ok", "接続中");
       renderUsers();
       loadMaintenance();
+      loadServerStatus();
       done(true);
     } else {
       loadUsers().then(done);
