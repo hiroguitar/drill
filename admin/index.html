@@ -115,6 +115,18 @@ main{max-width:980px;margin:0 auto;padding:18px 16px 0}
 section.panel{display:none}
 section.panel.active{display:block}
 
+/* ---------- ops (maintenance / sessions) ---------- */
+.ops{padding:15px 16px;margin-bottom:16px;display:flex;flex-direction:column;gap:12px}
+.ops-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ops-row h2{font-size:15px;font-weight:900;margin:0}
+.maint-badge{font-size:11.5px;font-weight:900;border-radius:999px;padding:4px 11px;background:var(--green-soft);color:var(--green)}
+.maint-badge.on{background:var(--red);color:#fff}
+.maint-badge.unknown{background:var(--panel2);color:var(--sub)}
+.ops .f-input{flex:1 1 220px;width:auto}
+.ops-note{font-size:12.5px;color:var(--sub);line-height:1.6;margin:0}
+.ops-divider{border:0;border-top:1px solid var(--line);margin:0;width:100%}
+.user-actions{flex-wrap:wrap}
+
 /* ---------- stats ---------- */
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
 @media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}}
@@ -295,7 +307,7 @@ footer .mono{overflow-wrap:anywhere}
 
 /* ---------- modal & toast ---------- */
 .modal-wrap{
-  position:fixed;inset:0;z-index:60;display:none;align-items:flex-end;justify-content:center;
+  position:fixed;inset:0;z-index:120;display:none;align-items:flex-end;justify-content:center;
   background:rgba(5,10,20,.55);padding:14px;
   padding-bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 14px);
 }
@@ -316,7 +328,7 @@ footer .mono{overflow-wrap:anywhere}
 }
 .temp-pass code{flex:1;font-family:"JetBrains Mono",monospace;font-size:19px;font-weight:700;letter-spacing:.06em;overflow-wrap:anywhere}
 #toast{
-  position:fixed;left:50%;transform:translate(-50%,16px);z-index:70;opacity:0;pointer-events:none;
+  position:fixed;left:50%;transform:translate(-50%,16px);z-index:130;opacity:0;pointer-events:none;
   bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 18px);
   background:var(--ink);color:var(--bg);font-weight:700;font-size:13.5px;
   border-radius:999px;padding:12px 20px;max-width:calc(100vw - 32px);text-align:center;
@@ -369,6 +381,8 @@ body.unlocked .lock-screen{display:none}
 }
 .lock-card .btn{min-height:48px}
 .lock-reset{margin-top:10px}
+.lock-secondary{margin-top:10px}
+.lock-note{font-size:12.5px;color:var(--sub);line-height:1.6;margin:0 0 12px}
 </style>
 </head>
 <body>
@@ -379,15 +393,26 @@ body.unlocked .lock-screen{display:none}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path><circle cx="12" cy="16" r="1.4" fill="currentColor" stroke="none"></circle></svg>
     </div>
     <h1 id="lockTitle">ドリル管理<span class="dot">.</span></h1>
-    <p class="lock-sub">パスワードを入力してください。保存済みの管理者トークンは、このパスワードで復号されます。</p>
-    <label class="f-label" for="lockPassword">パスワード</label>
-    <div class="lock-field">
-      <input id="lockPassword" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="パスワード">
-      <button class="icon-btn" id="toggleLockPassword" type="button" aria-label="パスワードの表示を切り替え">表示</button>
+    <p class="lock-sub" id="lockSub">パスワードを入力してください。</p>
+    <div id="lockStepPassword">
+      <label class="f-label" for="lockPassword">パスワード</label>
+      <div class="lock-field">
+        <input id="lockPassword" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" placeholder="パスワード">
+        <button class="icon-btn" id="toggleLockPassword" type="button" aria-label="パスワードの表示を切り替え">表示</button>
+      </div>
+    </div>
+    <div id="lockStepToken" hidden>
+      <label class="f-label" for="lockToken">管理者トークン</label>
+      <div class="lock-field">
+        <input id="lockToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="トークンを貼り付け">
+        <button class="icon-btn" id="toggleLockToken" type="button" aria-label="トークンの表示を切り替え">表示</button>
+      </div>
+      <p class="lock-note">接続確認ができたトークンだけを、設定したパスワードで暗号化して保存します。パスワードの正否は、次回開いたときに判定されます。</p>
     </div>
     <p class="lock-error" id="lockError" role="alert" hidden>パスワードが違います。もう一度入力してください。</p>
     <button class="btn primary block" id="lockSubmit" type="submit">開く</button>
-    <button class="btn danger block lock-reset" id="lockResetSavedToken" type="button" hidden>保存済みトークンを消去して開く</button>
+    <button class="btn block lock-secondary" id="lockSkipToken" type="button" hidden>トークンなしで開く</button>
+    <button class="btn danger block lock-reset" id="lockResetSavedToken" type="button" hidden>保存済みトークンを消去してやり直す</button>
   </form>
 </div>
 <header>
@@ -417,6 +442,27 @@ body.unlocked .lock-screen{display:none}
 <main>
   <!-- ===== ユーザー ===== -->
   <section class="panel active" id="panel-users">
+    <div class="card ops">
+      <div class="ops-row">
+        <h2>メンテナンスモード</h2>
+        <span class="maint-badge unknown" id="maintBadge">未取得</span>
+        <span class="spacer" style="flex:1"></span>
+        <button class="btn small" id="reloadMaint" type="button">↻ 状態を更新</button>
+      </div>
+      <div class="ops-row">
+        <input class="f-input" id="maintMessage" type="text" maxlength="200"
+          placeholder="メンテナンス中に表示するメッセージ（例：アップデート中です）" autocomplete="off">
+        <button class="btn danger" id="maintToggle" type="button">メンテナンス開始</button>
+      </div>
+      <p class="ops-note">開始すると、みんなの画面にメンテナンス中と表示されます。終了はいつでもこのボタンから戻せます。</p>
+      <hr class="ops-divider">
+      <div class="ops-row">
+        <h2>セッション</h2>
+        <span class="spacer" style="flex:1"></span>
+        <button class="btn danger" id="revokeAllSessions" type="button">全員のセッションを強制切断</button>
+      </div>
+      <p class="ops-note">全員がログアウト状態になり、次回アクセス時に再ログインが必要になります。特定の人だけ切る場合は、下のユーザー一覧の「セッション切断」を使ってください。</p>
+    </div>
     <div class="stats">
       <div class="stat"><div class="num" id="stUsers">–</div><div class="lbl">登録ユーザー</div></div>
       <div class="stat alert"><div class="num" id="stBanned">–</div><div class="lbl">BAN中</div></div>
@@ -528,7 +574,7 @@ body.unlocked .lock-screen{display:none}
 
 <footer>
   接続先：<span class="mono">https://drill-api.hiro-guitar0000.workers.dev</span><br>
-  トークンはパスワードで暗号化してこの端末のブラウザ内にだけ保存され、開くたびにパスワードで復号されます。共有端末では使い終わったら「消去」を押してください。
+  接続確認ができたトークンだけがパスワードで暗号化してこの端末のブラウザ内に保存され、開くたびにパスワードで復号されます。共有端末では使い終わったら「消去」を押してください。
 </footer>
 
 <!-- 確認モーダル -->
@@ -562,6 +608,7 @@ var state = {
   room: "雑談",
   chat: null,
   ranking: null,
+  maintenance: null,    // null = 未取得 {on, message}
   loaded: {}            // タブごとの初回読み込み済みフラグ
 };
 
@@ -632,7 +679,7 @@ function errorHTML(msg, retryId){
 }
 function needTokenHTML(){
   return '<div class="state"><div class="big">管理者トークンが必要です</div>' +
-    '<p>上の入力欄に管理者トークンを入れて「接続」を押してください。<br>トークンはパスワードで暗号化してこの端末に保存され、次回はパスワード入力後に復号して接続します。</p></div>';
+    '<p>上の入力欄に管理者トークンを入れて「接続」を押してください。<br>接続確認ができたトークンだけがパスワードで暗号化してこの端末に保存され、次回はパスワード入力後に復号して接続します。</p></div>';
 }
 
 /* ---------------- API ---------------- */
@@ -834,43 +881,70 @@ function saveEncryptedToken(token){
     storageRemove(LEGACY_TOKEN_KEY);
   });
 }
+function updateTokenPlaceholder(){
+  $("token").placeholder = state.token
+    ? "保存済みトークンで接続中（変更する場合のみ入力）"
+    : "トークンを貼り付け";
+}
+/* 候補トークンで接続確認し、成功した場合だけ暗号化保存する。
+   失敗したら元のトークンに戻し、保存済みデータには触れない。 */
+function verifyAndSaveToken(candidate){
+  var prevToken = state.token;
+  state.token = candidate;
+  return api("/api/admin/users").then(function(data){
+    var users = pickList(data, ["users", "data", "items"]);
+    return saveEncryptedToken(candidate).then(function(){
+      return { users: users, saved: true };
+    }, function(){
+      return { users: users, saved: false };
+    });
+  }).catch(function(err){
+    state.token = prevToken;
+    throw err;
+  });
+}
 function connect(){
   if (state.tokenSaving) return;
   var entered = $("token").value.trim();
-  state.token = entered;
   if (!entered) {
-    clearStoredToken();
-    setStatus("", "未接続");
-    renderUsers();
-    toast("トークンを入力してください", true);
+    if (state.token) {
+      state.loaded = { users: true };
+      loadUsers().then(function(ok){
+        if (ok) toast("保存済みトークンで再接続しました");
+        var active = document.querySelector('.tab[aria-selected="true"]').dataset.tab;
+        if (active !== "users") ensureLoaded(active);
+      });
+    } else {
+      toast("トークンを入力してください", true);
+      $("token").focus();
+    }
     return;
   }
   state.tokenSaving = true;
   $("connectBtn").disabled = true;
   $("clearToken").disabled = true;
-  $("connectBtn").textContent = "暗号化中…";
-  saveEncryptedToken(entered).then(function(){
-    return true;
-  }, function(){
-    return false;
-  }).then(function(saved){
+  $("connectBtn").textContent = "接続確認中…";
+  verifyAndSaveToken(entered).then(function(result){
+    state.users = result.users;
+    setStatus("ok", "接続中");
+    renderUsers();
+    loadMaintenance();
+    $("token").value = "";
+    updateTokenPlaceholder();
+    state.loaded = { users: true };
+    var active = document.querySelector('.tab[aria-selected="true"]').dataset.tab;
+    if (active !== "users") ensureLoaded(active);
+    toast(result.saved ? "接続しました（トークンは暗号化保存済み）" :
+      "接続しました。ただしトークンを暗号化保存できませんでした", !result.saved);
+  }).catch(function(err){
+    setStatus(state.token ? "ok" : "err", state.token ? "接続中" : "接続エラー");
+    renderUsers();
+    toast("接続できませんでした：" + err.message + "（保存済みトークンは変更していません）", true);
+  }).then(function(){
     state.tokenSaving = false;
     $("connectBtn").disabled = false;
     $("clearToken").disabled = false;
     $("connectBtn").textContent = "接続";
-    state.loaded = {};
-    return loadUsers().then(function(ok){
-      if (ok) {
-        state.loaded.users = true;
-        toast(saved ? "接続しました（トークンは暗号化保存済み）" :
-          "接続しました。ただしトークンを暗号化保存できませんでした", !saved);
-        // 開いている他タブも読み直す
-        var active = document.querySelector('.tab[aria-selected="true"]').dataset.tab;
-        if (active !== "users") ensureLoaded(active);
-      } else if (!saved) {
-        toast("トークンを暗号化保存できませんでした。この画面ではそのまま使えます", true);
-      }
-    });
   });
 }
 $("connectBtn").addEventListener("click", connect);
@@ -883,14 +957,23 @@ $("toggleToken").addEventListener("click", function(){
 });
 $("clearToken").addEventListener("click", function(){
   if (state.tokenSaving) return;
-  $("token").value = "";
-  state.token = "";
-  clearStoredToken();
-  setStatus("", "未接続");
-  state.users = null; state.chat = null; state.loaded = {};
-  renderUsers(); renderChat();
-  toast("保存済みトークンを消去しました");
-  $("token").focus();
+  confirmModal(
+    "保存済みトークンを消去しますか？",
+    "この端末に暗号化保存された管理者トークンを消去し、接続を切ります。次回はトークンの入力が必要になります。",
+    "消去する", "danger"
+  ).then(function(ok){
+    if (!ok) return;
+    $("token").value = "";
+    state.token = "";
+    clearStoredToken();
+    updateTokenPlaceholder();
+    setStatus("", "未接続");
+    state.users = null; state.chat = null; state.loaded = {};
+    state.maintenance = null; renderMaintenance();
+    renderUsers(); renderChat();
+    toast("保存済みトークンを消去しました");
+    $("token").focus();
+  });
 });
 
 /* ---------------- users ---------------- */
@@ -902,6 +985,7 @@ function loadUsers(){
     state.users = pickList(data, ["users", "data", "items"]);
     setStatus("ok", "接続中");
     renderUsers();
+    loadMaintenance();
     return true;
   }).catch(function(err){
     state.users = null;
@@ -979,6 +1063,7 @@ function renderUsers(){
         '<button class="btn small ' + (banned ? "good" : "danger") + '" type="button" data-ban="' + esc(u.id) + '">' +
           (banned ? "BANを解除" : "BANする") + "</button>" +
         '<button class="btn small" type="button" data-reset="' + esc(u.id) + '">仮パスワード発行</button>' +
+        '<button class="btn small danger" type="button" data-revoke="' + esc(u.id) + '">セッション切断</button>' +
       "</div></article>";
   }).join("") + "</div>";
 }
@@ -989,8 +1074,10 @@ $("reloadUsers").addEventListener("click", loadUsers);
 $("userArea").addEventListener("click", function(e){
   var banBtn = e.target.closest("[data-ban]");
   var resetBtn = e.target.closest("[data-reset]");
+  var revokeBtn = e.target.closest("[data-revoke]");
   if (banBtn) toggleBan(banBtn.dataset.ban, banBtn);
   if (resetBtn) resetPassword(resetBtn.dataset.reset, resetBtn);
+  if (revokeBtn) revokeUserSessions(revokeBtn.dataset.revoke, revokeBtn);
 });
 function findUser(id){
   return (state.users || []).filter(function(u){ return String(u.id) === String(id); })[0];
@@ -1051,6 +1138,118 @@ function resetPassword(id, btn){
           }
         };
       })
+      .catch(function(err){ btn.disabled = false; toast(err.message, true); });
+  });
+}
+
+/* ---------------- ops: maintenance & sessions ---------------- */
+function maintStateOf(data){
+  if (!data || typeof data !== "object") return null;
+  var on = data.on != null ? data.on :
+    data.maintenance != null ? data.maintenance :
+    data.enabled != null ? data.enabled :
+    data.active != null ? data.active : null;
+  if (on == null && data.message == null) return null;
+  return { on: !!on, message: String(data.message || "") };
+}
+function renderMaintenance(){
+  var badge = $("maintBadge");
+  var btn = $("maintToggle");
+  if (!state.maintenance) {
+    badge.className = "maint-badge unknown";
+    badge.textContent = state.token ? "未取得" : "未接続";
+    btn.textContent = "メンテナンス開始";
+    btn.className = "btn danger";
+    return;
+  }
+  if (state.maintenance.on) {
+    badge.className = "maint-badge on";
+    badge.textContent = "メンテナンス中";
+    btn.textContent = "メンテナンス終了";
+    btn.className = "btn good";
+  } else {
+    badge.className = "maint-badge";
+    badge.textContent = "通常稼働中";
+    btn.textContent = "メンテナンス開始";
+    btn.className = "btn danger";
+  }
+}
+function loadMaintenance(){
+  if (!state.token) { state.maintenance = null; renderMaintenance(); return Promise.resolve(false); }
+  return api("/api/admin/maintenance").then(function(data){
+    var parsed = maintStateOf(data);
+    if (parsed) {
+      state.maintenance = parsed;
+      $("maintMessage").value = parsed.message;
+    }
+    renderMaintenance();
+    return true;
+  }).catch(function(){
+    renderMaintenance();
+    return false;
+  });
+}
+$("reloadMaint").addEventListener("click", function(){
+  if (!state.token) { toast("先に管理者トークンで接続してください", true); return; }
+  loadMaintenance().then(function(ok){
+    toast(ok ? "メンテナンス状態を更新しました" : "メンテナンス状態を取得できませんでした", !ok);
+  });
+});
+$("maintToggle").addEventListener("click", function(){
+  if (!state.token) { toast("先に管理者トークンで接続してください", true); return; }
+  var turningOn = !(state.maintenance && state.maintenance.on);
+  var message = $("maintMessage").value.trim();
+  var send = function(){
+    var btn = $("maintToggle");
+    btn.disabled = true;
+    api("/api/admin/maintenance", { method: "POST", body: { on: turningOn, message: message } })
+      .then(function(data){
+        btn.disabled = false;
+        state.maintenance = maintStateOf(data) || { on: turningOn, message: message };
+        $("maintMessage").value = state.maintenance.message;
+        renderMaintenance();
+        toast(turningOn ? "メンテナンスを開始しました" : "メンテナンスを終了しました");
+      })
+      .catch(function(err){ btn.disabled = false; toast(err.message, true); });
+  };
+  if (turningOn) {
+    confirmModal(
+      "メンテナンスを開始しますか？",
+      "みんなの画面にメンテナンス中と表示されます。" +
+        (message ? "<br>メッセージ：「<b>" + esc(message) + "</b>」" : "<br>メッセージは未入力です。"),
+      "開始する", "danger"
+    ).then(function(ok){ if (ok) send(); });
+  } else {
+    send();
+  }
+});
+$("revokeAllSessions").addEventListener("click", function(){
+  if (!state.token) { toast("先に管理者トークンで接続してください", true); return; }
+  confirmModal(
+    "全員のセッションを強制切断しますか？",
+    "全員がログアウト状態になり、次回アクセス時に再ログインが必要になります。アカウントや学習記録は消えません。",
+    "全員を切断する", "danger"
+  ).then(function(ok){
+    if (!ok) return;
+    var btn = $("revokeAllSessions");
+    btn.disabled = true;
+    api("/api/admin/revoke-all-sessions", { method: "POST", body: {} })
+      .then(function(){ btn.disabled = false; toast("全員のセッションを切断しました"); })
+      .catch(function(err){ btn.disabled = false; toast(err.message, true); });
+  });
+});
+function revokeUserSessions(id, btn){
+  var u = findUser(id); if (!u) return;
+  var name = u.nickname || id;
+  confirmModal(
+    "セッションを切断しますか？",
+    "<b>" + esc(name) + "</b>（ID: " + esc(id) + "）のログイン状態を切断します。次回アクセス時に再ログインが必要になります。アカウントや学習記録は消えません。",
+    "切断する", "danger"
+  ).then(function(ok){
+    if (!ok) return;
+    btn.disabled = true;
+    api("/api/admin/revoke-sessions", { method: "POST", body: { id: u.id } })
+      .then(function(){ btn.disabled = false; toast(name + " のセッションを切断しました"); })
       .catch(function(err){ btn.disabled = false; toast(err.message, true); });
   });
 }
@@ -1437,74 +1636,16 @@ document.addEventListener("click", function(e){
   if (kind === "rank") loadRank();
 });
 
-/* ---------------- password lock ---------------- */
-var LOCK_HASH = "8959e4a0a406afc1fdf50ae85f373207c1dd256471a2e1285ce64fc80c8ebe21";
+/* ---------------- password lock ----------------
+   パスワード照合用のハッシュは持たない。保存済みトークンがある端末では
+   AES-GCMの復号成功自体がパスワード照合になる。保存トークンがない端末では
+   パスワードを設定してからトークン入力欄を出し、接続確認できたトークンを
+   そのパスワードで暗号化保存する（パスワードの正否は次回開いたときに判定）。 */
 var appStarted = false;
-var pendingUnlockKey = null;
+var lockMode = "setup-password"; // decrypt | setup-password | setup-token
+var pendingSetupKey = null;
+var lockBusy = false;
 
-function sha256HexSync(input){
-  var K = [
-    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
-    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
-    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
-    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
-    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
-    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
-    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
-    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
-  ];
-  var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
-  var utf8 = unescape(encodeURIComponent(input));
-  var bytes = [];
-  for (var i = 0; i < utf8.length; i++) bytes.push(utf8.charCodeAt(i) & 0xff);
-  var bitLen = bytes.length * 8;
-  bytes.push(0x80);
-  while (bytes.length % 64 !== 56) bytes.push(0);
-  bytes.push(0, 0, 0, 0,
-    (bitLen >>> 24) & 0xff, (bitLen >>> 16) & 0xff, (bitLen >>> 8) & 0xff, bitLen & 0xff);
-  function rotr(x, n){ return (x >>> n) | (x << (32 - n)); }
-  for (var chunk = 0; chunk < bytes.length; chunk += 64) {
-    var w = new Array(64);
-    for (var t = 0; t < 16; t++) {
-      var j = chunk + t * 4;
-      w[t] = ((bytes[j] << 24) | (bytes[j+1] << 16) | (bytes[j+2] << 8) | bytes[j+3]) >>> 0;
-    }
-    for (t = 16; t < 64; t++) {
-      var s0 = (rotr(w[t-15], 7) ^ rotr(w[t-15], 18) ^ (w[t-15] >>> 3)) >>> 0;
-      var s1 = (rotr(w[t-2], 17) ^ rotr(w[t-2], 19) ^ (w[t-2] >>> 10)) >>> 0;
-      w[t] = (w[t-16] + s0 + w[t-7] + s1) >>> 0;
-    }
-    var a=H[0], b=H[1], c=H[2], d=H[3], e=H[4], f=H[5], g=H[6], h=H[7];
-    for (t = 0; t < 64; t++) {
-      var S1 = (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) >>> 0;
-      var ch = ((e & f) ^ (~e & g)) >>> 0;
-      var temp1 = (h + S1 + ch + K[t] + w[t]) >>> 0;
-      var S0 = (rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) >>> 0;
-      var maj = ((a & b) ^ (a & c) ^ (b & c)) >>> 0;
-      var temp2 = (S0 + maj) >>> 0;
-      h = g; g = f; f = e; e = (d + temp1) >>> 0;
-      d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
-    }
-    H = [(H[0]+a)>>>0,(H[1]+b)>>>0,(H[2]+c)>>>0,(H[3]+d)>>>0,
-         (H[4]+e)>>>0,(H[5]+f)>>>0,(H[6]+g)>>>0,(H[7]+h)>>>0];
-  }
-  return H.map(function(x){ return ("00000000" + x.toString(16)).slice(-8); }).join("");
-}
-function sha256Hex(text){
-  if (window.crypto && crypto.subtle && crypto.subtle.digest && window.TextEncoder) {
-    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function(buf){
-      return Array.prototype.map.call(new Uint8Array(buf), function(b){
-        return ("0" + b.toString(16)).slice(-2);
-      }).join("");
-    }, function(){ return sha256HexSync(text); });
-  }
-  return Promise.resolve(sha256HexSync(text));
-}
-function lockErrorWithCode(message, code){
-  var err = new Error(message);
-  err.code = code;
-  return err;
-}
 function showLockError(message){
   var error = $("lockError");
   error.textContent = message;
@@ -1514,61 +1655,63 @@ function showLockError(message){
   void card.offsetWidth;
   card.classList.add("shake");
 }
-function finishUnlock(baseKey, token, notice){
-  pendingUnlockKey = null;
+function lockSubmitLabel(){
+  if (lockMode === "setup-token") return "接続して開く";
+  if (lockMode === "setup-password") return "次へ";
+  return "開く";
+}
+function setLockBusy(busy, label){
+  lockBusy = busy;
+  $("lockSubmit").disabled = busy;
+  $("lockSubmit").textContent = label || lockSubmitLabel();
+}
+function initLock(){
+  var encrypted = storageGet(ENCRYPTED_TOKEN_KEY);
+  var legacy = storageGet(LEGACY_TOKEN_KEY);
+  if (legacy) storageRemove(LEGACY_TOKEN_KEY); // 旧平文トークンは証明なしに移行せず、即削除する
+  lockMode = encrypted ? "decrypt" : "setup-password";
+  pendingSetupKey = null;
+  $("lockStepPassword").hidden = false;
+  $("lockStepToken").hidden = true;
+  $("lockSkipToken").hidden = true;
+  $("lockResetSavedToken").hidden = true;
+  $("lockError").hidden = true;
+  if (encrypted) {
+    $("lockSub").textContent = "パスワードを入力してください。保存済みの管理者トークンは、このパスワードで復号されます。";
+  } else if (legacy && legacy.trim()) {
+    $("lockSub").textContent = "旧形式で平文保存されていたトークンは削除しました。パスワードを設定し、次に出る入力欄で管理者トークンを再入力してください。パスワードの正否は、次回開いたときに判定されます。";
+  } else {
+    $("lockSub").textContent = "パスワードを設定してください。次に管理者トークンの入力欄が出ます。パスワードの正否は、次回開いたときに判定されます。";
+  }
+  setLockBusy(false);
+  $("lockPassword").focus();
+}
+function showTokenStep(baseKey){
+  pendingSetupKey = baseKey;
+  lockMode = "setup-token";
+  $("lockPassword").value = "";
+  $("lockStepPassword").hidden = true;
+  $("lockStepToken").hidden = false;
+  $("lockSkipToken").hidden = false;
+  $("lockResetSavedToken").hidden = true;
+  $("lockError").hidden = true;
+  $("lockSub").textContent = "管理者トークンを入力してください。接続確認ができたら、設定したパスワードで暗号化してこの端末に保存します。";
+  setLockBusy(false);
+  $("lockToken").focus();
+}
+function finishUnlock(baseKey, token, notice, preloadedUsers){
+  pendingSetupKey = null;
   state.tokenKey = baseKey;
   state.token = token || "";
-  $("token").value = state.token;
+  $("token").value = ""; // 復号したトークンは入力欄に入れず、メモリ内だけに保持する
+  updateTokenPlaceholder();
   $("lockPassword").value = "";
+  $("lockToken").value = "";
   $("lockError").hidden = true;
   $("lockResetSavedToken").hidden = true;
-  $("lockSubmit").disabled = false;
-  $("lockSubmit").textContent = "開く";
+  setLockBusy(false);
   document.body.classList.add("unlocked");
-  startApp(notice);
-}
-function unlockWithPassword(password){
-  return sha256Hex(password).then(function(hash){
-    if (hash !== LOCK_HASH) {
-      throw lockErrorWithCode("パスワードが違います。もう一度入力してください。", "wrong-password");
-    }
-    if (!hasSecureCrypto()) {
-      throw lockErrorWithCode(
-        "パスワードは合っていますが、この環境では安全な暗号化を利用できません。HTTPSで開いてください。",
-        "crypto-unavailable"
-      );
-    }
-    $("lockSubmit").textContent = "復号中…";
-    return importPasswordKey(password).then(function(baseKey){
-      var encrypted = storageGet(ENCRYPTED_TOKEN_KEY);
-      var legacy = storageGet(LEGACY_TOKEN_KEY);
-      if (encrypted) {
-        return decryptToken(encrypted, baseKey).then(function(token){
-          if (legacy) storageRemove(LEGACY_TOKEN_KEY);
-          return { baseKey: baseKey, token: token.trim(), notice: "decrypted" };
-        }, function(){
-          pendingUnlockKey = baseKey;
-          throw lockErrorWithCode(
-            "パスワードは合っていますが、保存済みトークンを復号できませんでした。保存データが壊れているか、別のパスワードで暗号化されています。",
-            "decrypt-failed"
-          );
-        });
-      }
-      if (legacy && legacy.trim()) {
-        var legacyToken = legacy.trim();
-        state.tokenKey = baseKey;
-        return saveEncryptedToken(legacyToken).then(function(){
-          storageRemove(LEGACY_TOKEN_KEY);
-          return { baseKey: baseKey, token: legacyToken, notice: "migrated" };
-        }, function(){
-          storageRemove(LEGACY_TOKEN_KEY);
-          return { baseKey: baseKey, token: legacyToken, notice: "migration-save-failed" };
-        });
-      }
-      if (legacy) storageRemove(LEGACY_TOKEN_KEY);
-      return { baseKey: baseKey, token: "", notice: "empty" };
-    });
-  });
+  startApp(notice, preloadedUsers);
 }
 $("toggleLockPassword").addEventListener("click", function(){
   var input = $("lockPassword");
@@ -1577,74 +1720,140 @@ $("toggleLockPassword").addEventListener("click", function(){
   this.textContent = show ? "隠す" : "表示";
   input.focus();
 });
+$("toggleLockToken").addEventListener("click", function(){
+  var input = $("lockToken");
+  var show = input.type === "password";
+  input.type = show ? "text" : "password";
+  this.textContent = show ? "隠す" : "表示";
+  input.focus();
+});
 $("lockPassword").addEventListener("input", function(){
-  if (pendingUnlockKey) {
-    pendingUnlockKey = null;
-    $("lockResetSavedToken").hidden = true;
-  }
+  $("lockResetSavedToken").hidden = true;
 });
 $("lockResetSavedToken").addEventListener("click", function(){
-  if (!pendingUnlockKey) return;
-  clearStoredToken();
-  finishUnlock(pendingUnlockKey, "", "reset");
+  if (lockBusy) return;
+  confirmModal(
+    "保存済みトークンを消去しますか？",
+    "パスワードを忘れた場合のやり直しです。この端末の保存済みトークンを消去します。管理者トークン自体は変わらないので、トークンを再入力すれば使えます。",
+    "消去してやり直す", "danger"
+  ).then(function(ok){
+    if (!ok) return;
+    clearStoredToken();
+    $("lockPassword").value = "";
+    initLock();
+    toast("保存済みトークンを消去しました。パスワードを設定してください");
+  });
+});
+$("lockSkipToken").addEventListener("click", function(){
+  if (lockBusy || lockMode !== "setup-token" || !pendingSetupKey) return;
+  finishUnlock(pendingSetupKey, "", "no-token");
 });
 $("lockForm").addEventListener("submit", function(ev){
   ev.preventDefault();
-  var btn = $("lockSubmit");
-  var password = $("lockPassword").value;
-  pendingUnlockKey = null;
-  $("lockResetSavedToken").hidden = true;
+  if (lockBusy) return;
   $("lockError").hidden = true;
-  btn.disabled = true;
-  btn.textContent = "確認中…";
-  unlockWithPassword(password).then(function(result){
-    finishUnlock(result.baseKey, result.token, result.notice);
-  }).catch(function(err){
-    btn.disabled = false;
-    btn.textContent = "開く";
-    showLockError(err && err.message ? err.message : "開けませんでした。もう一度入力してください。");
-    if (err && err.code === "decrypt-failed" && pendingUnlockKey) {
-      $("lockResetSavedToken").hidden = false;
+  $("lockResetSavedToken").hidden = true;
+
+  if (lockMode === "setup-token") {
+    var candidate = $("lockToken").value.trim();
+    if (!candidate) {
+      showLockError("管理者トークンを入力してください。");
+      $("lockToken").focus();
+      return;
     }
+    setLockBusy(true, "接続確認中…");
+    state.tokenKey = pendingSetupKey;
+    verifyAndSaveToken(candidate).then(function(result){
+      finishUnlock(pendingSetupKey, candidate,
+        result.saved ? "setup-saved" : "setup-unsaved", result.users);
+    }).catch(function(err){
+      setLockBusy(false);
+      showLockError("接続できませんでした：" + err.message + " トークンは保存されていません。");
+      $("lockToken").select();
+    });
+    return;
+  }
+
+  var password = $("lockPassword").value;
+  if (!password) {
+    showLockError("パスワードを入力してください。");
+    $("lockPassword").focus();
+    return;
+  }
+  if (!hasSecureCrypto()) {
+    showLockError("この環境では安全な暗号化を利用できません。HTTPSで開いてください。");
+    return;
+  }
+  setLockBusy(true, lockMode === "decrypt" ? "復号中…" : "確認中…");
+  importPasswordKey(password).then(function(baseKey){
+    if (lockMode === "decrypt") {
+      var encrypted = storageGet(ENCRYPTED_TOKEN_KEY);
+      if (!encrypted) {
+        $("lockPassword").value = "";
+        initLock();
+        showLockError("保存済みトークンが見つかりません。パスワードを設定し直してください。");
+        return;
+      }
+      return decryptToken(encrypted, baseKey).then(function(token){
+        finishUnlock(baseKey, token.trim(), "decrypted");
+      }, function(){
+        setLockBusy(false);
+        showLockError("パスワードが違います。保存済みトークンを復号できませんでした。");
+        $("lockResetSavedToken").hidden = false;
+        $("lockPassword").select();
+      });
+    }
+    // setup-password: トークン入力ステップへ（旧平文は initLock で削除済み）
+    showTokenStep(baseKey);
+  }).catch(function(err){
+    setLockBusy(false);
+    showLockError(err && err.message ? err.message : "開けませんでした。もう一度入力してください。");
     $("lockPassword").select();
   });
 });
 
 /* ---------------- init ---------------- */
-function startApp(notice){
+function startApp(notice, preloadedUsers){
   if (appStarted) return;
   appStarted = true;
   renderRoomChips();
   setDefaultAnnDate();
   setAnnType("notice");
+  updateTokenPlaceholder();
+  renderMaintenance();
   if (state.token) {
     state.loaded.users = true;
-    loadUsers().then(function(ok){
-      if (ok) {
-        if (notice === "migrated") {
-          toast("旧保存トークンを暗号化して接続しました");
-        } else if (notice === "migration-save-failed") {
-          toast("接続しました。旧平文は消去しましたが、暗号化保存できませんでした", true);
-        } else {
-          toast("保存済みトークンを復号して接続しました");
-        }
-      } else if (notice === "migration-save-failed") {
-        toast("旧平文は消去しましたが、暗号化保存できませんでした", true);
-      } else if (notice === "migrated") {
-        toast("旧保存トークンを暗号化しました");
+    var done = function(ok){
+      if (notice === "setup-saved") {
+        toast("接続しました（トークンは暗号化保存済み）");
+      } else if (notice === "setup-unsaved") {
+        toast("接続しました。ただしトークンを暗号化保存できませんでした", true);
+      } else if (ok) {
+        toast("保存済みトークンを復号して接続しました");
+      } else {
+        toast("復号できましたが、接続できませんでした", true);
       }
-    });
+    };
+    if (preloadedUsers) {
+      state.users = preloadedUsers;
+      setStatus("ok", "接続中");
+      renderUsers();
+      loadMaintenance();
+      done(true);
+    } else {
+      loadUsers().then(done);
+    }
   } else {
     setStatus("", "未接続");
     $("userArea").innerHTML = needTokenHTML();
-    if (notice === "reset") {
-      toast("保存済みトークンを消去しました。新しいトークンを入力してください");
+    if (notice === "no-token") {
+      toast("トークンなしで開きました。管理操作にはトークン入力が必要です");
     }
     $("token").focus();
   }
 }
 try { sessionStorage.removeItem(LEGACY_UNLOCK_KEY); } catch (e) { /* 旧解除フラグは使わない */ }
-$("lockPassword").focus();
+initLock();
 </script>
 </body>
 </html>
