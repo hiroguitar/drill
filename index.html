@@ -1602,7 +1602,15 @@
   .maintenance-card p{
     margin:0;font-size:16px;line-height:1.8;color:#6e6e73;
     text-shadow:0 1px 4px rgba(255,255,255,.70);
+    white-space:pre-line;overflow-wrap:anywhere;
   }
+  .maintenance-reload{
+    margin-top:26px;min-height:50px;padding:12px 30px;border:none;border-radius:14px;
+    background:#0071e3;color:#fff;font-size:16px;font-weight:700;cursor:pointer;
+    box-shadow:0 8px 22px rgba(0,113,227,.35);
+  }
+  .maintenance-reload:hover{background:#0077ed}
+  .maintenance-reload:focus-visible{outline:3px solid rgba(0,113,227,.45);outline-offset:3px}
   .maintenance-dots{display:flex;gap:8px;justify-content:center;margin-top:26px}
   .maintenance-dots i{
     width:8px;height:8px;border-radius:50%;background:#0071e3;
@@ -2485,6 +2493,89 @@ try{
   window.localStorage.removeItem("drill-gate-v1");
   window.localStorage.removeItem("drill-gate-v2");
 }catch(e){}
+</script>
+<script>
+"use strict";
+/* メンテナンス確認：起動時に GET /api/status を見て、maintenance:true
+   なら全画面のメンテナンス画面を出してアプリを使えなくする。
+   APIが 503 で maintenance:true を返した場合も同様に出す。
+   status取得に失敗したときは通常通り起動する（止めない）。 */
+(function(){
+  var API_BASE = "https://drill-api.hiro-guitar0000.workers.dev";
+  var shown = false;
+  var pendingMessage = "";
+
+  function applyMaintenance(){
+    if(!document.body) return;
+    document.body.classList.add("maintenance");
+    var text = document.getElementById("maintenanceText");
+    if(text && pendingMessage) text.textContent = pendingMessage;
+    ["desktop","accountOverlay","syncConflictOverlay","lockScreen"].forEach(function(id){
+      var node = document.getElementById(id);
+      if(node && "inert" in node) node.inert = true;
+    });
+    var btn = document.getElementById("maintenanceReloadBtn");
+    if(btn && document.activeElement !== btn){
+      try{ btn.focus({preventScroll:true}); }catch(e){}
+    }
+  }
+  function showMaintenance(message){
+    if(typeof message === "string" && message.trim()){
+      pendingMessage = message.trim();
+    }
+    shown = true;
+    applyMaintenance();
+  }
+  window.showMaintenance = showMaintenance;
+  document.addEventListener("DOMContentLoaded", function(){
+    var btn = document.getElementById("maintenanceReloadBtn");
+    if(btn) btn.addEventListener("click", function(){ window.location.reload(); });
+    if(shown || document.body.classList.contains("maintenance")){
+      shown = true;
+      applyMaintenance();
+    }
+  });
+
+  /* どのAPI呼び出しでも、503＋maintenance:true なら画面を出す */
+  if(window.fetch){
+    var originalFetch = window.fetch.bind(window);
+    window.fetch = function(input, init){
+      return originalFetch(input, init).then(function(response){
+        try{
+          var url = typeof input === "string" ? input : ((input && input.url) || "");
+          if(response && response.status === 503 &&
+             url.indexOf(API_BASE + "/api/") === 0 && response.clone){
+            response.clone().json().then(function(data){
+              if(data && data.maintenance === true) showMaintenance(data.message);
+            }).catch(function(){});
+          }
+        }catch(e){}
+        return response;
+      });
+    };
+
+    /* 起動時のstatus確認（失敗したら通常起動） */
+    var controller = null, timer = null;
+    if(window.AbortController){
+      controller = new AbortController();
+      timer = setTimeout(function(){ controller.abort(); }, 6000);
+    }
+    originalFetch(API_BASE + "/api/status", {
+      method:"GET",
+      headers:{"Accept":"application/json"},
+      cache:"no-store",
+      signal:controller ? controller.signal : undefined
+    }).then(function(response){
+      return response.json().catch(function(){ return null; });
+    }).then(function(data){
+      if(data && data.maintenance === true) showMaintenance(data.message);
+    }).catch(function(){
+      /* 取得失敗時は通常通り起動する */
+    }).then(function(){
+      if(timer) clearTimeout(timer);
+    });
+  }
+})();
 </script>
 
 <!-- アカウント画面：開いた直後に表示し、ログインするまでデスクトップは使えない -->
@@ -4191,9 +4282,11 @@ try{
     <div class="maintenance-icon" aria-hidden="true">
       <svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="7.5" fill="rgba(255,255,255,.25)"/><path d="M32 8v8M32 48v8M8 32h8M48 32h8M15 15l5.7 5.7M43.3 43.3L49 49M49 15l-5.7 5.7M20.7 43.3L15 49"/></svg>
     </div>
-    <h1 id="maintenanceTitle">システム調整中です</h1>
-    <p id="maintenanceText">ただいま調整を行っています。<br>しばらくお待ちください。</p>
+    <h1 id="maintenanceTitle">メンテナンス中です</h1>
+    <p id="maintenanceText">ただいまメンテナンスを行っています。
+しばらくお待ちください。</p>
     <div class="maintenance-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <button type="button" class="maintenance-reload" id="maintenanceReloadBtn">再読み込み</button>
   </div>
 </div>
 <script>
@@ -4203,6 +4296,9 @@ try{
 ["keydown","keyup"].forEach(function(type){
   document.addEventListener(type, function(e){
     if(document.body.classList.contains("maintenance")){
+      /* メンテナンス画面内の再読み込みボタンだけはキー操作を許可する */
+      var overlay = document.getElementById("maintenanceOverlay");
+      if(overlay && e.target && overlay.contains(e.target)) return;
       e.preventDefault();
       e.stopPropagation();
     }
@@ -4437,14 +4533,52 @@ var Store = (function(){
             schoolEvents:null, schoolNextId:1, schoolSeedVersion:0, schoolDeletedSeedIds:[],
             os:null};
   }
+  /* 記録の数値フィールドは必ず数値化する。同期データや保存データに
+     文字列が細工されていても、集計や innerHTML へそのまま流れない
+     ようにする（XSS対策）。正答率は保存値を信用せず再計算する。 */
+  function safeCount(v){
+    var n = Number(v);
+    return (isFinite(n) && n > 0) ? Math.floor(n) : 0;
+  }
+  function sanitizeStatList(list){
+    if(!Array.isArray(list)) return [];
+    return list.filter(function(it){
+      return it && typeof it === "object" && !Array.isArray(it);
+    }).map(function(it){
+      var copy = {};
+      for(var k in it) copy[k] = it[k];
+      copy.total = safeCount(it.total);
+      copy.correct = Math.min(safeCount(it.correct), copy.total);
+      return copy;
+    });
+  }
+  function sanitizeRecords(list){
+    if(!Array.isArray(list)) return [];
+    return list.filter(function(rec){
+      return rec && typeof rec === "object" && !Array.isArray(rec);
+    }).map(function(rec){
+      var copy = {};
+      for(var k in rec) copy[k] = rec[k];
+      copy.total = safeCount(rec.total);
+      copy.correct = Math.min(safeCount(rec.correct), copy.total);
+      copy.pct = copy.total ? Math.round(copy.correct / copy.total * 100) : 0;
+      copy.seconds = safeCount(rec.seconds);
+      if(rec.hints !== undefined) copy.hints = safeCount(rec.hints);
+      if(rec.unitStats !== undefined) copy.unitStats = sanitizeStatList(rec.unitStats);
+      if(rec.formatStats !== undefined) copy.formatStats = sanitizeStatList(rec.formatStats);
+      if(!Array.isArray(copy.wrong)) copy.wrong = [];
+      return copy;
+    });
+  }
   function normalizeData(input){
     var data = defaults();
     if(input && typeof input === "object" && !Array.isArray(input)){
       for(var k in data){ if(input[k] !== undefined) data[k] = input[k]; }
     }
-    ["drill","kanken","eiken","todo"].forEach(function(k){
-      if(!Array.isArray(data[k])) data[k] = [];
+    ["drill","kanken","eiken"].forEach(function(k){
+      data[k] = sanitizeRecords(data[k]);
     });
+    if(!Array.isArray(data.todo)) data.todo = [];
     if(typeof data.memo !== "string") data.memo = "";
     if(!data.words || typeof data.words !== "object" || Array.isArray(data.words)) data.words = {};
     if(typeof data.wordsDeck !== "string" || !data.wordsDeck) data.wordsDeck = "eng1";
@@ -10235,15 +10369,21 @@ updateDesktopState();
     return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日 " +
       pad(d.getHours()) + ":" + pad(d.getMinutes());
   }
-  function pctOf(correct, total){ return total ? Math.round(correct / total * 100) : 0; }
+  function pctOf(correct, total){
+    var t = Number(total) || 0, c = Number(correct) || 0;
+    if(!(t > 0)) return 0;
+    return Math.max(0, Math.min(100, Math.round(c / t * 100)));
+  }
+  function numOf(v){ var n = Number(v); return (isFinite(n) && n > 0) ? Math.floor(n) : 0; }
 
   /* 単元（ドリル）・形式（漢検）ごとの集計 */
   function aggregate(){
     var map = {}, order = [];
     function add(key, label, kind, total, correct){
       if(!map[key]){ map[key] = {label:label, kind:kind, total:0, correct:0}; order.push(key); }
-      map[key].total += total;
-      map[key].correct += correct;
+      var t = numOf(total);
+      map[key].total += t;
+      map[key].correct += Math.min(numOf(correct), t);
     }
     if(filter === "all" || filter === "drill"){
       Store.data.drill.forEach(function(rec){
@@ -10335,7 +10475,10 @@ updateDesktopState();
     var eiken = Store.data.eiken || [];
     var sessions = drill.length + kanken.length + eiken.length;
     var totalQ = 0, totalC = 0;
-    drill.concat(kanken, eiken).forEach(function(r){ totalQ += r.total || 0; totalC += r.correct || 0; });
+    drill.concat(kanken, eiken).forEach(function(r){
+      var t = numOf(r && r.total);
+      totalQ += t; totalC += Math.min(numOf(r && r.correct), t);
+    });
     var dWrong = drillWrong(), kWrong = kankenWrong(), eWrong = eikenWrong();
 
     /* 概要 */
@@ -10452,12 +10595,14 @@ updateDesktopState();
           var cond = h.kind === "drill"
             ? (r.cond || (r.subject + "・中" + r.grade))
             : (h.kind === "kanken" ? "漢検" : "英検") + r.gradeLabel + "・" + r.formatLabel;
+          var rTotal = numOf(r.total);
+          var rCorrect = Math.min(numOf(r.correct), rTotal);
           return "<li>" +
             '<span class="rec-badge' + (h.kind === "drill" ? "" : " " + h.kind) + '">' +
               (h.kind === "drill" ? "過去問ドリル" : (h.kind === "kanken" ? "漢検対策" : "英検対策")) + "</span>" +
             '<span class="rcond">' + esc(cond) + "</span>" +
-            '<span class="rscore"><b>' + r.pct + "%</b>（" + r.correct + "/" + r.total + "問・" +
-              fmtTime((r.seconds || 0) * 1000) + "）</span>" +
+            '<span class="rscore"><b>' + pctOf(rCorrect, rTotal) + "%</b>（" + rCorrect + "/" + rTotal + "問・" +
+              fmtTime(numOf(r.seconds) * 1000) + "）</span>" +
             '<span class="rdate">' + fmtDate(r.at) + "</span></li>";
         }).join("") + "</ul>" +
         (history.length > 30 ? '<p class="rec-note">新しい順に30回まで表示しています（記録は各100回まで保存されます）。</p>' : "")
@@ -10572,7 +10717,7 @@ var drill = Store.data.drill, kanken = Store.data.kanken;
 var eiken = Store.data.eiken || [];
 function sum(recs){
 var t = 0, c = 0;
-recs.forEach(function(r){ t += r.total || 0; c += r.correct || 0;});
+recs.forEach(function(r){ var rt = numOf(r && r.total); t += rt; c += Math.min(numOf(r && r.correct), rt);});
 return {sessions:recs.length, total:t, correct:c, pct:pctOf(c, t)};
 }
 var dSum = sum(drill), kSum = sum(kanken), eSum = sum(eiken);
@@ -10581,12 +10726,13 @@ var unitMap = {};
 drill.forEach(function(rec){
 (rec.unitStats || []).forEach(function(u){
 subjects.forEach(function(s){
-if(s.name === u.subject){ s.total += u.total || 0; s.correct += u.correct || 0;}
+if(s.name === u.subject){ var ut = numOf(u.total); s.total += ut; s.correct += Math.min(numOf(u.correct), ut); }
 });
 var key = u.subject + "|" + u.unit;
 if(!unitMap[key]) unitMap[key] = {subject:u.subject, unit:u.unit, total:0, correct:0};
-unitMap[key].total += u.total || 0;
-unitMap[key].correct += u.correct || 0;
+var uTotal = numOf(u.total);
+unitMap[key].total += uTotal;
+unitMap[key].correct += Math.min(numOf(u.correct), uTotal);
 });
 });
 subjects.forEach(function(s){ s.pct = pctOf(s.correct, s.total);});
@@ -10604,8 +10750,9 @@ var gradeMap = {}, gradeOrder = [];
 kanken.forEach(function(rec){
 var label = rec.gradeLabel || "";
 if(!gradeMap[label]){ gradeMap[label] = {label:label, total:0, correct:0}; gradeOrder.push(label);}
-gradeMap[label].total += rec.total || 0;
-gradeMap[label].correct += rec.correct || 0;
+var gTotal = numOf(rec.total);
+gradeMap[label].total += gTotal;
+gradeMap[label].correct += Math.min(numOf(rec.correct), gTotal);
 });
 var grades = gradeOrder.map(function(l){
 var g = gradeMap[l]; g.pct = pctOf(g.correct, g.total); return g;
@@ -10614,8 +10761,9 @@ var eGradeMap = {}, eGradeOrder = [];
 eiken.forEach(function(rec){
 var label = rec.gradeLabel || "";
 if(!eGradeMap[label]){ eGradeMap[label] = {label:label, total:0, correct:0}; eGradeOrder.push(label);}
-eGradeMap[label].total += rec.total || 0;
-eGradeMap[label].correct += rec.correct || 0;
+var eTotal = numOf(rec.total);
+eGradeMap[label].total += eTotal;
+eGradeMap[label].correct += Math.min(numOf(rec.correct), eTotal);
 });
 var eGrades = eGradeOrder.map(function(l){
 var g = eGradeMap[l]; g.pct = pctOf(g.correct, g.total); return g;
@@ -10623,7 +10771,7 @@ var g = eGradeMap[l]; g.pct = pctOf(g.correct, g.total); return g;
 var weekAgo = Date.now() - 7 * 86400000, weekQ = 0;
 drill.concat(kanken, eiken).forEach(function(r){
 var t = new Date(r.at).getTime();
-if(!isNaN(t) && t >= weekAgo) weekQ += r.total || 0;
+if(!isNaN(t) && t >= weekAgo) weekQ += numOf(r.total);
 });
 var now = new Date();
 return {
@@ -18196,7 +18344,9 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   var statusState = {text:"", kind:""};
 
   function setDesktopInert(on){
-    if(desktop && "inert" in desktop) desktop.inert = !!on;
+    if(desktop && "inert" in desktop){
+      desktop.inert = !!on || document.body.classList.contains("maintenance");
+    }
   }
   function setStatus(text, kind){
     statusState = {text:text || "", kind:kind || ""};
@@ -18258,9 +18408,11 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     if(logoutBtn) logoutBtn.disabled = syncBusy || authBusy;
     var rankingBtn = el("rankingRefreshBtn");
     if(rankingBtn){
-      rankingBtn.disabled = rankingLoading;
+      rankingBtn.disabled = rankingLoading || !session;
       rankingBtn.textContent = rankingLoading ? "更新中…" : "更新";
     }
+    var pendingLogoutBtn = el("accountPendingLogout");
+    if(pendingLogoutBtn) pendingLogoutBtn.disabled = syncBusy || authBusy;
     document.querySelectorAll("[data-auth-form] button[type='submit']").forEach(function(btn){
       btn.disabled = authBusy || syncBusy;
     });
@@ -18287,7 +18439,9 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     }
     overlay.hidden = false;
     overlay.setAttribute("aria-hidden", "false");
-    if("inert" in overlay) overlay.inert = false;
+    if("inert" in overlay){
+      overlay.inert = document.body.classList.contains("maintenance");
+    }
     document.body.classList.add("account-entry-open");
     if(desktop){
       if(document.activeElement && desktop.contains(document.activeElement) &&
@@ -18297,7 +18451,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       desktop.setAttribute("aria-hidden", "true");
     }
     setDesktopInert(true);
-    if(focusInput){
+    if(focusInput && !document.body.classList.contains("maintenance")){
       var input = overlay.querySelector("[data-auth-form='login'] input[name='id']");
       if(input) setTimeout(function(){ input.focus({preventScroll:true}); }, 60);
     }
@@ -18673,12 +18827,30 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     html += "</tbody></table>";
     body.innerHTML = html;
   }
+  function renderRankingLoggedOut(){
+    var body = el("rankingBody");
+    if(body){
+      body.innerHTML = '<p class="ranking-empty">ログインすると、みんなの成績が見られます。</p>';
+    }
+  }
   async function fetchRanking(){
     if(rankingLoading) return;
+    if(!session){
+      /* ランキングAPIはログイン必須。未ログインでは取りに行かない */
+      renderRankingLoggedOut();
+      renderAccount();
+      return;
+    }
+    var requesterId = session.id;
     rankingLoading = true;
     renderAccount();
     try{
-      var data = await api("/api/ranking", {method:"GET"});
+      var data = await api("/api/ranking", {method:"GET", auth:true});
+      if(!session || session.id !== requesterId){
+        /* 取得中にログアウト／アカウント切替したら結果を出さない */
+        if(!session) renderRankingLoggedOut();
+        return;
+      }
       var rows = Array.isArray(data.ranking) ? data.ranking.slice() : [];
       rows = rows.filter(function(row){ return row && typeof row.id === "string" && row.id; });
       rows.sort(function(a, b){
@@ -18690,12 +18862,16 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       });
       renderRanking(rows);
     }catch(e){
-      var body = el("rankingBody");
-      if(body){
-        body.innerHTML = '<div class="ranking-error">' +
-          escHtml(e.message || "ランキングを読み込めませんでした。") +
-          '<div class="account-actions" style="margin-top:12px">' +
-          '<button type="button" class="ghost" data-ranking-retry>もう一度読み込む</button></div></div>';
+      if(!session || session.id !== requesterId || e.status === 401){
+        if(!session) renderRankingLoggedOut();
+      }else{
+        var body = el("rankingBody");
+        if(body){
+          body.innerHTML = '<div class="ranking-error">' +
+            escHtml(e.message || "ランキングを読み込めませんでした。") +
+            '<div class="account-actions" style="margin-top:12px">' +
+            '<button type="button" class="ghost" data-ranking-retry>もう一度読み込む</button></div></div>';
+        }
       }
     }finally{
       rankingLoading = false;
@@ -18725,6 +18901,29 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     fetchRanking();
     if(window.fetchAnnouncements) window.fetchAnnouncements();
   }
+  /* なりすまし防止：予約語のニックネームは登録前に弾く（サーバー側でも弾く）。
+     全角・空白入り・ゼロ幅文字入りでも判定できるよう正規化して比べる。 */
+  function isReservedNickname(name){
+    var normalized = String(name || "");
+    try{ normalized = normalized.normalize("NFKC"); }catch(e){}
+    normalized = normalized
+      .replace(/[\s\u200B-\u200D\uFEFF]/g, "")
+      .toLowerCase();
+    if(!normalized) return false;
+    var exact = [
+      "ai", "admin", "administrator", "system", "staff", "support",
+      "moderator", "developer", "root", "official",
+      "管理者", "管理人", "先生", "公式", "運営", "事務局",
+      "サポート", "スタッフ", "モデレーター", "開発者", "お知らせ"
+    ];
+    if(exact.indexOf(normalized) >= 0) return true;
+    var japanese = ["管理者", "管理人", "先生", "公式", "運営", "事務局"];
+    for(var i = 0; i < japanese.length; i++){
+      if(normalized.indexOf(japanese[i]) >= 0) return true;
+    }
+    /* "AI先生" "admin2" のような接頭辞型も弾く（"Aiko" は通す） */
+    return /^(ai|admin|system|staff|support|moderator|developer|root|official)([^a-z]|$)/.test(normalized);
+  }
   async function authenticate(mode, values){
     var payload = mode === "register"
       ? {id:values.id, password:values.password, nickname:values.nickname}
@@ -18741,14 +18940,62 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     };
     await afterAuth(mode);
   }
-  function logout(){
+  /* ログアウト時に端末へ残るアカウント由来データを消す（共有端末対策）。
+     壁紙などの設定（os）だけは残す。学習データ・メモ・予定・提出物・
+     単語帳・時間割は初期状態に戻し、お知らせのキャッシュ／既読と
+     チャットの部屋の記録、同期メタ情報も消す。 */
+  function clearAccountLocalData(){
+    var keepOs = null;
+    try{ keepOs = clone(Store.data && Store.data.os); }catch(e){}
+    var fresh = Store.defaults();
+    fresh.os = keepOs || null;
+    applyingRemote = true;
+    try{
+      Store.replaceData(fresh);
+    }finally{
+      applyingRemote = false;
+    }
+    lastObservedHash = hashData(Store.data);
+    meta = {ownerHash:"", baseHash:"", lastSyncAt:0, localModifiedAt:0, serverUpdated:0};
+    storageRemove(localStorageSafe(), META_KEY);
+    [
+      "kakomon-drill-announcements-v1",
+      "kakomon-drill-announcements-read-v1",
+      "kakomon-drill-chat-room-v1",
+      "kakomon-drill-chat-rooms-v1"
+    ].forEach(function(key){
+      storageRemove(localStorageSafe(), key);
+      storageRemove(sessionStorageSafe(), key);
+    });
     if(window.clearAnnouncements) window.clearAnnouncements();
+    if(window.renderRecords) window.renderRecords();
+  }
+  async function logout(){
+    if(authBusy || syncBusy) return;
     clearTimeout(autoSyncTimer);
     autoSyncTimer = null;
+    clearTimeout(hashCheckTimer);
+    hashCheckTimer = null;
+    /* 未同期の変更がある場合は、先に同期を試みてから消す。
+       同期方法の確認が必要になったら、選ぶまでログアウトしない。 */
+    if(session && !pendingConflict && meta.baseHash &&
+       meta.ownerHash === ownerHashFor(session.id)){
+      var currentHash = hashData(Store.data);
+      if(currentHash !== meta.baseHash && isMeaningfulData(Store.data)){
+        await syncCheck("manual", true);
+        if(pendingConflict){
+          setStatus("この端末とサーバーのデータが違います。どちらを使うか選んでから、もう一度ログアウトしてください。", "warning");
+          renderAccount();
+          return;
+        }
+        if(!session) return; /* 同期中にセッション切れを処理済み */
+      }
+    }
     session = null;
     saveSession();
     pendingConflict = null;
     if(conflictOverlay) conflictOverlay.hidden = true;
+    clearAccountLocalData();
     document.querySelectorAll("[data-auth-form] input[name='password'], [data-auth-form] input[name='passwordConfirm']").forEach(function(input){
       input.value = "";
       input.type = "password";
@@ -18812,6 +19059,10 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
         }
         if(mode === "register" && !values.nickname){
           fail("ニックネームを入力してください。", nicknameInput);
+          return;
+        }
+        if(mode === "register" && isReservedNickname(values.nickname)){
+          fail("そのニックネームは使えません。別の名前を入力してください。", nicknameInput);
           return;
         }
         if(values.password.length < 6){
@@ -18945,6 +19196,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     syncCheck("initial", true);
     fetchRanking();
   }else{
+    fetchRanking();
     updateOverlayVisibility(true);
   }
 })();
@@ -19092,6 +19344,12 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   };
   window.clearAnnouncements = function(){
     window.__announcements = [];
+    try{
+      if(storage()){
+        storage().removeItem(CACHE_KEY);
+        storage().removeItem(READ_KEY);
+      }
+    }catch(e){}
     refreshUi();
   };
   window.fetchAnnouncements = function(){
@@ -19192,6 +19450,9 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   }
   function storeSet(key, value){
     try{ window.localStorage.setItem(key, value); }catch(e){}
+  }
+  function storeRemove(key){
+    try{ window.localStorage.removeItem(key); }catch(e){}
   }
   function cleanRoomName(name){
     if(typeof name !== "string") return "";
@@ -20791,8 +21052,19 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   function syncSessionState(session){
     var id = session ? session.id : null;
     if(id === sessionId) return;
+    var prevId = sessionId;
     leaveVoice(true);
     sessionId = id;
+    if(prevId !== null){
+      /* ログアウト／アカウント切替では、前の人の部屋の記録を残さない */
+      knownRooms = PRESET_ROOMS.slice();
+      currentRoom = "雑談";
+      storeRemove(ROOM_KEY);
+      storeRemove(ROOMS_KEY);
+      chipsSignature = "";
+      renderRoomChips();
+      chipsSignature = "";
+    }
     serverMessages = []; pending = []; rebuildDisplay();
     signature = "";
     unreadByRoom = {}; lastSeenByRoom = {};
