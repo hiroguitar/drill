@@ -2133,6 +2133,52 @@
   .account-confirm .account-actions .primary,.account-confirm .account-actions .ghost{
     justify-self:auto;
   }
+  .account-avatar.has-icon{font-size:33px}
+  .profile-preview{
+    display:flex;gap:14px;align-items:center;padding:14px 16px;margin-bottom:16px;
+    border-radius:16px;background:var(--paper2);
+  }
+  .profile-avatar{
+    flex:0 0 auto;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;
+    background:linear-gradient(135deg,#0a84ff,#5e5ce6);color:#fff;
+    font-size:24px;font-weight:800;line-height:1;overflow:hidden;
+    box-shadow:0 6px 16px rgba(52,64,190,.28);
+  }
+  .profile-avatar.has-icon{font-size:29px}
+  .profile-preview-main{flex:1 1 auto;min-width:0}
+  .profile-preview-main b{display:block;font-size:16.5px;line-height:1.45;overflow-wrap:anywhere}
+  .profile-preview-main p{margin:2px 0 0;color:var(--muted);font-size:13.5px;line-height:1.6;overflow-wrap:anywhere}
+  .profile-form{display:grid;gap:14px}
+  .icon-picker{display:flex;flex-wrap:wrap;gap:7px}
+  .icon-choice{
+    width:46px;height:46px;border-radius:14px;border:1.5px solid var(--line);
+    background:var(--paper2);font-size:23px;line-height:1;display:grid;place-items:center;
+    padding:0;cursor:pointer;
+  }
+  .icon-choice.is-none{font-size:12.5px;font-weight:700;color:var(--muted)}
+  .icon-choice[aria-pressed="true"]{
+    border-color:var(--blue);background:var(--blue-tint);
+    box-shadow:0 0 0 2px var(--blue-tint);
+  }
+  .icon-choice:disabled{opacity:.45;cursor:not-allowed}
+  .profile-icon-input{max-width:180px;font-size:20px;text-align:center}
+  .profile-bio-count{text-align:right}
+  .profile-form .primary{justify-self:start;min-height:48px;padding:12px 26px}
+  .profile-form .primary:disabled{opacity:.45;cursor:not-allowed}
+  .profile-note{
+    margin:0 0 14px;border-radius:13px;padding:11px 14px;font-size:13.5px;line-height:1.65;
+    background:var(--ng-bg);color:var(--ng);font-weight:600;
+  }
+  .profile-note[hidden]{display:none}
+  .profile-note button{
+    margin-left:10px;border:1px solid currentColor;background:none;color:inherit;
+    border-radius:999px;padding:3px 12px;min-height:32px;font-weight:700;font-size:12.5px;
+  }
+  .ranking-icon{margin-right:6px;font-size:17px;line-height:1;vertical-align:-2px}
+  @media(max-width:620px){
+    .icon-choice{width:42px;height:42px;font-size:21px}
+    .profile-avatar{width:48px;height:48px}
+  }
   .ranking-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:8px}
   .ranking-head>div{flex:1 1 auto;min-width:0}
   .ranking-head h3{margin-bottom:2px}
@@ -2570,6 +2616,8 @@
     overflow:hidden;user-select:none;-webkit-user-select:none;
   }
   .chat-avatar.spacer{background:none;box-shadow:none}
+  .chat-avatar.has-icon{font-size:20px}
+  @media(max-width:620px){.chat-avatar.has-icon{font-size:18px}}
   .chat-msg-main{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
   .chat-msg.mine .chat-msg-main{align-items:flex-end}
   .chat-name{
@@ -2652,7 +2700,7 @@
   .chat-input-wrap{flex:1 1 auto;min-width:0;position:relative}
   .chat-input{
     display:block;width:100%;min-height:48px;max-height:132px;resize:none;
-    border:1.5px solid var(--line-strong);border-radius:24px;padding:12px 17px;
+    border:1.5px solid var(--line-strong);border-radius:24px;padding:12px 62px 12px 17px;
     background:var(--paper);color:var(--ink);font:inherit;font-size:16px;line-height:1.5;
   }
   .chat-input:focus{border-color:var(--chat-green);outline:none;box-shadow:0 0 0 3px rgba(6,199,85,.20)}
@@ -2662,6 +2710,7 @@
     position:absolute;right:16px;bottom:5px;font-size:11px;color:var(--muted);
     font-variant-numeric:tabular-nums;pointer-events:none;
   }
+  .chat-count.is-max{color:var(--ng);font-weight:700}
   .chat-send{
     flex:0 0 auto;min-height:48px;border:none;border-radius:999px;
     display:inline-flex;align-items:center;gap:5px;
@@ -4145,7 +4194,7 @@ try{
         <button type="button" class="chat-new-btn" id="chatNewBtn" hidden>新着メッセージ ↓</button>
         <form class="chat-form" id="chatForm">
           <div class="chat-input-wrap">
-            <textarea class="chat-input" id="chatInput" rows="1" maxlength="500"
+            <textarea class="chat-input" id="chatInput" rows="1" maxlength="100"
               placeholder="メッセージを入力（@でメンション）" aria-label="メッセージを入力"
               autocomplete="off" autocapitalize="sentences"
               aria-haspopup="listbox" aria-expanded="false" aria-controls="chatMentionPop"></textarea>
@@ -4242,6 +4291,33 @@ try{
             <button type="button" class="ghost account-logout" id="accountLogoutBtn">ログアウト</button>
           </div>
           <p class="account-sync-line" data-account-sync-line>まだ同期していません。</p>
+        </section>
+
+        <section class="account-card" data-account-profile-card hidden aria-labelledby="profileCardTitle">
+          <h3 id="profileCardTitle">プロフィール</h3>
+          <p class="account-sub">アイコンとひとことは、チャットやみんなの成績に表示されます。</p>
+          <p class="profile-note" data-profile-note hidden><span data-profile-note-text></span><button type="button" id="profileRetryBtn">もう一度読み込む</button></p>
+          <div class="profile-preview">
+            <div class="profile-avatar" data-profile-avatar aria-hidden="true"></div>
+            <div class="profile-preview-main">
+              <b data-profile-name></b>
+              <p data-profile-bio-preview>ひとことを書いてみよう</p>
+            </div>
+          </div>
+          <form class="profile-form" id="profileForm">
+            <div class="account-field">アイコン
+              <div class="icon-picker" id="profileIconPicker" role="group" aria-label="アイコンの候補"></div>
+              <span class="field-hint">候補から選ぶか、下の欄に好きな絵文字を1つ入力できます。</span>
+            </div>
+            <label class="account-field">アイコン（自由入力）
+              <input class="account-input profile-icon-input" id="profileIconInput" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="例：🐧">
+            </label>
+            <label class="account-field">ひとこと
+              <input class="account-input" id="profileBioInput" type="text" maxlength="100" autocomplete="off" placeholder="例：数学の図形が得意！">
+              <span class="field-hint profile-bio-count" data-profile-bio-count>0 / 100文字</span>
+            </label>
+            <button type="submit" class="primary" id="profileSaveBtn">プロフィールを保存</button>
+          </form>
         </section>
 
         <section class="account-card" data-account-settings hidden>
@@ -4540,6 +4616,10 @@ try{
             <article>
               <h4>アカウント名の変更</h4>
               <p>「アカウント」アプリからニックネームとIDを変更できます。IDの変更にはパスワード確認が必要で、学習データも一緒に新しいIDへ移ります。</p>
+            </article>
+            <article>
+              <h4>プロフィール</h4>
+              <p>「アカウント」アプリのプロフィールで、絵文字アイコンとひとことを設定できます。チャットのアバターや、みんなの成績のランキングに表示されます。</p>
             </article>
             <article>
               <h4>ホーム画面への追加（PWA）</h4>
@@ -18542,6 +18622,8 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   var API_BASE = "https://drill-api.hiro-guitar0000.workers.dev";
   var SESSION_KEY = "kakomon-drill-account-session-v1";
   var META_KEY = "kakomon-drill-account-sync-v1";
+  /* 自分のプロフィールの控え。チャットが自分のアバター表示に使う */
+  var PROFILE_KEY = "kakomon-drill-profile-v1";
   var DEFAULT_ORDER = ["drill","range","memo","calc","timer","words","todo","units",
     "graph","calendar","timetable","school","kanken","eiken","records","chat","account","settings","snake"];
   var PREV_DEFAULT_ORDER = DEFAULT_ORDER.filter(function(k){ return k !== "eiken"; });
@@ -18873,6 +18955,13 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   var profileBusyAction = "";
   var syncBusy = false;
   var rankingLoading = false;
+  var profileLoadedFor = ""; /* プロフィール取得済みのアカウントID */
+  var profileLoading = false;
+  var profileBio = "";
+  var profileIcon = "";
+  var draftIcon = ""; /* 編集中のアイコン（保存前） */
+  var profileDirty = false;
+  var profileLoadError = "";
   var applyingRemote = false;
   var pendingConflict = null;
   var syncPromise = null;
@@ -18904,23 +18993,31 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     var profile = document.querySelector("[data-account-profile]");
     var stats = statsForData(Store.data);
     if(title) title.textContent = session ? session.nickname : "アカウント";
+    var hasProfile = !!(session && profileLoadedFor === session.id);
     if(subtitle){
       subtitle.textContent = session
-        ? "@" + session.id + " ・ ログイン中。記録はサーバーと同期されます。"
+        ? "@" + session.id + " ・ " + (hasProfile && profileBio
+            ? profileBio : "ログイン中。記録はサーバーと同期されます。")
         : "ログインすると、記録を別の端末でも使えます。";
     }
     if(avatar){
-      if(session){
+      if(session && hasProfile && profileIcon){
+        avatar.textContent = profileIcon;
+        avatar.classList.add("has-icon");
+      }else if(session){
         var chars = Array.from(session.nickname || session.id || "A");
         avatar.textContent = chars.length ? chars[0] : "A";
+        avatar.classList.remove("has-icon");
       }else{
         avatar.innerHTML = ACCOUNT_ICON;
+        avatar.classList.remove("has-icon");
       }
     }
     if(authCard) authCard.hidden = !!session;
     if(profile) profile.hidden = !session;
     var settingsCard = document.querySelector("[data-account-settings]");
     if(settingsCard) settingsCard.hidden = !session;
+    renderProfileCard();
     var currentIdEl = document.querySelector("[data-account-current-id]");
     if(currentIdEl) currentIdEl.textContent = session ? "@" + session.id : "";
     var nicknameInput = el("nicknameChangeInput");
@@ -19442,9 +19539,16 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       lastRank = rank; lastTotal = total; lastCorrect = correct;
       var isYou = !!(session && row.id === session.id);
       var nickname = typeof row.nickname === "string" && row.nickname ? row.nickname : row.id;
+      var rankIcon = validProfileIcon(row.icon) || (isYou ? profileIcon : "");
+      var rankBio = typeof row.bio === "string" ? row.bio.trim() : "";
       html += '<tr' + (isYou ? ' class="is-you"' : "") + '>' +
         '<td class="rank-col">' + rank + '</td>' +
-        '<td><span class="ranking-name">' + escHtml(nickname) + '</span>' +
+        '<td>' + (rankIcon
+          ? '<span class="ranking-icon" aria-hidden="true">' + escHtml(rankIcon) + '</span>'
+          : "") +
+        '<span class="ranking-name"' +
+        (rankBio ? ' title="' + escHtml(rankBio) + '"' : "") + '>' +
+        escHtml(nickname) + '</span>' +
         (isYou ? '<span class="ranking-you">あなた</span>' : "") +
         '<span class="ranking-id">@' + escHtml(row.id) + '</span></td>' +
         '<td class="num-col"><b>' + total + '</b>問<br><span class="ranking-id">正解 ' + correct + '問</span></td>' +
@@ -19526,6 +19630,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     hideLockScreen();
     hideOverlay();
     fetchRanking();
+    fetchProfile(true);
     if(window.fetchAnnouncements) window.fetchAnnouncements();
   }
   /* なりすまし防止：予約語のニックネームは登録前に弾く（サーバー側でも弾く）。
@@ -19567,6 +19672,234 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     };
     await afterAuth(mode);
   }
+  /* ---------- プロフィール（アイコン・ひとこと） ----------
+     サーバーの GET/POST /api/profile（ログイン必須、Bearer認証）で
+     保存する。bio はひとこと（100字まで）、icon は絵文字1つ
+     （空なら未設定）。保存した自分のアイコンは localStorage にも
+     控えておき、チャットが自分のメッセージのアバターへ即時反映
+     できるようにする。他の人のアイコンは、チャット／ランキングの
+     取得データに icon が付いていれば表示する。 */
+  var PROFILE_ICON_CANDIDATES = ["🐧","🐱","🐶","🐰","🦊","🐼","🐸","🐵",
+    "🦁","🐯","🐻","🐨","🐷","🦉","🐙","🦄","🐢","🐠","🌸","⭐",
+    "🔥","⚡","🎸","🎮","⚽","🍙","🍓","🚀","🌈","😎","🤖","👾"];
+  function firstGrapheme(str){
+    var s = String(str == null ? "" : str).trim();
+    if(!s) return "";
+    try{
+      if(window.Intl && Intl.Segmenter){
+        var seg = new Intl.Segmenter("ja", {granularity:"grapheme"});
+        var it = seg.segment(s)[Symbol.iterator]().next();
+        if(!it.done) return it.value.segment;
+      }
+    }catch(e){}
+    var chars = Array.from(s);
+    return chars.length ? chars[0] : "";
+  }
+  function validProfileIcon(value){
+    if(typeof value !== "string") return "";
+    var icon = value.trim();
+    if(!icon || icon.length > 16 || /\s/.test(icon)) return "";
+    return firstGrapheme(icon);
+  }
+  function cacheProfile(){
+    if(!session) return;
+    storageSet(localStorageSafe(), PROFILE_KEY, JSON.stringify({
+      id:session.id, bio:profileBio, icon:profileIcon
+    }));
+  }
+  function applyProfileToForm(){
+    var iconInput = el("profileIconInput");
+    var bioInput = el("profileBioInput");
+    if(iconInput) iconInput.value = profileIcon;
+    if(bioInput) bioInput.value = profileBio;
+    draftIcon = profileIcon;
+  }
+  function resetProfile(){
+    profileLoadedFor = "";
+    profileLoading = false;
+    profileBio = "";
+    profileIcon = "";
+    draftIcon = "";
+    profileDirty = false;
+    profileLoadError = "";
+    storageRemove(localStorageSafe(), PROFILE_KEY);
+    var iconInput = el("profileIconInput");
+    var bioInput = el("profileBioInput");
+    if(iconInput) iconInput.value = "";
+    if(bioInput) bioInput.value = "";
+  }
+  /* 入力欄の値はここでは書き換えない（入力途中の文字やIME変換を
+     壊さないため）。サーバー値の反映は applyProfileToForm が行う。 */
+  function renderProfileCard(){
+    var card = document.querySelector("[data-account-profile-card]");
+    if(!card) return;
+    card.hidden = !session;
+    if(!session) return;
+    var bioInput = el("profileBioInput");
+    var bioDraft = bioInput ? bioInput.value : profileBio;
+    var avatar = card.querySelector("[data-profile-avatar]");
+    if(avatar){
+      if(draftIcon){
+        avatar.textContent = draftIcon;
+        avatar.classList.add("has-icon");
+      }else{
+        var chars = Array.from(session.nickname || session.id || "A");
+        avatar.textContent = chars.length ? chars[0] : "A";
+        avatar.classList.remove("has-icon");
+      }
+    }
+    var nameEl = card.querySelector("[data-profile-name]");
+    if(nameEl) nameEl.textContent = session.nickname;
+    var bioPreview = card.querySelector("[data-profile-bio-preview]");
+    if(bioPreview){
+      bioPreview.textContent = bioDraft.trim()
+        ? bioDraft.trim() : "ひとことを書いてみよう";
+    }
+    var count = card.querySelector("[data-profile-bio-count]");
+    if(count) count.textContent = Array.from(bioDraft).length + " / 100文字";
+    card.querySelectorAll(".icon-choice").forEach(function(btn){
+      var value = btn.getAttribute("data-profile-icon") || "";
+      btn.setAttribute("aria-pressed", String(value === draftIcon));
+      btn.disabled = authBusy || !!profileBusyAction;
+    });
+    var iconInput = el("profileIconInput");
+    if(iconInput) iconInput.disabled = authBusy || !!profileBusyAction;
+    if(bioInput) bioInput.disabled = authBusy || !!profileBusyAction;
+    var saveBtn = el("profileSaveBtn");
+    if(saveBtn){
+      saveBtn.disabled = authBusy || syncBusy || !!profileBusyAction || profileLoading;
+      saveBtn.textContent = profileBusyAction === "profile"
+        ? "保存しています…" : "プロフィールを保存";
+    }
+    var note = card.querySelector("[data-profile-note]");
+    if(note){
+      note.hidden = !profileLoadError;
+      var noteText = note.querySelector("[data-profile-note-text]");
+      if(noteText) noteText.textContent = profileLoadError;
+    }
+  }
+  async function fetchProfile(force){
+    if(!session || profileLoading) return;
+    if(!force && profileLoadedFor === session.id) return;
+    var requester = session;
+    profileLoading = true;
+    renderAccount();
+    try{
+      var data = await api("/api/profile", {method:"GET", auth:true});
+      if(!session || session.id !== requester.id ||
+         session.token !== requester.token) return;
+      profileBio = typeof data.bio === "string" ? data.bio : "";
+      profileIcon = validProfileIcon(data.icon);
+      profileLoadedFor = session.id;
+      profileLoadError = "";
+      if(!profileDirty) applyProfileToForm();
+      cacheProfile();
+      if(window.refreshChatProfile) window.refreshChatProfile();
+    }catch(e){
+      if(!session || session.id !== requester.id) return;
+      if(e.status !== 401){
+        profileLoadError = e.message || "プロフィールを読み込めませんでした。";
+      }
+    }finally{
+      profileLoading = false;
+      renderAccount();
+    }
+  }
+  async function saveProfile(bio, icon){
+    var requester = session;
+    var failed = false;
+    profileBusyAction = "profile";
+    setStatus("プロフィールを保存しています…", "");
+    renderAccount();
+    try{
+      var data = await api("/api/profile", {
+        method:"POST", auth:true, body:{bio:bio, icon:icon}
+      });
+      if(!session || session.id !== requester.id ||
+         session.token !== requester.token) return;
+      profileBio = typeof data.bio === "string" ? data.bio : bio;
+      profileIcon = typeof data.icon === "string"
+        ? validProfileIcon(data.icon) : icon;
+      profileLoadedFor = session.id;
+      profileLoadError = "";
+      profileDirty = false;
+      applyProfileToForm();
+      cacheProfile();
+      setStatus("プロフィールを保存しました。チャットやみんなの成績にも反映されます。", "success");
+      if(window.refreshChatProfile) window.refreshChatProfile();
+      fetchRanking();
+    }catch(e){
+      failed = true;
+      setStatus(e.message || "プロフィールを保存できませんでした。", "error");
+    }finally{
+      profileBusyAction = "";
+      renderAccount();
+      if(failed){
+        var input = el("profileBioInput");
+        if(input) input.focus({preventScroll:true});
+      }
+    }
+  }
+  var profileIconPicker = el("profileIconPicker");
+  if(profileIconPicker){
+    var pickerHtml = '<button type="button" class="icon-choice is-none" ' +
+      'data-profile-icon="" aria-pressed="true" aria-label="アイコンなし">なし</button>';
+    PROFILE_ICON_CANDIDATES.forEach(function(icon){
+      pickerHtml += '<button type="button" class="icon-choice" data-profile-icon="' +
+        escHtml(icon) + '" aria-pressed="false" aria-label="アイコン ' +
+        escHtml(icon) + '">' + escHtml(icon) + "</button>";
+    });
+    profileIconPicker.innerHTML = pickerHtml;
+    profileIconPicker.addEventListener("click", function(event){
+      var btn = event.target.closest
+        ? event.target.closest("[data-profile-icon]") : null;
+      if(!btn || btn.disabled) return;
+      draftIcon = btn.getAttribute("data-profile-icon") || "";
+      profileDirty = true;
+      var iconInput = el("profileIconInput");
+      if(iconInput) iconInput.value = draftIcon;
+      renderProfileCard();
+    });
+  }
+  var profileIconInput = el("profileIconInput");
+  if(profileIconInput){
+    profileIconInput.addEventListener("input", function(){
+      draftIcon = firstGrapheme(profileIconInput.value);
+      profileDirty = true;
+      renderProfileCard();
+    });
+  }
+  var profileBioInput = el("profileBioInput");
+  if(profileBioInput){
+    profileBioInput.addEventListener("input", function(){
+      profileDirty = true;
+      renderProfileCard();
+    });
+  }
+  var profileForm = el("profileForm");
+  if(profileForm){
+    profileForm.addEventListener("submit", function(event){
+      event.preventDefault();
+      if(!session || authBusy || syncBusy || profileBusyAction) return;
+      var bioInput = el("profileBioInput");
+      var bio = bioInput ? bioInput.value.trim() : "";
+      if(Array.from(bio).length > 100){
+        setStatus("ひとことは100文字までです。", "error");
+        renderAccount();
+        if(bioInput) bioInput.focus({preventScroll:true});
+        return;
+      }
+      saveProfile(bio, draftIcon);
+    });
+  }
+  var profileRetryBtn = el("profileRetryBtn");
+  if(profileRetryBtn){
+    profileRetryBtn.addEventListener("click", function(){
+      profileLoadError = "";
+      fetchProfile(true);
+    });
+  }
+
   /* ---------- ニックネーム／ID変更 ---------- */
   function hideIdChangeConfirm(){
     var panel = el("idChangeConfirm");
@@ -19626,6 +19959,10 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       if(meta.ownerHash){
         meta.ownerHash = ownerHashFor(session.id);
         saveMeta();
+      }
+      if(profileLoadedFor){
+        profileLoadedFor = session.id;
+        cacheProfile();
       }
       hideIdChangeConfirm();
       var idInput = el("idChangeInput");
@@ -19793,6 +20130,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       storageRemove(localStorageSafe(), key);
       storageRemove(sessionStorageSafe(), key);
     });
+    resetProfile();
     if(window.clearAnnouncements) window.clearAnnouncements();
     if(window.renderRecords) window.renderRecords();
   }
@@ -19922,9 +20260,11 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
           });
         }catch(e){
           var message = e.message || "ログインできませんでした。";
-          if(mode === "register" && e.status === 409){
+          var hasServerMessage = !!e.message &&
+            e.message.indexOf("サーバーでエラーが起きました") !== 0;
+          if(!hasServerMessage && mode === "register" && e.status === 409){
             message = "このアカウントIDはすでに使われています。別のIDにするか、ログインしてください。";
-          }else if(mode === "login" && e.status === 401){
+          }else if(!hasServerMessage && mode === "login" && e.status === 401){
             message = "アカウントIDまたはパスワードが違います。";
           }
           setStatus(message, "error");
@@ -19989,6 +20329,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   window.renderAccount = function(){
     renderAccount();
     fetchRanking();
+    fetchProfile();
     if(session && Date.now() - lastSyncCheckAt > 20000){
       syncCheck("open", false);
     }
@@ -20087,6 +20428,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     initialSyncDone = true;
     syncCheck("initial", true);
     fetchRanking();
+    fetchProfile();
   }else{
     fetchRanking();
     updateOverlayVisibility(true);
@@ -20317,7 +20659,8 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   "use strict";
   var API_BASE = "https://drill-api.hiro-guitar0000.workers.dev";
   var SESSION_KEY = "kakomon-drill-account-session-v1";
-  var MAX_LEN = 500;
+  var PROFILE_KEY = "kakomon-drill-profile-v1";
+  var MAX_LEN = 100; /* 1回に送れるのは100字まで（サーバー側でも切る） */
   var PRESET_ROOMS = ["雑談", "勉強", "質問", "その他"];
   var ROOM_KEY = "kakomon-drill-chat-room-v1";
   var ROOMS_KEY = "kakomon-drill-chat-rooms-v1";
@@ -20488,6 +20831,31 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       }
     }catch(e){}
     return null;
+  }
+  /* プロフィールの絵文字アイコン。自分の分はアカウントアプリが
+     localStorage に控えた値を即時使い、他の人はメッセージ／
+     オンライン一覧に icon が付いていればそれを表示する。 */
+  function validChatIcon(value){
+    if(typeof value !== "string") return "";
+    var icon = value.trim();
+    if(!icon || icon.length > 16 || /\s/.test(icon)) return "";
+    try{
+      if(window.Intl && Intl.Segmenter){
+        var seg = new Intl.Segmenter("ja", {granularity:"grapheme"});
+        var it = seg.segment(icon)[Symbol.iterator]().next();
+        if(!it.done) return it.value.segment;
+      }
+    }catch(e){}
+    var chars = Array.from(icon);
+    return chars.length ? chars[0] : "";
+  }
+  function ownProfileIcon(session){
+    if(!session) return "";
+    try{
+      var p = JSON.parse(window.localStorage.getItem(PROFILE_KEY) || "null");
+      if(p && p.id === session.id) return validChatIcon(p.icon);
+    }catch(e){}
+    return "";
   }
   /* ===== メンション =====
      @ニックネーム（全角＠も可）を拾う。日本語は分かち書きが
@@ -20892,7 +21260,8 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
         '<span class="chat-presence-note">いません</span></span>';
     }else{
       sig = onlineUsers.map(function(u){
-        return u.nickname + (u.mine ? "\u0001me" : "") +
+        return u.nickname + (u.icon ? "\u0001" + u.icon : "") +
+          (u.mine ? "\u0001me" : "") +
           (u.voice ? "\u0001voice" : "") +
           (u.mine && voiceMuted ? "\u0001muted" : "");
       }).join("\u0002");
@@ -20911,6 +21280,8 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
           }
           return '<span class="chat-presence-user">' +
             '<span class="chat-presence-dot" aria-hidden="true"></span>' +
+            (validChatIcon(u.icon)
+              ? escHtml(validChatIcon(u.icon)) + " " : "") +
             escHtml(u.nickname) + mic +
             (u.mine ? '<span class="chat-presence-self">（自分）</span>' : "") +
             "</span>";
@@ -21959,6 +22330,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       var names = mentionNames(session);
       var readCounts = computeReadCounts();
       var prevDay = null, prevNickname = null;
+      var ownIcon = ownProfileIcon(session);
       messages.forEach(function(m, msgIndex){
         var mine = session && m.nickname === session.nickname;
         var parts = scanMentions(m.text, names);
@@ -21982,13 +22354,21 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
           (grouped ? " grouped" : "") +
           (mentioned ? " mentioned" : "") +
           (m.pending ? " pending" : "") + '">';
-        if(!mine){
-          html += grouped
-            ? '<span class="chat-avatar spacer" aria-hidden="true"></span>'
-            : '<span class="chat-avatar" aria-hidden="true" style="background:' +
-              avatarColor(m.nickname) + '">' +
-              escHtml(String(m.nickname || "?").slice(0, 1)) + "</span>";
-        }
+        /* 自分のメッセージにもアバターを出し、設定した絵文字
+           アイコンが自分でも見えるようにする。未設定なら名前の
+           頭文字。ひとこと（bio）が付いていればツールチップに出す。 */
+        var msgIcon = mine
+          ? (ownIcon || validChatIcon(m.icon))
+          : validChatIcon(m.icon);
+        var msgBio = typeof m.bio === "string" ? m.bio.trim() : "";
+        html += grouped
+          ? '<span class="chat-avatar spacer" aria-hidden="true"></span>'
+          : '<span class="chat-avatar' + (msgIcon ? " has-icon" : "") +
+            '" aria-hidden="true"' +
+            (msgBio ? ' title="' + escHtml(msgBio) + '"' : "") +
+            ' style="background:' + avatarColor(m.nickname) + '">' +
+            escHtml(msgIcon || String(m.nickname || "?").slice(0, 1)) +
+            "</span>";
         html += '<div class="chat-msg-main">';
         if(!mine && !grouped){
           html += '<p class="chat-name">' + escHtml(m.nickname) + "</p>";
@@ -22864,7 +23244,8 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       ? "「" + currentRoom + "」にメッセージ（Enterで送信・Shift+Enterで改行）"
       : "ログインすると送れます";
     var len = input.value.length;
-    countEl.textContent = len >= MAX_LEN - 100 ? len + " / " + MAX_LEN : "";
+    countEl.textContent = len + " / " + MAX_LEN;
+    countEl.classList.toggle("is-max", len >= MAX_LEN);
     updateVoiceUi(session);
   }
   function autoGrow(){
@@ -23205,6 +23586,12 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     if(nearBottom()){ newBtn.hidden = true; markRead(); }
   });
 
+  /* アカウントアプリでプロフィールを保存／取得した直後に呼ばれる。
+     自分のアバター表示を再取得なしで即時反映する。 */
+  window.refreshChatProfile = function(){
+    render(getSession(), false);
+    renderPresence();
+  };
   window.openChat = function(){
     ensureConnection(true);
     renderPresence();
