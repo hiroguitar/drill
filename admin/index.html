@@ -968,9 +968,10 @@ $("clearToken").addEventListener("click", function(){
     clearStoredToken();
     updateTokenPlaceholder();
     setStatus("", "未接続");
-    state.users = null; state.chat = null; state.loaded = {};
+    state.users = null; state.chat = null; state.ranking = null; state.loaded = {};
     state.maintenance = null; renderMaintenance();
     renderUsers(); renderChat();
+    $("rankArea").innerHTML = needTokenHTML(); $("rankHint").textContent = "";
     toast("保存済みトークンを消去しました");
     $("token").focus();
   });
@@ -1592,11 +1593,14 @@ function renderChat(){
 
 /* ---------------- ranking ---------------- */
 function loadRank(){
+  if (!state.token) { $("rankArea").innerHTML = needTokenHTML(); $("rankHint").textContent = ""; return Promise.resolve(); }
   $("rankArea").innerHTML = loadingHTML("ランキングを読み込んでいます…");
-  return api("/api/ranking").then(function(data){
+  return api("/api/admin/ranking").then(function(data){
     state.ranking = pickList(data, ["ranking", "users", "data", "items"]);
     renderRank();
   }).catch(function(err){
+    state.ranking = null;
+    $("rankHint").textContent = "";
     $("rankArea").innerHTML = errorHTML(err.message, "rank");
   });
 }
