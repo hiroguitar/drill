@@ -2284,12 +2284,54 @@
   }
   .chat-room-chips{display:contents}
   .chat-room-chip{
-    border:1px solid var(--line-strong);background:var(--paper2);color:var(--ink);
-    border-radius:999px;padding:6px 13px;min-height:36px;
+    border:1px solid var(--line);background:var(--paper);color:var(--ink);
+    border-radius:999px;padding:6px 14px;min-height:37px;
     font-size:13.5px;font-weight:700;display:inline-flex;align-items:center;gap:6px;
+    box-shadow:0 1px 3px rgba(20,40,55,.10);
+    transition:background .15s,color .15s,border-color .15s;
   }
-  .chat-room-chip.active{background:var(--btn);border-color:transparent;color:#fff}
-  .chat-room-add{background:none;border-style:dashed;color:var(--muted)}
+  .chat-room-chip:hover{border-color:var(--line-strong)}
+  .chat-room-chip.active{
+    background:var(--chat-green,#06c755);border-color:transparent;color:#fff;
+    box-shadow:0 2px 8px rgba(6,199,85,.35);
+  }
+  .chat-room-add{background:none;border-style:dashed;border-color:var(--line-strong);color:var(--muted);box-shadow:none}
+  /* 自分で作った部屋：チップ＋右端の×（一覧から消す） */
+  .chat-room-chip-wrap{display:inline-flex;align-items:stretch}
+  .chat-room-chip-wrap .chat-room-chip{
+    border-radius:999px 0 0 999px;border-right:none;padding-right:7px;
+  }
+  .chat-room-del{
+    border:1px solid var(--line);border-left:none;background:var(--paper);
+    color:var(--muted);border-radius:0 999px 999px 0;
+    padding:0 11px 0 3px;min-height:37px;
+    font-size:15px;font-weight:700;line-height:1;
+    display:inline-flex;align-items:center;
+    box-shadow:0 1px 3px rgba(20,40,55,.10);
+  }
+  .chat-room-del:hover,.chat-room-del:focus-visible{color:var(--ng)}
+  .chat-room-chip-wrap.active .chat-room-del{
+    background:var(--chat-green,#06c755);border-color:transparent;color:rgba(255,255,255,.85);
+    box-shadow:0 2px 8px rgba(6,199,85,.35);
+  }
+  .chat-room-chip-wrap.active .chat-room-del:hover,
+  .chat-room-chip-wrap.active .chat-room-del:focus-visible{color:#fff}
+  /* 部屋を消す前の確認（この端末の一覧からだけ消える旨を明記） */
+  .chat-room-confirm{
+    flex:0 0 auto;padding:12px 14px;border-bottom:1px solid var(--line);
+    background:rgba(255,159,10,.16);font-size:14px;line-height:1.7;
+  }
+  .chat-room-confirm[hidden]{display:none}
+  .chat-room-confirm p{margin:0 0 10px;overflow-wrap:anywhere}
+  .chat-room-confirm-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .chat-room-confirm-actions button{
+    border-radius:999px;padding:8px 20px;min-height:40px;
+    font-size:14px;font-weight:700;
+  }
+  .chat-room-confirm-del{border:none;background:var(--ng);color:#fff}
+  .chat-room-confirm-cancel{
+    border:1px solid var(--line-strong);background:var(--paper);color:var(--ink);
+  }
   .chat-room-count{
     min-width:18px;height:18px;padding:0 5px;border-radius:999px;
     background:#ff3b30;color:#fff;font-size:11px;font-weight:800;
@@ -2434,36 +2476,85 @@
     flex:0 0 auto;border:none;border-radius:999px;background:var(--btn);color:#fff;
     font-weight:700;padding:0 18px;min-height:42px;font-size:14px;
   }
+  /* LINE風トーク画面：青灰の背景に、相手は白・自分は緑の吹き出し */
+  .chat-body{
+    --chat-bg:linear-gradient(180deg,#a7c2d4 0%,#8fb0c5 100%);
+    --chat-name:#23404f;
+    --chat-time:rgba(28,52,68,.72);
+    --chat-green:#06c755;
+  }
+  body.os-dark .chat-body{
+    --chat-bg:linear-gradient(180deg,#26343f 0%,#1c2831 100%);
+    --chat-name:#c3d5e0;
+    --chat-time:rgba(195,213,224,.72);
+  }
   .chat-list{
     flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
-    padding:18px 18px 10px;display:flex;flex-direction:column;gap:14px;
+    padding:16px 14px 14px;display:flex;flex-direction:column;gap:3px;
+    background:var(--chat-bg);
   }
-  .chat-empty{margin:auto;text-align:center;color:var(--muted);font-size:14.5px;line-height:1.8;padding:24px 12px}
-  .chat-msg{display:flex;flex-direction:column;align-items:flex-start;max-width:82%}
-  .chat-msg.mine{align-self:flex-end;align-items:flex-end}
-  .chat-meta{display:flex;align-items:baseline;gap:7px;margin:0 4px 3px;font-size:12px;color:var(--muted);max-width:100%}
-  .chat-meta b{color:var(--ink);font-size:12.5px;font-weight:700;overflow-wrap:anywhere}
-  .chat-meta time{flex:0 0 auto;font-variant-numeric:tabular-nums}
+  .chat-empty{
+    margin:auto;text-align:center;color:var(--chat-name);font-weight:600;
+    font-size:14.5px;line-height:1.8;padding:14px 20px;
+    background:rgba(255,255,255,.55);border-radius:16px;
+  }
+  body.os-dark .chat-empty{background:rgba(255,255,255,.10)}
+  /* 日付区切り */
+  .chat-date-sep{
+    align-self:center;margin:14px 0 10px;padding:3px 14px;border-radius:999px;
+    background:rgba(28,52,68,.42);color:#fff;
+    font-size:12px;font-weight:700;line-height:1.7;white-space:nowrap;
+  }
+  .chat-date-sep:first-child{margin-top:2px}
+  .chat-msg{
+    display:flex;align-items:flex-start;gap:8px;
+    max-width:86%;margin-top:11px;
+  }
+  .chat-msg.grouped{margin-top:0}
+  .chat-msg.mine{align-self:flex-end;flex-direction:row-reverse}
+  .chat-avatar{
+    flex:0 0 auto;width:36px;height:36px;border-radius:50%;
+    display:grid;place-items:center;color:#fff;
+    font-size:15px;font-weight:700;line-height:1;
+    box-shadow:0 1px 3px rgba(20,40,55,.28);
+    overflow:hidden;user-select:none;-webkit-user-select:none;
+  }
+  .chat-avatar.spacer{background:none;box-shadow:none}
+  .chat-msg-main{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+  .chat-msg.mine .chat-msg-main{align-items:flex-end}
+  .chat-name{
+    margin:1px 2px 3px;font-size:12px;font-weight:600;color:var(--chat-name);
+    line-height:1.45;overflow-wrap:anywhere;
+  }
+  .chat-bubble-row{display:flex;align-items:flex-end;gap:5px;max-width:100%}
+  .chat-time{
+    flex:0 0 auto;font-size:10.5px;line-height:1.4;color:var(--chat-time);
+    font-variant-numeric:tabular-nums;white-space:nowrap;padding-bottom:2px;
+  }
   .chat-bubble{
-    padding:9px 14px;border-radius:19px;border-bottom-left-radius:6px;
-    background:var(--paper2);color:var(--ink);
-    font-size:15px;line-height:1.65;overflow-wrap:anywhere;white-space:pre-wrap;
+    padding:8px 13px;border-radius:18px;
+    background:var(--paper);color:var(--ink);
+    font-size:15px;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap;
+    box-shadow:0 1px 2px rgba(20,40,55,.18);
+    min-width:0;
   }
+  /* グループ先頭だけ外側上の角を小さくしてしっぽ風に */
+  .chat-msg:not(.grouped):not(.mine) .chat-bubble{border-top-left-radius:5px}
   .chat-msg.mine .chat-bubble{
-    background:var(--btn);color:#fff;
-    border-bottom-left-radius:19px;border-bottom-right-radius:6px;
+    background:linear-gradient(180deg,#a9ec7c,#8fe05a);color:#17300c;
   }
-  .chat-msg.pending .chat-bubble{opacity:.6}
+  .chat-msg.mine:not(.grouped) .chat-bubble{border-top-right-radius:5px}
+  .chat-msg.pending .chat-bubble{opacity:.65}
   /* メンション：@ニックネーム を色付きで出し、自分宛は吹き出しごと強調 */
   .chat-mention{
     color:var(--blue);font-weight:700;background:var(--blue-tint);
     border-radius:6px;padding:0 3px;overflow-wrap:anywhere;
   }
   .chat-mention.me{background:var(--btn);color:#fff}
-  .chat-msg.mine .chat-mention{background:rgba(255,255,255,.28);color:#fff}
+  .chat-msg.mine .chat-mention{background:rgba(23,48,12,.16);color:#17300c}
   .chat-msg.mentioned .chat-bubble{
-    background:var(--blue-tint);
-    box-shadow:inset 0 0 0 1.5px var(--blue);
+    background:#e8f3ff;
+    box-shadow:inset 0 0 0 1.5px var(--blue),0 1px 2px rgba(20,40,55,.18);
   }
   body.os-dark .chat-mention{color:#7cc0ff;background:rgba(0,113,227,.30)}
   body.os-dark .chat-mention.me{background:var(--btn);color:#fff}
@@ -2490,46 +2581,61 @@
   .chat-mention-kind{flex:0 0 auto;color:var(--muted);font-size:12px}
   .chat-mention-empty{margin:0;padding:10px 12px;color:var(--muted);font-size:13.5px;line-height:1.6}
   .chat-new-btn{
-    position:absolute;left:50%;bottom:86px;transform:translateX(-50%);z-index:4;
-    border:none;border-radius:999px;padding:8px 16px;min-height:38px;
-    background:var(--btn);color:#fff;font-size:13.5px;font-weight:700;
-    box-shadow:0 8px 22px rgba(0,0,0,.28);white-space:nowrap;
+    position:absolute;left:50%;bottom:92px;transform:translateX(-50%);z-index:4;
+    border:none;border-radius:999px;padding:9px 18px;min-height:40px;
+    background:rgba(28,28,30,.88);color:#fff;font-size:13.5px;font-weight:700;
+    box-shadow:0 8px 22px rgba(0,0,0,.30);white-space:nowrap;
   }
   .chat-new-btn[hidden]{display:none}
+  /* 入力欄は下部固定（flex末尾）で大きく、送信ボタンは文字付き */
   .chat-form{
     flex:0 0 auto;display:flex;align-items:flex-end;gap:9px;
-    padding:11px 14px calc(11px + env(safe-area-inset-bottom,0px));
+    padding:10px 12px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     border-top:1px solid var(--line);background:var(--win-bg);
+    box-shadow:0 -4px 18px rgba(20,40,55,.10);
   }
   .chat-input-wrap{flex:1 1 auto;min-width:0;position:relative}
   .chat-input{
-    display:block;width:100%;min-height:46px;max-height:118px;resize:none;
-    border:1px solid transparent;border-radius:23px;padding:11px 16px;
-    background:var(--paper2);color:var(--ink);font:inherit;font-size:16px;line-height:1.5;
+    display:block;width:100%;min-height:48px;max-height:132px;resize:none;
+    border:1.5px solid var(--line-strong);border-radius:24px;padding:12px 17px;
+    background:var(--paper);color:var(--ink);font:inherit;font-size:16px;line-height:1.5;
   }
-  .chat-input:focus{border-color:var(--blue);background:var(--paper);outline:none;box-shadow:0 0 0 3px var(--blue-tint)}
+  .chat-input:focus{border-color:var(--chat-green);outline:none;box-shadow:0 0 0 3px rgba(6,199,85,.20)}
+  .chat-input:disabled{opacity:.55}
   .chat-input::placeholder{color:var(--muted)}
   .chat-count{
-    position:absolute;right:13px;bottom:-17px;font-size:11px;color:var(--muted);
+    position:absolute;right:16px;bottom:5px;font-size:11px;color:var(--muted);
     font-variant-numeric:tabular-nums;pointer-events:none;
   }
   .chat-send{
-    flex:0 0 auto;width:46px;height:46px;min-height:0;border:none;border-radius:50%;
-    display:grid;place-items:center;background:var(--btn);color:#fff;padding:0;
-    box-shadow:0 3px 10px rgba(0,113,227,.35);
+    flex:0 0 auto;min-height:48px;border:none;border-radius:999px;
+    display:inline-flex;align-items:center;gap:5px;
+    background:var(--chat-green);color:#fff;padding:0 18px;
+    font-size:15px;font-weight:700;
+    box-shadow:0 3px 10px rgba(6,199,85,.38);
+    transition:background .15s,box-shadow .15s,transform .1s;
   }
-  .chat-send svg{width:21px;height:21px}
-  .chat-send:disabled{opacity:.45;box-shadow:none}
+  .chat-send:active:not(:disabled){transform:scale(.96)}
+  .chat-send svg{width:17px;height:17px;flex:0 0 auto}
+  .chat-send:disabled{
+    background:var(--paper2);color:var(--muted);box-shadow:none;cursor:default;
+  }
   @media(max-width:620px){
-    .chat-rooms,.chat-room-form,.chat-presence,.chat-voice{padding-left:11px;padding-right:11px}
-    .chat-list{padding:14px 13px 8px}
-    .chat-msg{max-width:88%}
-    .chat-form{padding-left:11px;padding-right:11px}
+    .chat-rooms,.chat-room-form,.chat-presence,.chat-voice,.chat-room-confirm{padding-left:11px;padding-right:11px}
+    .chat-list{padding:13px 11px 12px}
+    .chat-msg{max-width:90%}
+    .chat-avatar{width:33px;height:33px;font-size:14px}
+    .chat-form{padding-left:10px;padding-right:10px;gap:7px}
+    .chat-send{padding:0 15px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .chat-send{transition:none}
+    .chat-send:active:not(:disabled){transform:none}
   }
   @media print{
     #winChat .window-body{overflow:visible}
-    .chat-list{overflow:visible}
-    .chat-form,.chat-new-btn,.chat-status,.chat-rooms,.chat-room-form,.chat-presence,.chat-voice,.chat-mention-pop{display:none!important}
+    .chat-list{overflow:visible;background:none}
+    .chat-form,.chat-new-btn,.chat-status,.chat-rooms,.chat-room-form,.chat-presence,.chat-voice,.chat-mention-pop,.chat-room-confirm{display:none!important}
   }
 
   /* ===== ダークモード ===== */
@@ -3949,6 +4055,15 @@ try{
             <span id="chatNotifyLabel">通知をオンにする</span>
           </button>
         </div>
+        <div class="chat-room-confirm" id="chatRoomConfirm" role="alertdialog"
+          aria-labelledby="chatRoomConfirmTitle" aria-describedby="chatRoomConfirmText" hidden>
+          <p><b id="chatRoomConfirmTitle"></b><br>
+          <span id="chatRoomConfirmText">この端末の部屋一覧からだけ消えます。サーバー側のメッセージ履歴は残るので、同じ名前で部屋を作り直すとまた見られます。ほかの人の一覧には影響しません。</span><span id="chatRoomConfirmVoice" hidden><br>今この部屋でボイチャ中なので、消すとボイチャから退出して「雑談」へ移ります。</span></p>
+          <div class="chat-room-confirm-actions">
+            <button type="button" class="chat-room-confirm-del" id="chatRoomConfirmDelBtn">一覧から消す</button>
+            <button type="button" class="chat-room-confirm-cancel" id="chatRoomConfirmCancelBtn">やめる</button>
+          </div>
+        </div>
         <div class="chat-presence" id="chatPresence" aria-label="オンラインの人" hidden></div>
         <div class="chat-voice" id="chatVoice">
           <button type="button" class="chat-voice-btn" id="chatVoiceBtn" aria-pressed="false"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="24" y="6" width="16" height="30" rx="8"/><path d="M14 30a18 18 0 0 0 36 0"/><path d="M32 48v10"/><path d="M22 58h20"/></svg><span id="chatVoiceLabel">ボイチャ参加</span></button>
@@ -3982,8 +4097,8 @@ try{
               aria-label="メンションする人を選ぶ" hidden></div>
             <span class="chat-count" id="chatCount" aria-hidden="true"></span>
           </div>
-          <button type="submit" class="chat-send" id="chatSendBtn" aria-label="送信">
-            <svg viewBox="0 0 64 64" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M32 52V14"/><path d="M16 29l16-16 16 16"/></svg>
+          <button type="submit" class="chat-send" id="chatSendBtn" aria-label="メッセージを送信" title="送信（Enter）">
+            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M56 8L30 34"/><path d="M56 8L42 56l-12-22L8 22z"/></svg>送信
           </button>
         </form>
       </div>
@@ -4356,7 +4471,7 @@ try{
             </article>
             <article>
               <h4>チャット</h4>
-              <p>部屋に分かれてみんなで話せます。メッセージに「@AI」と付けるとAIが返信してくれます。ボイスチャットは参加したときだけ声が聞こえる仕組みで、参加していない人には聞こえません。チャットを最小化（黄色ボタン）しても通話は続くので、ほかのアプリを使いながら話せます。画面下の通話バーからミュート・退出・チャットへの復帰ができます。</p>
+              <p>部屋に分かれてみんなで話せます。自分で作った部屋は、名前の横の×でこの端末の一覧から消せます（サーバー側の履歴は残り、同じ名前で作り直すとまた見られます）。メッセージに「@AI」と付けるとAIが返信してくれます。ボイスチャットは参加したときだけ声が聞こえる仕組みで、参加していない人には聞こえません。チャットを最小化（黄色ボタン）しても通話は続くので、ほかのアプリを使いながら話せます。画面下の通話バーからミュート・退出・チャットへの復帰ができます。</p>
             </article>
             <article>
               <h4>ランキング</h4>
@@ -20106,7 +20221,10 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
 /* ================= アプリ：チャット =================
    ログイン中のアカウントで、部屋ごとに分かれて話す。
    部屋は雑談・勉強・質問・その他＋自分で作った部屋で、
-   最後に開いた部屋と作った部屋はこの端末に覚える。
+   最後に開いた部屋と作った部屋はこの端末に覚える。作った
+   部屋は×でこの端末の一覧からだけ消せる（サーバー側の
+   履歴は残る）。表示はLINE風で、日付区切り・連続発言の
+   名前省略・吹き出し横の時刻を出す。
    今開いている部屋はWebSocketを常時接続し、新着は届いた
    瞬間に表示と未読バッジへ反映する。同じ接続で届く
    presence（今の部屋に接続中の人）は画面上部にオンライン
@@ -20147,6 +20265,11 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       countEl = el("chatCount"), titleEl = el("chatTitle"),
       chipsEl = el("chatRoomChips"), roomAddBtn = el("chatRoomAddBtn"),
       roomForm = el("chatRoomForm"), roomInput = el("chatRoomInput"),
+      roomConfirm = el("chatRoomConfirm"),
+      roomConfirmTitle = el("chatRoomConfirmTitle"),
+      roomConfirmVoice = el("chatRoomConfirmVoice"),
+      roomConfirmDelBtn = el("chatRoomConfirmDelBtn"),
+      roomConfirmCancelBtn = el("chatRoomConfirmCancelBtn"),
       notifyBtn = el("chatNotifyBtn"), notifyLabel = el("chatNotifyLabel"),
       presenceEl = el("chatPresence"), mentionPop = el("chatMentionPop"),
       voiceBtn = el("chatVoiceBtn"), voiceLabel = el("chatVoiceLabel"),
@@ -20359,26 +20482,55 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     list.scrollTop = list.scrollHeight;
     newBtn.hidden = true;
   }
-  function formatTime(at){
-    var t = null;
-    if(typeof at === "number" && isFinite(at)) t = at < 1e11 ? at * 1000 : at;
-    else if(typeof at === "string" && /^\d+$/.test(at.trim())){
+  function parseAt(at){
+    if(typeof at === "number" && isFinite(at)) return at < 1e11 ? at * 1000 : at;
+    if(typeof at === "string" && /^\d+$/.test(at.trim())){
       var n = Number(at.trim());
-      t = n < 1e11 ? n * 1000 : n;
-    }else if(at){
+      return n < 1e11 ? n * 1000 : n;
+    }
+    if(at){
       var p = Date.parse(at);
-      t = isNaN(p) ? null : p;
+      return isNaN(p) ? null : p;
     }
+    return null;
+  }
+  function pad2(n){ return ("0" + n).slice(-2); }
+  /* 吹き出しの横に出す時刻だけ（日付は区切りで出す） */
+  function formatClock(at){
+    var t = parseAt(at);
     if(!t) return "";
+    var d = new Date(t);
+    return pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  }
+  function dayKeyOf(t){
+    var d = new Date(t);
+    return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
+  }
+  /* 日付区切りのラベル：今日／昨日／M月D日（曜） */
+  function dateSepLabel(t){
     var d = new Date(t), now = new Date();
-    function pad(n){ return ("0" + n).slice(-2); }
-    var hm = pad(d.getHours()) + ":" + pad(d.getMinutes());
-    if(d.getFullYear() === now.getFullYear() &&
-       d.getMonth() === now.getMonth() && d.getDate() === now.getDate()) return hm;
-    if(d.getFullYear() === now.getFullYear()){
-      return (d.getMonth() + 1) + "/" + d.getDate() + " " + hm;
+    var startOf = function(x){
+      return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    };
+    var diffDays = Math.round((startOf(now) - startOf(d)) / 86400000);
+    if(diffDays === 0) return "今日";
+    if(diffDays === 1) return "昨日";
+    var label = (d.getMonth() + 1) + "月" + d.getDate() + "日（" +
+      "日月火水木金土".charAt(d.getDay()) + "）";
+    if(d.getFullYear() !== now.getFullYear()){
+      label = d.getFullYear() + "年" + label;
     }
-    return d.getFullYear() + "/" + (d.getMonth() + 1) + "/" + d.getDate() + " " + hm;
+    return label;
+  }
+  /* アバターの色：ニックネームから決まるので人ごとに固定 */
+  var AVATAR_COLORS = ["#5e5ce6", "#0a84ff", "#30b0c7", "#248a3d",
+    "#e08a00", "#d70015", "#bf5af2", "#8e6e53"];
+  function avatarColor(name){
+    var h = 0, s = String(name || "");
+    for(var i = 0; i < s.length; i++){
+      h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+    }
+    return AVATAR_COLORS[Math.abs(h) % AVATAR_COLORS.length];
   }
 
   function totalUnread(){
@@ -21984,19 +22136,46 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     }else{
       var html = "";
       var names = mentionNames(session);
+      var prevDay = null, prevNickname = null;
       messages.forEach(function(m){
         var mine = session && m.nickname === session.nickname;
         var parts = scanMentions(m.text, names);
         var mentioned = !mine && partsMentionMe(parts, session);
-        var timeLabel = formatTime(m.at);
-        if(m.pending) timeLabel = (timeLabel ? timeLabel + " " : "") + "送信中…";
+        var t = parseAt(m.at);
+        var day = t ? dayKeyOf(t) : null;
+        /* 日付が変わったら区切りを入れ、名前の繰り返しもリセット */
+        if(day && day !== prevDay){
+          html += '<div class="chat-date-sep" role="separator">' +
+            escHtml(dateSepLabel(t)) + "</div>";
+          prevDay = day;
+          prevNickname = null;
+        }
+        /* 同じ人の連続メッセージは名前・アバターを繰り返さない */
+        var grouped = prevNickname !== null && m.nickname === prevNickname;
+        prevNickname = m.nickname;
+        var timeLabel = m.pending ? "送信中…" : formatClock(m.at);
+        var timeHtml = timeLabel
+          ? '<time class="chat-time">' + escHtml(timeLabel) + "</time>" : "";
         html += '<div class="chat-msg' + (mine ? " mine" : "") +
+          (grouped ? " grouped" : "") +
           (mentioned ? " mentioned" : "") +
-          (m.pending ? " pending" : "") + '">' +
-          '<p class="chat-meta"><b>' + escHtml(m.nickname) + "</b>" +
-          (timeLabel ? "<time>" + escHtml(timeLabel) + "</time>" : "") +
-          '</p><div class="chat-bubble">' +
-          mentionPartsHtml(parts, session) + "</div></div>";
+          (m.pending ? " pending" : "") + '">';
+        if(!mine){
+          html += grouped
+            ? '<span class="chat-avatar spacer" aria-hidden="true"></span>'
+            : '<span class="chat-avatar" aria-hidden="true" style="background:' +
+              avatarColor(m.nickname) + '">' +
+              escHtml(String(m.nickname || "?").slice(0, 1)) + "</span>";
+        }
+        html += '<div class="chat-msg-main">';
+        if(!mine && !grouped){
+          html += '<p class="chat-name">' + escHtml(m.nickname) + "</p>";
+        }
+        html += '<div class="chat-bubble-row">' +
+          (mine ? timeHtml : "") +
+          '<div class="chat-bubble">' + mentionPartsHtml(parts, session) + "</div>" +
+          (mine ? "" : timeHtml) +
+          "</div></div></div>";
       });
       list.innerHTML = html;
     }
@@ -22495,21 +22674,81 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     chipsSignature = sig;
     chipsEl.innerHTML = knownRooms.map(function(room){
       var count = unreadByRoom[room] || 0;
-      return '<button type="button" class="chat-room-chip' +
-        (room === currentRoom ? " active" : "") +
+      var active = room === currentRoom;
+      var chip = '<button type="button" class="chat-room-chip' +
+        (active ? " active" : "") +
         '" data-room="' + escHtml(room) +
-        '" aria-pressed="' + (room === currentRoom ? "true" : "false") +
+        '" aria-pressed="' + (active ? "true" : "false") +
         '" aria-label="' + escHtml(room) + "の部屋" +
         (count ? "（未読" + count + "件）" : "") + '">' +
         escHtml(room) +
         (count ? '<span class="chat-room-count">' +
           (count > 99 ? "99+" : count) + "</span>" : "") +
         "</button>";
+      /* 標準の部屋は消せない。自分で作った部屋だけ×を付ける */
+      if(PRESET_ROOMS.indexOf(room) >= 0) return chip;
+      return '<span class="chat-room-chip-wrap' + (active ? " active" : "") + '">' +
+        chip +
+        '<button type="button" class="chat-room-del" data-del-room="' +
+        escHtml(room) + '" aria-label="「' + escHtml(room) +
+        '」を部屋一覧から消す" title="部屋一覧から消す">×</button></span>';
     }).join("");
+  }
+  /* ===== 自分で作った部屋を一覧から消す =====
+     消えるのはこの端末の一覧（localStorage）だけ。サーバー側の
+     履歴は残り、同じ名前で作り直せばまた見られる。 */
+  var pendingDeleteRoom = null;
+  function hideRoomConfirm(){
+    pendingDeleteRoom = null;
+    if(roomConfirm) roomConfirm.hidden = true;
+  }
+  function askDeleteRoom(room){
+    room = cleanRoomName(room);
+    if(!room || PRESET_ROOMS.indexOf(room) >= 0) return;
+    if(knownRooms.indexOf(room) < 0) return;
+    pendingDeleteRoom = room;
+    if(roomConfirmTitle){
+      roomConfirmTitle.textContent = "「" + room + "」を部屋一覧から消しますか？";
+    }
+    if(roomConfirmVoice){
+      roomConfirmVoice.hidden =
+        !(room === currentRoom && (voiceJoined || voiceJoining));
+    }
+    if(roomConfirm){
+      roomConfirm.hidden = false;
+      try{ roomConfirm.scrollIntoView({block:"nearest"}); }catch(e){}
+    }
+    if(roomConfirmCancelBtn){
+      try{ roomConfirmCancelBtn.focus({preventScroll:true}); }catch(e){}
+    }
+  }
+  function deleteRoom(room){
+    room = cleanRoomName(room);
+    if(!room || PRESET_ROOMS.indexOf(room) >= 0) return;
+    var at = knownRooms.indexOf(room);
+    if(at < 0) return;
+    knownRooms.splice(at, 1);
+    delete unreadByRoom[room];
+    delete lastSeenByRoom[room];
+    delete notifiedByRoom[room];
+    delete baselineByRoom[room];
+    storeSet(ROOMS_KEY, JSON.stringify(knownRooms.filter(function(r){
+      return PRESET_ROOMS.indexOf(r) < 0;
+    })));
+    hideRoomConfirm();
+    if(room === currentRoom){
+      /* 開いている部屋を消したら雑談へ。switchRoom が
+         ボイチャ退出（leaveVoice）も行う */
+      switchRoom("雑談");
+    }else{
+      chipsSignature = "";
+      updateBadge();
+    }
   }
   function switchRoom(room){
     room = cleanRoomName(room);
     if(!room) return;
+    hideRoomConfirm();
     addKnownRoom(room);
     if(room === currentRoom){
       renderRoomChips();
@@ -22797,14 +23036,16 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     var canSend = !!session && input.value.trim().length > 0;
     sendBtn.disabled = !canSend;
     input.disabled = !session;
-    input.placeholder = session ? "「" + currentRoom + "」にメッセージ（@でメンション）" : "ログインすると送れます";
+    input.placeholder = session
+      ? "「" + currentRoom + "」にメッセージ（Enterで送信・Shift+Enterで改行）"
+      : "ログインすると送れます";
     var len = input.value.length;
     countEl.textContent = len >= MAX_LEN - 100 ? len + " / " + MAX_LEN : "";
     updateVoiceUi(session);
   }
   function autoGrow(){
     input.style.height = "auto";
-    input.style.height = Math.min(input.scrollHeight, 118) + "px";
+    input.style.height = Math.min(input.scrollHeight, 132) + "px";
   }
 
   form.addEventListener("submit", function(e){
@@ -22881,9 +23122,38 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     });
   });
   if(chipsEl) chipsEl.addEventListener("click", function(e){
-    var btn = (e.target && e.target.closest)
-      ? e.target.closest("[data-room]") : null;
+    if(!e.target || !e.target.closest) return;
+    var delBtn = e.target.closest("[data-del-room]");
+    if(delBtn){
+      askDeleteRoom(delBtn.getAttribute("data-del-room"));
+      return;
+    }
+    var btn = e.target.closest("[data-room]");
     if(btn) switchRoom(btn.getAttribute("data-room"));
+  });
+  if(roomConfirmDelBtn) roomConfirmDelBtn.addEventListener("click", function(){
+    if(pendingDeleteRoom) deleteRoom(pendingDeleteRoom);
+  });
+  if(roomConfirmCancelBtn) roomConfirmCancelBtn.addEventListener("click", function(){
+    var room = pendingDeleteRoom;
+    hideRoomConfirm();
+    /* フォーカスを×ボタンへ戻す */
+    if(chipsEl && room){
+      var btns = chipsEl.querySelectorAll("[data-del-room]");
+      for(var i = 0; i < btns.length; i++){
+        if(btns[i].getAttribute("data-del-room") === room){
+          try{ btns[i].focus({preventScroll:true}); }catch(e){}
+          break;
+        }
+      }
+    }
+  });
+  if(roomConfirm) roomConfirm.addEventListener("keydown", function(e){
+    if(e.key === "Escape"){
+      e.preventDefault();
+      e.stopPropagation();
+      hideRoomConfirm();
+    }
   });
   if(roomAddBtn && roomForm && roomInput){
     roomAddBtn.addEventListener("click", function(){
@@ -23083,7 +23353,14 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     pollOtherRooms();
   });
   newBtn.addEventListener("click", function(){
-    scrollToBottom();
+    newBtn.hidden = true;
+    var reduce = window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if(list.scrollTo && !reduce){
+      list.scrollTo({top:list.scrollHeight, behavior:"smooth"});
+    }else{
+      scrollToBottom();
+    }
     markRead();
   });
   list.addEventListener("scroll", function(){
