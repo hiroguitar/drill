@@ -2047,6 +2047,24 @@
   .account-actions .primary,.account-actions .ghost{min-height:48px}
   .account-actions .account-logout{color:var(--ng)}
   .account-sync-line{margin:14px 0 0;color:var(--muted);font-size:13.5px;line-height:1.7}
+  .account-change-form{display:grid;gap:12px}
+  .account-change-form h4{margin:0;font-size:15.5px;line-height:1.45}
+  .account-change-form .primary,.account-change-form .ghost{
+    justify-self:start;min-height:48px;padding:12px 26px;
+  }
+  .account-change-form .primary:disabled,.account-change-form .ghost:disabled{
+    opacity:.45;cursor:not-allowed;
+  }
+  .account-change-divider{border:none;border-top:1px solid var(--line);margin:20px 0}
+  .account-confirm{
+    border-radius:15px;padding:15px 16px;background:rgba(255,159,10,.16);
+    font-size:14px;line-height:1.7;
+  }
+  .account-confirm[hidden]{display:none}
+  .account-confirm p{margin:0 0 12px;overflow-wrap:anywhere}
+  .account-confirm .account-actions .primary,.account-confirm .account-actions .ghost{
+    justify-self:auto;
+  }
   .ranking-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:8px}
   .ranking-head>div{flex:1 1 auto;min-width:0}
   .ranking-head h3{margin-bottom:2px}
@@ -2605,7 +2623,7 @@ try{
       <form class="auth-form" data-auth-form="register" autocomplete="on" hidden>
         <label class="account-field">アカウントID
           <input class="account-input" name="id" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="3" maxlength="20" pattern="[A-Za-z0-9]{3,20}" placeholder="英数字3〜20文字" required>
-          <span class="field-hint">ログインに使うIDです。あとから変更できません。</span>
+          <span class="field-hint">ログインに使うIDです。アカウント画面からあとで変更できます。</span>
         </label>
         <label class="account-field">ニックネーム
           <input class="account-input" name="nickname" type="text" autocomplete="nickname" maxlength="24" placeholder="みんなの成績に表示される名前" required>
@@ -3885,7 +3903,7 @@ try{
       <form class="auth-form" data-auth-form="register" autocomplete="on" hidden>
         <label class="account-field">アカウントID
           <input class="account-input" name="id" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="3" maxlength="20" pattern="[A-Za-z0-9]{3,20}" placeholder="英数字3〜20文字" required>
-          <span class="field-hint">ログインに使うIDです。あとから変更できません。</span>
+          <span class="field-hint">ログインに使うIDです。アカウント画面からあとで変更できます。</span>
         </label>
         <label class="account-field">ニックネーム
           <input class="account-input" name="nickname" type="text" autocomplete="nickname" maxlength="24" placeholder="みんなの成績に表示される名前" required>
@@ -3921,6 +3939,44 @@ try{
             <button type="button" class="ghost account-logout" id="accountLogoutBtn">ログアウト</button>
           </div>
           <p class="account-sync-line" data-account-sync-line>まだ同期していません。</p>
+        </section>
+
+        <section class="account-card" data-account-settings hidden>
+          <h3>アカウント名の変更</h3>
+          <p class="account-sub">ニックネームは、みんなの成績やチャットに表示される名前です。IDを変えると、次回ログインからは新しいIDを使います。学習データはそのまま引き継がれます。</p>
+
+          <form class="account-change-form" id="nicknameChangeForm">
+            <h4>ニックネーム変更</h4>
+            <label class="account-field">新しいニックネーム
+              <input class="account-input" id="nicknameChangeInput" name="nickname" type="text" autocomplete="nickname" maxlength="24" placeholder="みんなの成績に表示される名前" required>
+            </label>
+            <button type="submit" class="primary" id="nicknameChangeBtn">ニックネームを変更</button>
+          </form>
+
+          <hr class="account-change-divider">
+
+          <form class="account-change-form" id="idChangeForm">
+            <h4>ID変更</h4>
+            <label class="account-field">新しいアカウントID
+              <input class="account-input" id="idChangeInput" name="newId" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" minlength="3" maxlength="20" pattern="[A-Za-z0-9]{3,20}" placeholder="英数字3〜20文字" required>
+              <span class="field-hint">現在のID：<span data-account-current-id></span></span>
+            </label>
+            <label class="account-field">現在のパスワード
+              <span class="password-row">
+                <input class="account-input" id="idChangePassword" name="password" type="password" autocomplete="current-password" maxlength="128" placeholder="パスワード" required>
+                <button type="button" data-toggle-password aria-label="パスワードを表示する">表示</button>
+              </span>
+            </label>
+            <button type="submit" class="ghost" id="idChangeBtn">IDを変更する</button>
+            <div class="account-confirm" id="idChangeConfirm" role="alertdialog" aria-labelledby="idChangeConfirmTitle" aria-describedby="idChangeConfirmText" hidden>
+              <p><b id="idChangeConfirmTitle">IDを変更しますか？</b><br>
+              <span id="idChangeConfirmText"></span></p>
+              <div class="account-actions">
+                <button type="button" class="primary" id="idChangeConfirmBtn">変更する</button>
+                <button type="button" class="ghost" id="idChangeCancelBtn">やめる</button>
+              </div>
+            </div>
+          </form>
         </section>
 
         <section class="account-card" aria-labelledby="rankingTitle">
@@ -18331,6 +18387,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   var desktop = el("desktop");
   var conflictOverlay = el("syncConflictOverlay");
   var authBusy = false;
+  var profileBusyAction = "";
   var syncBusy = false;
   var rankingLoading = false;
   var applyingRemote = false;
@@ -18379,6 +18436,45 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     }
     if(authCard) authCard.hidden = !!session;
     if(profile) profile.hidden = !session;
+    var settingsCard = document.querySelector("[data-account-settings]");
+    if(settingsCard) settingsCard.hidden = !session;
+    var currentIdEl = document.querySelector("[data-account-current-id]");
+    if(currentIdEl) currentIdEl.textContent = session ? "@" + session.id : "";
+    var nicknameInput = el("nicknameChangeInput");
+    if(nicknameInput && session &&
+       nicknameInput.getAttribute("data-current-nickname") !== session.nickname){
+      /* 現在のニックネームを初期表示する（入力途中の文字は上書きしない） */
+      nicknameInput.value = session.nickname;
+      nicknameInput.setAttribute("data-current-nickname", session.nickname);
+    }
+    var profileBusy = authBusy || syncBusy || !!profileBusyAction;
+    var nicknameBtn = el("nicknameChangeBtn");
+    if(nicknameBtn){
+      nicknameBtn.disabled = profileBusy || !session;
+      nicknameBtn.textContent = profileBusyAction === "nickname"
+        ? "変更しています…" : "ニックネームを変更";
+    }
+    /* 入力欄は同期中でも無効にしない（入力途中でフォーカスを奪わない） */
+    if(nicknameInput) nicknameInput.disabled = authBusy || !!profileBusyAction || !session;
+    var idBtn = el("idChangeBtn");
+    if(idBtn){
+      idBtn.disabled = profileBusy || !session;
+      idBtn.textContent = profileBusyAction === "id"
+        ? "変更しています…" : "IDを変更する";
+    }
+    ["idChangeConfirmBtn", "idChangeCancelBtn"].forEach(function(id){
+      var node = el(id);
+      if(node) node.disabled = profileBusy || !session;
+    });
+    ["idChangeInput", "idChangePassword"].forEach(function(id){
+      var node = el(id);
+      if(node) node.disabled = authBusy || !!profileBusyAction || !session;
+    });
+    var idConfirmBtn = el("idChangeConfirmBtn");
+    if(idConfirmBtn){
+      idConfirmBtn.textContent = profileBusyAction === "id"
+        ? "変更しています…" : "変更する";
+    }
     var totalEl = document.querySelector("[data-account-total]");
     var correctEl = document.querySelector("[data-account-correct]");
     var rateEl = document.querySelector("[data-account-rate]");
@@ -18396,25 +18492,25 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     }
     var syncBtn = el("accountSyncBtn");
     if(syncBtn){
-      syncBtn.disabled = syncBusy || authBusy || !!pendingConflict;
+      syncBtn.disabled = syncBusy || authBusy || !!profileBusyAction || !!pendingConflict;
       syncBtn.textContent = syncBusy ? "同期中…" : "今すぐ同期";
     }
     var resolveBtn = el("accountResolveBtn");
     if(resolveBtn){
       resolveBtn.hidden = !pendingConflict;
-      resolveBtn.disabled = syncBusy || authBusy;
+      resolveBtn.disabled = syncBusy || authBusy || !!profileBusyAction;
     }
     var logoutBtn = el("accountLogoutBtn");
-    if(logoutBtn) logoutBtn.disabled = syncBusy || authBusy;
+    if(logoutBtn) logoutBtn.disabled = syncBusy || authBusy || !!profileBusyAction;
     var rankingBtn = el("rankingRefreshBtn");
     if(rankingBtn){
       rankingBtn.disabled = rankingLoading || !session;
       rankingBtn.textContent = rankingLoading ? "更新中…" : "更新";
     }
     var pendingLogoutBtn = el("accountPendingLogout");
-    if(pendingLogoutBtn) pendingLogoutBtn.disabled = syncBusy || authBusy;
+    if(pendingLogoutBtn) pendingLogoutBtn.disabled = syncBusy || authBusy || !!profileBusyAction;
     document.querySelectorAll("[data-auth-form] button[type='submit']").forEach(function(btn){
-      btn.disabled = authBusy || syncBusy;
+      btn.disabled = authBusy || syncBusy || !!profileBusyAction;
     });
     var pendingPanel = el("accountPending");
     if(pendingPanel) pendingPanel.hidden = !(session && pendingConflict);
@@ -18773,6 +18869,11 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     clearTimeout(autoSyncTimer);
     autoSyncTimer = setTimeout(function(){
       autoSyncTimer = null;
+      if(profileBusyAction){
+        /* 名前変更中は古いトークンで同期しない。終わってから改めて試す */
+        scheduleAutoSync();
+        return;
+      }
       if(session && !pendingConflict){
         syncCheck("auto", true);
       }
@@ -18940,6 +19041,205 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     };
     await afterAuth(mode);
   }
+  /* ---------- ニックネーム／ID変更 ---------- */
+  function hideIdChangeConfirm(){
+    var panel = el("idChangeConfirm");
+    if(panel) panel.hidden = true;
+  }
+  async function changeNickname(nickname){
+    var requester = session;
+    var failed = false;
+    profileBusyAction = "nickname";
+    setStatus("ニックネームを変更しています…", "");
+    renderAccount();
+    try{
+      var data = await api("/api/change-nickname", {
+        method:"POST", auth:true, body:{nickname:nickname}
+      });
+      if(!session || session.id !== requester.id || session.token !== requester.token) return;
+      session.nickname = typeof data.nickname === "string" && data.nickname
+        ? data.nickname : nickname;
+      saveSession();
+      setStatus("ニックネームを「" + session.nickname + "」に変更しました。", "success");
+      fetchRanking();
+    }catch(e){
+      failed = true;
+      setStatus(e.message || "ニックネームを変更できませんでした。", "error");
+    }finally{
+      profileBusyAction = "";
+      renderAccount();
+      if(failed){
+        var input = el("nicknameChangeInput");
+        if(input) input.focus({preventScroll:true});
+      }
+    }
+  }
+  async function changeId(newId, password){
+    var requester = session;
+    var failed = false;
+    profileBusyAction = "id";
+    setStatus("IDを変更しています…", "");
+    renderAccount();
+    try{
+      var data = await api("/api/change-id", {
+        method:"POST", auth:true, body:{newId:newId, password:password}
+      });
+      if(!session || session.id !== requester.id || session.token !== requester.token) return;
+      if(!data.token || !data.id){
+        throw apiError("ID変更の結果を確認できませんでした。新しいIDでログインし直してください。", 0, false);
+      }
+      session = {
+        token:String(data.token),
+        id:String(data.id),
+        nickname:typeof data.nickname === "string" && data.nickname
+          ? data.nickname : requester.nickname
+      };
+      saveSession();
+      /* 同じアカウントのままIDだけ変わったので、同期の所有者も新しいIDに
+         合わせる。学習データはサーバー側で移行される。 */
+      if(meta.ownerHash){
+        meta.ownerHash = ownerHashFor(session.id);
+        saveMeta();
+      }
+      hideIdChangeConfirm();
+      var idInput = el("idChangeInput");
+      if(idInput) idInput.value = "";
+      var passwordInput = el("idChangePassword");
+      if(passwordInput){
+        passwordInput.value = "";
+        passwordInput.type = "password";
+      }
+      document.querySelectorAll("#idChangeForm [data-toggle-password]").forEach(function(btn){
+        btn.textContent = "表示";
+        btn.setAttribute("aria-label", "パスワードを表示する");
+      });
+      setStatus("IDを @" + session.id + " に変更しました。次回ログインからは新しいIDを使ってください。", "success");
+      fetchRanking();
+      if(window.fetchAnnouncements) window.fetchAnnouncements();
+    }catch(e){
+      failed = true;
+      hideIdChangeConfirm();
+      setStatus(e.message || "IDを変更できませんでした。", "error");
+    }finally{
+      profileBusyAction = "";
+      renderAccount();
+      if(failed){
+        var pw = el("idChangePassword");
+        if(pw){
+          pw.value = "";
+          pw.focus({preventScroll:true});
+        }
+      }
+    }
+  }
+  var nicknameChangeForm = el("nicknameChangeForm");
+  if(nicknameChangeForm){
+    nicknameChangeForm.addEventListener("submit", function(event){
+      event.preventDefault();
+      if(!session || authBusy || syncBusy || profileBusyAction) return;
+      var input = el("nicknameChangeInput");
+      var nickname = input ? input.value.trim() : "";
+      function fail(message){
+        setStatus(message, "error");
+        renderAccount();
+        if(input) input.focus({preventScroll:true});
+      }
+      if(!nickname){
+        fail("ニックネームを入力してください。");
+        return;
+      }
+      if(isReservedNickname(nickname)){
+        fail("そのニックネームは使えません。別の名前を入力してください。");
+        return;
+      }
+      if(nickname === session.nickname){
+        setStatus("今のニックネームと同じです。", "warning");
+        renderAccount();
+        return;
+      }
+      changeNickname(nickname);
+    });
+  }
+  function readIdChangeValues(){
+    var idInput = el("idChangeInput");
+    var passwordInput = el("idChangePassword");
+    var values = {
+      newId:idInput ? idInput.value.trim() : "",
+      password:passwordInput ? passwordInput.value : ""
+    };
+    function fail(message, input){
+      hideIdChangeConfirm();
+      setStatus(message, "error");
+      renderAccount();
+      if(input) input.focus({preventScroll:true});
+      return null;
+    }
+    if(!/^[A-Za-z0-9]{3,20}$/.test(values.newId)){
+      return fail("アカウントIDは英数字3〜20文字で入力してください。", idInput);
+    }
+    if(values.newId === session.id){
+      return fail("今のIDと同じです。別のIDを入力してください。", idInput);
+    }
+    if(!values.password){
+      return fail("現在のパスワードを入力してください。", passwordInput);
+    }
+    return values;
+  }
+  var idChangeForm = el("idChangeForm");
+  if(idChangeForm){
+    idChangeForm.addEventListener("submit", function(event){
+      event.preventDefault();
+      if(!session || authBusy || syncBusy || profileBusyAction) return;
+      var values = readIdChangeValues();
+      if(!values) return;
+      var text = el("idChangeConfirmText");
+      if(text){
+        text.textContent = "IDを @" + session.id + " から @" + values.newId +
+          " に変更します。次回ログインからは新しいIDと今のパスワードでログインしてください。" +
+          "学習データとニックネームはそのまま引き継がれます。";
+      }
+      var panel = el("idChangeConfirm");
+      if(panel) panel.hidden = false;
+      renderAccount();
+      var confirmBtn = el("idChangeConfirmBtn");
+      if(confirmBtn) confirmBtn.focus({preventScroll:true});
+    });
+    /* 確認後に書き換えたら、もう一度確認からやり直す */
+    ["idChangeInput", "idChangePassword"].forEach(function(id){
+      var input = el(id);
+      if(input) input.addEventListener("input", hideIdChangeConfirm);
+    });
+    idChangeForm.querySelectorAll("[data-toggle-password]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var row = btn.closest(".password-row");
+        var input = row ? row.querySelector("input") : null;
+        if(!input) return;
+        var show = input.type === "password";
+        input.type = show ? "text" : "password";
+        btn.textContent = show ? "隠す" : "表示";
+        btn.setAttribute("aria-label", show ? "パスワードを隠す" : "パスワードを表示する");
+        input.focus({preventScroll:true});
+      });
+    });
+  }
+  var idChangeCancelBtn = el("idChangeCancelBtn");
+  if(idChangeCancelBtn){
+    idChangeCancelBtn.addEventListener("click", function(){
+      hideIdChangeConfirm();
+      renderAccount();
+      var btn = el("idChangeBtn");
+      if(btn) btn.focus({preventScroll:true});
+    });
+  }
+  var idChangeConfirmBtn = el("idChangeConfirmBtn");
+  if(idChangeConfirmBtn){
+    idChangeConfirmBtn.addEventListener("click", function(){
+      if(!session || authBusy || syncBusy || profileBusyAction) return;
+      var values = readIdChangeValues();
+      if(!values) return;
+      changeId(values.newId, values.password);
+    });
+  }
   /* ログアウト時に端末へ残るアカウント由来データを消す（共有端末対策）。
      壁紙などの設定（os）だけは残す。学習データ・メモ・予定・提出物・
      単語帳・時間割は初期状態に戻し、お知らせのキャッシュ／既読と
@@ -18971,7 +19271,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     if(window.renderRecords) window.renderRecords();
   }
   async function logout(){
-    if(authBusy || syncBusy) return;
+    if(authBusy || syncBusy || profileBusyAction) return;
     clearTimeout(autoSyncTimer);
     autoSyncTimer = null;
     clearTimeout(hashCheckTimer);
@@ -18999,6 +19299,15 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     document.querySelectorAll("[data-auth-form] input[name='password'], [data-auth-form] input[name='passwordConfirm']").forEach(function(input){
       input.value = "";
       input.type = "password";
+    });
+    hideIdChangeConfirm();
+    ["nicknameChangeInput", "idChangeInput", "idChangePassword"].forEach(function(id){
+      var input = el(id);
+      if(input){
+        input.value = "";
+        input.removeAttribute("data-current-nickname");
+        if(id === "idChangePassword") input.type = "password";
+      }
     });
     closeAllWindows();
     setStatus("ログアウトしました。再度使うにはログインしてください。", "");
@@ -19037,7 +19346,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     root.querySelectorAll("[data-auth-form]").forEach(function(form){
       form.addEventListener("submit", async function(event){
         event.preventDefault();
-        if(authBusy || syncBusy) return;
+        if(authBusy || syncBusy || profileBusyAction) return;
         var mode = form.getAttribute("data-auth-form");
         var idInput = form.querySelector("input[name='id']");
         var passwordInput = form.querySelector("input[name='password']");
