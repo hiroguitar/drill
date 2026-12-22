@@ -20872,6 +20872,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   var wsReconnectDelay = 1000;
   var wsSupported = ("WebSocket" in window);
   var wsReceivedAt = {};   /* id -> WebSocketで受け取った時刻（取得との競合対策） */
+  var deletedMids = {};    /* 今の部屋で削除通知を受けた mid（古い取得結果で復活させない） */
   /* オンライン一覧：null は未受信（確認中）、配列は今の部屋に接続中の人 */
   var onlineUsers = null;
   var presenceSignature = "";
@@ -22535,7 +22536,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   function messageKey(m){
     return [m.nickname, m.at == null ? "" : m.at, m.text].join("\u0001");
   }
-  function normalizeMessages(list){
+  function normalizeMessages(list, dropDeleted){
     var seen = {};
     var seenMid = {};
     var out = [];
@@ -22544,6 +22545,9 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       for(var k in m) copy[k] = m[k];
       if(m.mid != null && m.mid !== ""){
         var midKey = String(m.mid);
+        /* 削除済みの mid は、今の部屋分（dropDeleted）だけ落とす。
+           ほかの部屋の取得では mid が重なっても消さない */
+        if(dropDeleted && deletedMids[midKey]) return;
         if(seenMid[midKey]) return;
         seenMid[midKey] = true;
         copy.id = "mid:" + midKey;
@@ -22585,7 +22589,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   function applyServerMessages(next, session, forceScroll, preserveAfter){
     hideStatus();
     var wasLoaded = loadedOnce;
-    next = normalizeMessages(next);
+    next = normalizeMessages(next, true);
     if(preserveAfter){
       var nextIds = {};
       next.forEach(function(m){ if(m.id != null) nextIds[String(m.id)] = true; });
@@ -22697,6 +22701,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     readPositionsByRoom = {}; readSentByRoom = {};
     loadedOnce = false; loadFailed = false;
     wsReceivedAt = {};
+    deletedMids = {};
     lastOtherPollAt = 0;
     closeMentionPop();
     clearPresence(session);
@@ -22768,7 +22773,31 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     if(typeof data.room === "string" && data.room && data.room !== currentRoom) return;
     syncSessionState(session);
     pruneWsReceived();
-    if(data.type === "presence" && Array.isArray(data.online)){
+    if(data.type === "delete" && data.mid != null && data.mid !== ""){
+      /* 管理者が削除したメッセージを全員の画面から消す。
+         削除前に始まった取得が古い一覧を返しても復活しないよう
+         mid を控えておき、以後の反映でも落とす */
+      var deletedMidKey = String(data.mid);
+      deletedMids[deletedMidKey] = true;
+      delete wsReceivedAt["mid:" + deletedMidKey];
+      var countBefore = serverMessages.length;
+      serverMessages = serverMessages.filter(function(m){
+        return !(m.mid != null && m.mid !== "" &&
+                 String(m.mid) === deletedMidKey);
+      });
+      if(serverMessages.length !== countBefore){
+        rebuildDisplay();
+        signature = serverMessages.length + ":" +
+          (serverMessages.length
+            ? String(serverMessages[serverMessages.length - 1].id) : "");
+        if(!isChatLooking()){
+          unreadByRoom[currentRoom] =
+            countUnreadIn(currentRoom, serverMessages, session);
+          updateBadge();
+        }
+        render(session, false);
+      }
+    }else if(data.type === "presence" && Array.isArray(data.online)){
       onlineUsers = normalizePresence(data.online, session);
       renderPresence(session);
       /* presence の各人に既読位置が付いていれば拾う */
@@ -23061,6 +23090,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     signature = "";
     loadedOnce = false; loadFailed = false;
     wsReceivedAt = {};
+    deletedMids = {};
     hideStatus();
     newBtn.hidden = true;
     closeMentionPop();
