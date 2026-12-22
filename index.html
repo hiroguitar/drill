@@ -20239,12 +20239,14 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
    メッセージは吹き出しを強調する。入力欄で @ を打つと
    オンライン中の人＋最近の発言者から候補を選べて、自分宛
    メンションの新着はチャットを開いていても通知する。
-   ボイスチャットは同じWebSocketで参加状態とシグナリングを
-   やり取りし、同じ部屋で参加中の人同士がWebRTCで直接
-   つながる（メッシュ接続。STUNで直接つながらない回線用に
-   無料TURNも併用する）。部屋を切り替え
-   たりログアウトしたりしたら接続とマイクを止める。
-   トークンはアカウントアプリと同じ localStorage の
+   ボイスチャットは Stream Video 経由。参加状態だけ
+   チャットのWebSocketで伝え合い（オンライン一覧の
+   マイク表示と、未参加の人への参加人数表示のため）、
+   音声自体は Stream の通話で運ぶ。参加トークンは
+   サーバーの /api/voice-token から取得する。部屋を
+   切り替えたりログアウトしたりしたら通話とマイクを
+   止める。トークンはアカウントアプリと同じ
+   localStorage の
    セッションを使う。 */
 (function(){
   "use strict";
@@ -20356,17 +20358,18 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   var voiceRoom = null;
   var voiceSessionId = null;
   var voiceGen = 0;          /* 参加・退出のたびに進める世代番号 */
-  var localStream = null;    /* 自分のマイク */
-  var voicePeers = {};       /* 相手ID -> {pc, audio, pendingIce, ...} */
+  var streamClient = null;   /* Stream Video クライアント */
+  var streamCall = null;     /* Stream の通話（部屋1つ分） */
+  var streamSub = null;      /* participants$ の購読 */
+  var streamParticipants = []; /* Stream 上の参加者一覧（自分含む） */
+  var streamSdkPromise = null; /* SDK の動的 import（1回だけ） */
+  var voicePeers = {};       /* 相手セッションID -> {audio, hasTrack, ...} */
   var voiceError = "";
-  var voiceSyncTimer = null;
-  var voiceWatchTimer = null;   /* 接続の見張り（自己修復） */
   var voiceAudioCtx = null;     /* 再生アンロック用 */
   var voiceAudioPool = [];      /* 参加タップ時に再生許可を取った audio 要素 */
-  var voiceSignalQueue = [];    /* WebSocket未接続時に送れなかったシグナル */
-  var voicePendingSignals = []; /* 参加処理中に届いたシグナル */
   var voicePeersSignature = "";
   var voiceKeepAlive = null; /* バックグラウンド維持用の無音ループ */
+  var voiceMuteSeq = 0;      /* ミュート切り替えの競合対策 */
   var mediaSessionKey = "";  /* Media Session 登録済みの状態 */
   /* メンション候補ポップアップの状態（閉じているときは null） */
   var mentionState = null;
@@ -20717,24 +20720,23 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     renderPresence(session);
   }
 
-  /* ===== ボイスチャット（WebRTC） =====
-     参加状態と offer/answer/ICE はチャットのWebSocketで
-     中継してもらう。音声は参加者同士のメッシュ接続で、
-     STUNで直接つながらない回線（対称NAT等）のときだけ無料
-     TURN（OpenRelay）を経由する。サーバーは参加状態と
-     シグナリングの中継だけで、音声自体は運ばない。人数が
-     増えるほど1接続あたりの送信ビットレートを下げ、Opusの
-     DTXで無音時は送らないようにして、メッシュでも10人程度
-     まで上り帯域が膨らまないようにする。offer する側は
-     IDの小さい方に決めて同時 offer の衝突を避けるが、応答が来ない・接続が失敗
-     したときは見張り（watchdog）が ICE restart や再 offer
-     で自己修復する。相手ごとの接続状態は画面に出す。 */
+  /* ===== ボイスチャット（Stream Video） =====
+     音声は Stream の通話（SFU）経由。参加ボタンを押した
+     ときだけ、サーバーから参加トークンを取得し、Stream
+     Video SDK を CDN から動的 import して、部屋名から
+     決まる通話に参加し、マイクだけ有効化する（カメラは
+     有効化しない）。相手の音声は participants$ を購読して
+     各参加者の audioStream を audio 要素にバインドして
+     再生する。参加状態はチャットのWebSocketでも伝え合い、
+     オンライン一覧のマイク表示と、まだ参加していない人
+     への参加人数表示に使う。部屋切り替え・ログアウト・
+     退出では通話を離れてクライアントを切断する。 */
   /* 相手の音声を鳴らしてよいのは「ボイチャ参加」を押して
      参加が完了し、今の部屋で参加中のときだけ。サイトを
-     開いただけ・チャットを開いただけでは、signal が来ても
-     接続を作らず、音声も一切再生しないための共通ガード。 */
+     開いただけ・チャットを開いただけでは SDK の読み込みも
+     接続もせず、音声も一切再生しないための共通ガード。 */
   function voiceIsActive(){
-    return voiceJoined && !!localStream && voiceRoom === currentRoom;
+    return voiceJoined && !!streamCall && voiceRoom === currentRoom;
   }
   function silenceVoiceAudio(audio){
     if(!audio) return;
@@ -20770,39 +20772,6 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   }
   function sendVoiceState(on){
     wsSend({type:"voice", on:!!on});
-  }
-  function sendSignal(to, data){
-    if(!voiceIsActive()) return false;
-    to = String(to);
-    if(wsSend({type:"signal", to:to, data:data})) return true;
-    /* WebSocketがまだ開いていない／切れている間に作った
-       offer や ICE候補を捨てると、その相手とは二度と
-       つながらなくなる。開いたときにまとめて送る。 */
-    if(voiceSignalQueue.length < 200){
-      voiceSignalQueue.push({to:to, data:data, at:Date.now()});
-    }
-    return false;
-  }
-  function flushVoiceSignalQueue(){
-    if(!voiceIsActive()){ voiceSignalQueue = []; return; }
-    if(!wsIsOpen() || !voiceSignalQueue.length) return;
-    var queued = voiceSignalQueue;
-    voiceSignalQueue = [];
-    queued.forEach(function(item){
-      /* 既に切った相手・古すぎる分は送らない */
-      if(!voicePeers[item.to]) return;
-      if(Date.now() - item.at > 60000) return;
-      wsSend({type:"signal", to:item.to, data:item.data});
-    });
-  }
-  function dropQueuedSignals(peerId){
-    /* 古い offer/answer だけ捨てる。ICE候補は捨てると相手が
-       二度と受け取れないことがあるので残す（古い世代の候補は
-       相手側で ufrag 不一致として弾かれる）。 */
-    voiceSignalQueue = voiceSignalQueue.filter(function(item){
-      return item.to !== String(peerId) ||
-        (item.data && item.data.kind === "ice");
-    });
   }
   var VOICE_SILENT_WAV = "data:audio/wav;base64," +
     "UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0" +
@@ -20998,164 +20967,126 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     audio.volume = 1;
     return audio;
   }
-  function isVoiceOfferer(peerId){
-    var session = getSession();
-    return !!session && String(session.id) < String(peerId);
-  }
+  /* 参加人数。参加中は Stream の participants を正とし、
+     未参加のときは presence の参加状態で数える（参加する
+     前から「何人参加中か」を出すため）。 */
   function voiceCount(){
+    if(voiceJoined && streamParticipants.length){
+      return streamParticipants.length;
+    }
     if(!onlineUsers) return voiceJoined ? 1 : 0;
     var n = onlineUsers.filter(function(u){ return u.voice; }).length;
     if(voiceJoined && n < 1) n = 1;
     return n;
   }
-  /* ビットレート判定に使う参加人数。presence の反映が
-     シグナリングより遅れることがあるので、実際に張って
-     いる接続数（＋自分）も下限として見る。人数を少なく
-     見積もって上限を緩めるより、安全側に倒す。 */
-  function effectiveVoiceCount(){
-    var n = voiceCount();
-    if(voiceJoined){
-      n = Math.max(n, Object.keys(voicePeers).length + 1);
+  /* 部屋名 -> Stream の通話ID。日本語の部屋名でも使える
+     安全なIDにし、同じ部屋名なら全員同じIDになるよう
+     ハッシュで決定的に変換する。 */
+  function streamRoomId(room){
+    var text = "kakomon-drill:" + room;
+    function fallback(){
+      var h1 = 0x811c9dc5, h2 = 0x01000193;
+      for(var i = 0; i < text.length; i++){
+        var c = text.charCodeAt(i);
+        h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+        h2 = Math.imul(h2 ^ (c + i), 0x811c9dc5) >>> 0;
+      }
+      return "drill-" + ("0000000" + h1.toString(16)).slice(-8) +
+        ("0000000" + h2.toString(16)).slice(-8);
     }
-    return n;
-  }
-  /* メッシュでは送信先の数だけ同じ音声を送るので、人数が
-     増えるほど1接続あたりを絞る。10人でも上りは
-     9接続 × 16kbps ≒ 144kbps（+オーバーヘッド）程度で、
-     サーバー側はシグナリングだけなので負担は増えない。 */
-  function voiceBitrateForCount(n){
-    if(n >= 10) return 12000;
-    if(n >= 7) return 16000;
-    if(n >= 5) return 24000;
-    return 32000;
-  }
-  function applyVoiceBitrate(peer, bitrate){
-    if(!peer || peer.closed) return;
-    if(peer.appliedVoiceBitrate === bitrate) return;
-    var senders = [];
-    try{ senders = peer.pc.getSenders(); }catch(e){ return; }
-    senders = senders.filter(function(sender){
-      return sender && sender.track && sender.track.kind === "audio";
-    });
-    if(!senders.length) return;
-    /* 先に記録して、同期のたびに setParameters を繰り返さない。
-       失敗したら記録を戻し、見張り（watchdog）の同期で再試行する。 */
-    peer.appliedVoiceBitrate = bitrate;
-    senders.forEach(function(sender){
-      try{
-        var params = sender.getParameters();
-        if(!params.encodings || !params.encodings.length){
-          params.encodings = [{}];
+    if(window.crypto && crypto.subtle && window.TextEncoder){
+      return crypto.subtle.digest("SHA-256",
+        new TextEncoder().encode(text)).then(function(buf){
+        var bytes = new Uint8Array(buf), hex = "";
+        for(var i = 0; i < 20; i++){
+          hex += ("0" + bytes[i].toString(16)).slice(-2);
         }
-        params.encodings[0].maxBitrate = bitrate;
-        var setP = sender.setParameters(params);
-        if(setP && typeof setP.catch === "function"){
-          setP.catch(function(){
-            if(peer.appliedVoiceBitrate === bitrate){
-              peer.appliedVoiceBitrate = 0;
-            }
-          });
-        }
-      }catch(e){
-        if(peer.appliedVoiceBitrate === bitrate){
-          peer.appliedVoiceBitrate = 0;
-        }
-      }
-    });
+        return "drill-" + hex;
+      }).catch(fallback);
+    }
+    return Promise.resolve(fallback());
   }
-  /* 参加人数が変わったら既存の全接続にも新しい上限を適用する */
-  function refreshVoiceBitrates(){
+  /* Stream Video SDK は参加ボタンを押したときだけ CDN から
+     動的 import する（開いただけでは読み込まない）。
+     読み込みに失敗したら次回また試せるよう捨てる。 */
+  function loadStreamSdk(){
+    if(!streamSdkPromise){
+      streamSdkPromise = import("https://esm.sh/@stream-io/video-client")
+        .then(function(mod){
+          if(!mod || typeof mod.StreamVideoClient !== "function"){
+            throw new Error("Stream SDKを読み込めませんでした");
+          }
+          return mod;
+        }).catch(function(err){
+          streamSdkPromise = null;
+          throw err;
+        });
+    }
+    return streamSdkPromise;
+  }
+  /* Stream の参加者一覧を画面と音声再生へ反映する。
+     自分以外の audioStream を audio 要素にバインドして
+     再生し、退出した相手の要素は止めて使い回す。
+     参加していない状態では絶対に鳴らさない。 */
+  function syncStreamParticipants(list){
     if(!voiceIsActive()) return;
-    var bitrate = voiceBitrateForCount(effectiveVoiceCount());
-    Object.keys(voicePeers).forEach(function(id){
-      applyVoiceBitrate(voicePeers[id], bitrate);
-    });
-  }
-  /* OpusのDTX（無音時にパケットを送らない）を有効化する。
-     offer/answer の opus fmtp に usedtx=1 を入れて相手へ
-     伝え合うことで、話していない人の送信がほぼ止まる。
-     fmtp が無いSDPには rtpmap の直後に追加する。 */
-  function enableOpusDtx(sdp){
-    if(typeof sdp !== "string" || !sdp) return sdp;
-    var lines = sdp.split(/\r\n|\n/);
-    var opusPayloads = {};
-    lines.forEach(function(line){
-      var m = line.match(/^a=rtpmap:(\d+)\s+opus\/48000(?:\/\d+)?\s*$/i);
-      if(m) opusPayloads[m[1]] = true;
-    });
-    if(!Object.keys(opusPayloads).length) return sdp;
-    var seenFmtp = {};
-    var out = [];
-    lines.forEach(function(line){
-      var fmtp = line.match(/^a=fmtp:(\d+)(?:\s+(.*))?$/);
-      if(fmtp && opusPayloads[fmtp[1]]){
-        seenFmtp[fmtp[1]] = true;
-        var params = (fmtp[2] || "").split(";")
-          .map(function(param){ return param.trim(); })
-          .filter(function(param){
-            return param && !/^usedtx\s*=/i.test(param);
-          });
-        params.push("usedtx=1");
-        out.push("a=fmtp:" + fmtp[1] + " " + params.join(";"));
-        return;
+    streamParticipants = Array.isArray(list) ? list : [];
+    var seen = {};
+    streamParticipants.forEach(function(p){
+      if(!p || p.isLocalParticipant) return;
+      var key = String(p.sessionId || p.userId || "");
+      if(!key) return;
+      seen[key] = true;
+      var peer = voicePeers[key];
+      if(!peer){
+        peer = {
+          id:key, nickname:"", audio:takeVoiceAudio(),
+          hasTrack:false, speaking:false, playBlocked:false,
+          playRetryCount:0, playRetryTimer:null, closed:false
+        };
+        voicePeers[key] = peer;
+        peer.audio.onplaying = function(){ updateVoiceUi(); };
+        peer.audio.onpause = function(){ updateVoiceUi(); };
       }
-      out.push(line);
-    });
-    Object.keys(opusPayloads).forEach(function(pt){
-      if(seenFmtp[pt]) return;
-      for(var i = 0; i < out.length; i++){
-        var m = out[i].match(/^a=rtpmap:(\d+)\s+opus\/48000(?:\/\d+)?\s*$/i);
-        if(m && m[1] === pt){
-          out.splice(i + 1, 0, "a=fmtp:" + pt + " usedtx=1");
-          break;
+      peer.nickname = (typeof p.name === "string" && p.name)
+        ? p.name : String(p.userId || key);
+      peer.speaking = p.isSpeaking === true;
+      if(p.audioStream){
+        peer.hasTrack = true;
+        if(peer.audio.srcObject !== p.audioStream){
+          peer.audio.srcObject = p.audioStream;
+          peer.playRetryCount = 0;
+          playPeerAudio(peer);
+        }else if(peer.audio.paused && !peer.playBlocked){
+          playPeerAudio(peer);
+        }
+      }else{
+        peer.hasTrack = false;
+        peer.playBlocked = false;
+        if(peer.audio.srcObject){
+          try{ peer.audio.pause(); }catch(e){}
+          peer.audio.srcObject = null;
         }
       }
     });
-    return out.join("\r\n");
+    Object.keys(voicePeers).forEach(function(id){
+      if(!seen[id]) closeVoicePeer(id);
+    });
+    updateVoiceUi();
   }
-  /* 相手1人分の接続状態。どこで止まっているか（応答待ちか、
-     ICE接続中か、つながったのに再生が止まっているか）を
-     そのまま画面に出す。 */
+  /* 相手1人分の状態表示 */
   function peerVoiceState(peer){
-    var pc = peer.pc;
-    var ice = pc.iceConnectionState;
-    var conn = pc.connectionState;
-    if(peer.playBlocked && (ice === "connected" || ice === "completed" ||
-       conn === "connected")){
+    if(peer.playBlocked && peer.hasTrack){
       return {key:"ng", label:"接続済み・再生ブロック中（画面をタップ）"};
     }
-    if(ice === "connected" || ice === "completed" || conn === "connected"){
-      if(!peer.hasTrack) return {key:"wait", label:"接続済み・音声待ち"};
+    if(peer.hasTrack){
       if(peer.audio && peer.audio.paused){
         return {key:"wait", label:"接続済み・再生待ち"};
       }
-      return {key:"ok", label:"接続済み・音声再生中"};
+      return {key:"ok",
+        label:peer.speaking ? "話し中" : "接続済み・音声再生中"};
     }
-    if(peer.statsStalled){
-      return {key:"wait", label:"音声が止まっています・再接続中…"};
-    }
-    if(ice === "failed" || conn === "failed"){
-      return {key:"ng", label:"接続失敗・再接続中…"};
-    }
-    if(ice === "disconnected" || conn === "disconnected"){
-      return {key:"wait", label:"切断・再接続中…"};
-    }
-    if(peer.restartCount > 0 &&
-       (ice === "checking" || ice === "connecting" ||
-        conn === "connecting" || ice === "new")){
-      return {key:"wait", label:"再接続中…"};
-    }
-    if(pc.signalingState === "have-local-offer"){
-      return {key:"wait", label:peer.restartCount > 0
-        ? "再接続中・相手の応答待ち…" : "相手の応答待ち"};
-    }
-    if(pc.signalingState === "have-remote-offer"){
-      return {key:"wait", label:"応答中"};
-    }
-    if(!pc.remoteDescription && !isVoiceOfferer(peer.id)){
-      return {key:"wait", label:"相手からの接続待ち"};
-    }
-    return {key:"wait", label:"接続中"};
+    return {key:"wait", label:"接続済み・音声待ち（マイクOFFかも）"};
   }
   function renderVoicePeers(){
     if(!voicePeersEl) return;
@@ -21173,20 +21104,12 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       key:voiceMuted ? "ng" : "ok",
       label:voiceMuted ? "ミュート中" : "マイクON"
     }];
-    var seen = {};
     Object.keys(voicePeers).forEach(function(id){
       var peer = voicePeers[id];
-      seen[id] = true;
       var state = peerVoiceState(peer);
       rows.push({
         name:peer.nickname || id, key:state.key, label:state.label
       });
-    });
-    /* presence では参加中なのにまだ接続を作れていない相手 */
-    if(onlineUsers) onlineUsers.forEach(function(u){
-      if(u.voice && !u.mine && u.id && !seen[u.id]){
-        rows.push({name:u.nickname, key:"wait", label:"接続中"});
-      }
     });
     if(rows.length === 1){
       rows.push({name:"相手待ち", key:"wait",
@@ -21242,30 +21165,17 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     }else if(!session){
       text = "ログインするとボイチャに参加できます。";
     }else if(voiceJoining){
-      text = "マイクを確認しています…";
+      text = "ボイチャに接続しています…";
     }else if(voiceJoined){
       var peerIds = Object.keys(voicePeers);
       var okCount = peerIds.filter(function(id){
         return peerVoiceState(voicePeers[id]).key === "ok";
       }).length;
-      var reconnecting = peerIds.filter(function(id){
-        var peer = voicePeers[id];
-        var st = peerVoiceState(peer);
-        return st.key !== "ok" &&
-          (peer.restartCount > 0 || peer.statsStalled ||
-           peer.pc.iceConnectionState === "disconnected" ||
-           peer.pc.iceConnectionState === "failed" ||
-           peer.pc.connectionState === "disconnected" ||
-           peer.pc.connectionState === "failed");
-      }).length;
       text = "ボイチャ参加中・" + voiceCount() + "人" +
         (voiceMuted ? "（ミュート中）" : "") +
         "・最小化しても通話は続きます" +
-        (!wsIsOpen() ? "（サーバー再接続待ち…音声はそのまま）"
-          : reconnecting ? "・" + reconnecting + "人と再接続中…"
-          : peerIds.length && okCount === peerIds.length
-            ? "・全員と接続済み"
-            : peerIds.length ? "・接続できていない相手がいます" : "");
+        (peerIds.length && okCount === peerIds.length
+          ? "・全員と接続済み" : "");
     }else if(voiceCount() > 0){
       text = "ボイチャに" + voiceCount() +
         "人参加中。参加するまで音声は聞こえません。";
@@ -21342,20 +21252,10 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     if(!peer) return;
     delete voicePeers[peerId];
     peer.closed = true;
-    dropQueuedSignals(peerId);
     if(peer.playRetryTimer){
       clearTimeout(peer.playRetryTimer);
       peer.playRetryTimer = null;
     }
-    if(peer.restartTimer){
-      clearTimeout(peer.restartTimer);
-      peer.restartTimer = null;
-    }
-    var pc = peer.pc;
-    pc.onicecandidate = pc.ontrack = null;
-    pc.oniceconnectionstatechange = pc.onconnectionstatechange = null;
-    pc.onsignalingstatechange = null;
-    try{ pc.close(); }catch(e){}
     if(peer.audio){
       var audio = peer.audio;
       peer.audio = null;
@@ -21367,608 +21267,41 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
         audio.parentNode.removeChild(audio);
       }
     }
-    /* 人数が減ったら残りの接続の上限も戻す */
-    refreshVoiceBitrates();
   }
   function closeAllVoicePeers(){
     Object.keys(voicePeers).forEach(function(id){ closeVoicePeer(id); });
   }
-  function onPeerConnState(peer){
-    if(peer.closed || voicePeers[peer.id] !== peer) return;
-    var pc = peer.pc;
-    var ice = pc.iceConnectionState;
-    var conn = pc.connectionState;
-    peer.stateAt = Date.now();
-    if(ice === "connected" || ice === "completed" || conn === "connected"){
-      peer.disconnectedAt = 0;
-      peer.restartCount = 0;
-      peer.statsBytes = null;
-      peer.statsStalledSince = 0;
-      peer.statsStalled = false;
-      peer.awaitingPongAt = 0;
-      if(peer.audio && peer.audio.srcObject && peer.audio.paused){
-        playPeerAudio(peer);
-      }
-    }else if(ice === "failed" || conn === "failed"){
-      /* offer する側が先に ICE restart し、相手側は少し待つ
-         （両側同時の再 offer 衝突を減らす）。直らなければ
-         見張りが両側から立て直す。 */
-      if(!peer.restartTimer){
-        peer.restartTimer = setTimeout(function(){
-          peer.restartTimer = null;
-          if(peer.closed || voicePeers[peer.id] !== peer) return;
-          var i2 = peer.pc.iceConnectionState;
-          var c2 = peer.pc.connectionState;
-          if(i2 === "failed" || c2 === "failed") restartVoicePeer(peer);
-        }, isVoiceOfferer(peer.id) ? 600 : 3000);
-      }
-    }else if(ice === "disconnected" || conn === "disconnected"){
-      if(!peer.disconnectedAt) peer.disconnectedAt = Date.now();
+  /* Stream の通話とクライアントを確実に片付ける。
+     参加処理の途中（キャンセル・失敗）でも呼べる。
+     既に別の参加が始まっている場合は、古い接続だけを
+     離れて今の参加には触らない。 */
+  function teardownStream(client, call, sub){
+    if(sub){
+      try{ sub.unsubscribe(); }catch(e){}
     }
-    if(conn === "closed"){
-      closeVoicePeer(peer.id);
-      /* まだ参加中なら presence 同期で作り直す */
-      scheduleVoiceSync();
+    var isCurrent = (!call || streamCall === call) &&
+      (!client || streamClient === client);
+    if(isCurrent){
+      if(streamSub === sub) streamSub = null;
+      if(streamCall === call) streamCall = null;
+      if(streamClient === client) streamClient = null;
+      streamParticipants = [];
+      closeAllVoicePeers();
     }
-    updateVoiceUi();
-  }
-  function createVoicePeer(peerId, nickname){
-    peerId = String(peerId);
-    if(voicePeers[peerId]) return voicePeers[peerId];
-    if(!voiceIsActive()) return null;
-    var pc;
-    try{
-      pc = new RTCPeerConnection({
-        iceServers:[
-          /* STUNは複数用意する。1つが落ちていても・回線に
-             塞がれていても、別の経路で候補を作れるように。 */
-          {urls:["stun:stun.l.google.com:19302",
-                 "stun:stun1.l.google.com:19302",
-                 "stun:stun2.l.google.com:19302",
-                 "stun:stun3.l.google.com:19302",
-                 "stun:stun4.l.google.com:19302",
-                 "stun:stun.cloudflare.com:3478"]},
-          /* STUNだけではつながらない回線（対称NAT・厳しい
-             ファイアウォール）向けの無料TURN。直接つながる
-             相手とは今まで通り直接通信になる。UDPが塞がれた
-             回線向けに 80/443 のTCPも入れる。 */
-          {urls:["turn:openrelay.metered.ca:80",
-                 "turn:openrelay.metered.ca:443",
-                 "turn:openrelay.metered.ca:80?transport=tcp",
-                 "turn:openrelay.metered.ca:443?transport=tcp"],
-           username:"openrelayproject",
-           credential:"openrelayproject"}
-        ],
-        iceCandidatePoolSize:4
-      });
-    }catch(e){ return null; }
-    var audio = takeVoiceAudio();
-    var now = Date.now();
-    var peer = {
-      id:peerId, nickname:nickname || "", pc:pc, audio:audio,
-      pendingIce:[], offering:false, closed:false,
-      createdAt:now, stateAt:now, disconnectedAt:0,
-      restartCount:0, lastRestartAt:0, restartTimer:null,
-      offerSeq:0, offerAt:0, remoteSeq:null, lastLocalSeq:null,
-      /* seq は両側が独立に振るので、送信者ごとに一意にする
-         （単なる連番だと相手の offer と番号が衝突する） */
-      offerNonce:Math.random().toString(36).slice(2) + "-" +
-        Date.now().toString(36),
-      currentOfferSeq:null,
-      lastForceOfferAt:0, chain:Promise.resolve(),
-      hasTrack:false, playBlocked:false, playRetryCount:0,
-      playRetryTimer:null, lastPlayTryAt:0,
-      /* シグナリング再送用：最後に送った offer/answer と
-         ICE候補を覚えておき、応答・接続が来なければ送り直す */
-      lastOffer:null, lastOfferResendAt:0,
-      lastAnswer:null, lastAnswerResendAt:0,
-      sentIce:[], lastIceResendAt:0,
-      /* getStats による無音・停止検知用 */
-      statsBytes:null, statsCheckAt:0,
-      statsStalledSince:0, statsStalled:false,
-      missingSince:0, awaitingPongAt:0,
-      /* presence で参加中と確認できた相手か。確認済みの相手が
-         presence から消えたら退出とみなしてすぐ切る */
-      seenInPresence:!!(onlineUsers && onlineUsers.some(function(u){
-        return u.id === peerId && u.voice;
-      }))
-    };
-    voicePeers[peerId] = peer;
-    audio.onplaying = function(){ updateVoiceUi(); };
-    audio.onpause = function(){ updateVoiceUi(); };
-    localStream.getAudioTracks().forEach(function(track){
-      pc.addTrack(track, localStream);
-    });
-    /* 新しい相手が増えた分、既存接続も含めて人数に応じた
-       送信ビットレート上限を適用し直す */
-    refreshVoiceBitrates();
-    pc.onicecandidate = function(e){
-      if(!e.candidate) return;
-      var candidate = null;
-      try{
-        candidate = e.candidate.toJSON ? e.candidate.toJSON() : {
-          candidate:e.candidate.candidate,
-          sdpMid:e.candidate.sdpMid,
-          sdpMLineIndex:e.candidate.sdpMLineIndex
-        };
-      }catch(err){}
-      if(candidate){
-        var key = candidate.candidate || "";
-        var known = peer.sentIce.some(function(c){
-          return (c.candidate || "") === key;
-        });
-        if(!known && peer.sentIce.length < 60){
-          peer.sentIce.push(candidate);
-        }
-        peer.lastIceResendAt = Date.now();
-        sendSignal(peerId, {kind:"ice", candidate:candidate,
-          seq:peer.lastLocalSeq});
-      }
-    };
-    pc.ontrack = function(e){
-      if(peer.closed || voicePeers[peer.id] !== peer ||
-         !voiceIsActive()) return;
-      peer.hasTrack = true;
-      peer.playRetryCount = 0;
-      if(e.track){
-        e.track.onunmute = function(){ playPeerAudio(peer); };
-        e.track.onmute = function(){ updateVoiceUi(); };
-        e.track.onended = function(){
-          peer.hasTrack = false;
-          updateVoiceUi();
-        };
-      }
-      if(e.streams && e.streams[0]){
-        if(audio.srcObject !== e.streams[0]) audio.srcObject = e.streams[0];
-      }else{
-        if(!audio.srcObject) audio.srcObject = new MediaStream();
-        try{ audio.srcObject.addTrack(e.track); }catch(err){}
-      }
-      playPeerAudio(peer);
-      updateVoiceUi();
-    };
-    pc.oniceconnectionstatechange = function(){ onPeerConnState(peer); };
-    pc.onconnectionstatechange = function(){ onPeerConnState(peer); };
-    pc.onsignalingstatechange = function(){ updateVoiceUi(); };
-    return peer;
-  }
-  /* offer を送る。force のときは offer 担当でなくても送る
-     （相手の offer が届かない・応答が返らないときの立て直し用。
-     同時 offer になったら受ける側が rollback して受ける）。
-     seq は古い offer への answer を弾くための通し番号。 */
-  function makeVoiceOffer(peer, iceRestart, force){
-    if(!peer || peer.closed || peer.offering || !voiceIsActive()) return;
-    if(voicePeers[peer.id] !== peer) return;
-    if(!force && !isVoiceOfferer(peer.id)) return;
-    var pc = peer.pc;
-    if(pc.signalingState === "have-remote-offer") return;
-    peer.offering = true;
-    peer.sentIce = [];
-    var chain = Promise.resolve();
-    if(pc.signalingState === "have-local-offer"){
-      /* 応答が来なかった古い offer を取り下げて出し直す */
-      chain = pc.setLocalDescription({type:"rollback"})
-        .catch(function(){});
+    var left = Promise.resolve();
+    if(call){
+      try{ left = Promise.resolve(call.leave()); }catch(e){}
     }
-    chain.then(function(){
-      if(peer.closed || voicePeers[peer.id] !== peer) return null;
-      return pc.createOffer(iceRestart ? {iceRestart:true} : undefined);
-    }).then(function(offer){
-      if(!offer || peer.closed || voicePeers[peer.id] !== peer) return null;
-      return pc.setLocalDescription({
-        type:offer.type, sdp:enableOpusDtx(offer.sdp)
-      });
-    }).then(function(){
-      if(peer.closed || voicePeers[peer.id] !== peer) return;
-      if(pc.localDescription){
-        peer.offerSeq++;
-        peer.currentOfferSeq = peer.offerNonce + "-" + peer.offerSeq;
-        peer.offerAt = Date.now();
-        peer.stateAt = Date.now();
-        peer.lastLocalSeq = peer.currentOfferSeq;
-        /* 前の試行で送れずに残った offer/answer は捨てる
-           （ICE候補は dropQueuedSignals が残す） */
-        dropQueuedSignals(peer.id);
-        peer.lastOffer = {sdp:pc.localDescription.sdp,
-          seq:peer.currentOfferSeq, at:Date.now()};
-        peer.lastOfferResendAt = Date.now();
-        sendSignal(peer.id, {kind:"offer",
-          sdp:pc.localDescription.sdp, seq:peer.currentOfferSeq});
-      }
-    }).catch(function(){}).then(function(){
-      peer.offering = false;
-      updateVoiceUi();
-    });
-  }
-  /* 接続が失敗・停滞した相手を立て直す。ICE restart を
-     繰り返しても直らなければ接続自体を作り直す。 */
-  function restartVoicePeer(peer){
-    if(!peer || peer.closed || peer.offering || !voiceIsActive()) return;
-    if(voicePeers[peer.id] !== peer) return;
-    var now = Date.now();
-    if(now - peer.lastRestartAt < 4000) return;
-    peer.lastRestartAt = now;
-    peer.restartCount++;
-    peer.stateAt = now;
-    peer.disconnectedAt = 0;
-    peer.statsBytes = null;
-    peer.statsStalledSince = 0;
-    peer.statsStalled = false;
-    peer.awaitingPongAt = 0;
-    if(peer.restartCount >= 3){
-      var nickname = peer.nickname;
-      closeVoicePeer(peer.id);
-      var fresh = createVoicePeer(peer.id, nickname);
-      if(fresh){
-        fresh.seenInPresence = true;
-        fresh.lastRestartAt = now;
-        makeVoiceOffer(fresh, false, true);
-      }
-    }else{
-      makeVoiceOffer(peer, true, true);
-    }
-    updateVoiceUi();
-  }
-  function flushPendingIce(peer){
-    var queued = peer.pendingIce;
-    peer.pendingIce = [];
-    queued.forEach(function(item){
-      /* seq がずれていても捨てない。候補の発行タイミング次第で
-         seq が古い・未設定になることがあり、それで捨てると
-         つながるはずの相手とつながらなくなる。本当に古い世代の
-         候補は ufrag 不一致で addIceCandidate が弾く。 */
-      peer.pc.addIceCandidate(item.candidate).catch(function(){});
-    });
-  }
-  function processVoiceSignal(peer, data){
-    if(peer.closed || voicePeers[peer.id] !== peer || !voiceIsActive()){
-      return Promise.resolve();
-    }
-    var pc = peer.pc;
-    if(data.kind === "offer" && typeof data.sdp === "string"){
-      /* 同じ offer が再送されてきたら answer を送り直す
-         （answer が相手に届かなかった場合の救済） */
-      if(data.seq != null && peer.remoteSeq === data.seq &&
-         pc.remoteDescription && pc.localDescription &&
-         pc.signalingState === "stable"){
-        peer.lastAnswer = {sdp:pc.localDescription.sdp,
-          seq:data.seq, at:Date.now()};
-        peer.lastAnswerResendAt = Date.now();
-        sendSignal(peer.id, {kind:"answer",
-          sdp:pc.localDescription.sdp, seq:data.seq});
-        return Promise.resolve();
-      }
-      var attempt = function(retried){
-        var chain = Promise.resolve();
-        if(pc.signalingState === "have-local-offer"){
-          /* 同時 offer の衝突時は自分の offer を取り下げて受ける */
-          chain = pc.setLocalDescription({type:"rollback"})
-            .catch(function(){});
-        }
-        peer.sentIce = [];
-        return chain.then(function(){
-          return pc.setRemoteDescription({type:"offer", sdp:data.sdp});
-        }).then(function(){
-          peer.remoteSeq = (data.seq != null ? data.seq : null);
-          peer.stateAt = Date.now();
-          flushPendingIce(peer);
-          return pc.createAnswer();
-        }).then(function(answer){
-          return pc.setLocalDescription({
-            type:answer.type, sdp:enableOpusDtx(answer.sdp)
-          });
-        }).then(function(){
-          if(!peer.closed && pc.localDescription){
-            peer.lastLocalSeq = (data.seq != null ? data.seq : null);
-            dropQueuedSignals(peer.id);
-            peer.lastAnswer = {sdp:pc.localDescription.sdp,
-              seq:data.seq, at:Date.now()};
-            peer.lastAnswerResendAt = Date.now();
-            sendSignal(peer.id, {kind:"answer",
-              sdp:pc.localDescription.sdp, seq:data.seq});
+    left.catch(function(){}).then(function(){
+      if(client){
+        try{
+          var done = client.disconnectUser();
+          if(done && typeof done.catch === "function"){
+            done.catch(function(){});
           }
-          updateVoiceUi();
-        }).catch(function(err){
-          if(!retried && !peer.closed &&
-             voicePeers[peer.id] === peer){
-            return pc.setLocalDescription({type:"rollback"})
-              .catch(function(){})
-              .then(function(){ return attempt(true); });
-          }
-          updateVoiceUi();
-        });
-      };
-      return attempt(false);
-    }
-    if(data.kind === "answer" && typeof data.sdp === "string"){
-      /* 古い offer への answer は今の接続と合わないので弾く */
-      if(data.seq != null && peer.currentOfferSeq &&
-         data.seq !== peer.currentOfferSeq){
-        return Promise.resolve();
-      }
-      if(pc.signalingState !== "have-local-offer"){
-        return Promise.resolve();
-      }
-      return pc.setRemoteDescription({type:"answer", sdp:data.sdp})
-        .then(function(){
-          peer.remoteSeq = (data.seq != null ? data.seq : null);
-          peer.stateAt = Date.now();
-          flushPendingIce(peer);
-          updateVoiceUi();
-        }).catch(function(){ updateVoiceUi(); });
-    }
-    if(data.kind === "ice" && data.candidate){
-      var item = {candidate:data.candidate,
-        seq:(data.seq != null ? data.seq : null)};
-      if(pc.remoteDescription){
-        return pc.addIceCandidate(item.candidate)
-          .catch(function(){});
-      }
-      if(peer.pendingIce.length < 100) peer.pendingIce.push(item);
-      return Promise.resolve();
-    }
-    return Promise.resolve();
-  }
-  function handleVoiceSignal(from, fromNickname, data){
-    if(from == null || from === "") return;
-    from = String(from);
-    var session = getSession();
-    if(!session || from === String(session.id)) return;
-    if(!data || typeof data.kind !== "string") return;
-    if(!voiceIsActive()){
-      /* 参加していない状態で届いた signal は接続を作らず無視。
-         例外は「ボイチャ参加」を押した直後のマイク許可待ち
-         だけで、その分も参加完了後にしか処理しない */
-      if(voiceJoining && voicePendingSignals.length < 100){
-        voicePendingSignals.push({from:from,
-          fromNickname:fromNickname, data:data, at:Date.now()});
-      }
-      return;
-    }
-    var peer = voicePeers[from];
-    if(data.kind === "ping"){
-      /* 相手は接続が残っていると思っている。こちらに無ければ
-         offer し直してもらい、あれば pong で知らせる。 */
-      if(peer && !peer.closed){
-        sendSignal(from, {kind:"pong"});
-      }else{
-        sendSignal(from, {kind:"need-offer"});
-      }
-      return;
-    }
-    if(data.kind === "pong"){
-      if(peer) peer.awaitingPongAt = 0;
-      return;
-    }
-    if(data.kind === "need-offer"){
-      if(peer && !peer.closed) restartVoicePeer(peer);
-      return;
-    }
-    if(!peer){
-      if(data.kind === "answer") return;
-      peer = createVoicePeer(from, fromNickname);
-      if(!peer) return;
-    }
-    if(fromNickname) peer.nickname = fromNickname;
-    /* offer/answer/ICE を相手ごとに直列処理する。並行に
-       setRemoteDescription すると状態エラーで止まるため。 */
-    peer.chain = peer.chain.then(function(){
-      return processVoiceSignal(peer, data);
-    }).catch(function(){});
-  }
-  function scheduleVoiceSync(){
-    if(voiceSyncTimer) return;
-    voiceSyncTimer = setTimeout(function(){
-      voiceSyncTimer = null;
-      syncVoicePeers();
-    }, 2500);
-  }
-  /* presence のボイチャ参加者と接続を合わせる */
-  function syncVoicePeers(){
-    if(!voiceIsActive() || !onlineUsers) return;
-    var desired = {};
-    onlineUsers.forEach(function(u){
-      if(u.voice && !u.mine && u.id) desired[u.id] = u;
-    });
-    Object.keys(voicePeers).forEach(function(id){
-      var existing = voicePeers[id];
-      if(desired[id]){ existing.missingSince = 0; return; }
-      /* presence は一瞬欠けることがある（相手の再接続など）。
-         すぐ切ると音声まで途切れるので、6秒続けて欠けたら
-         退出として切る。相手が本当に退出していれば、その側で
-         送信が止まっているので音は鳴り続けない。 */
-      if(!existing.missingSince) existing.missingSince = Date.now();
-      if(Date.now() - existing.missingSince < 6000) scheduleVoiceSync();
-      else closeVoicePeer(id);
-    });
-    Object.keys(desired).forEach(function(id){
-      var peer = voicePeers[id];
-      if(peer && peer.pc.connectionState === "closed"){
-        closeVoicePeer(id);
-        peer = null;
-      }
-      if(!peer) peer = createVoicePeer(id, desired[id].nickname);
-      if(!peer) return;
-      peer.seenInPresence = true;
-      peer.nickname = desired[id].nickname;
-      if(isVoiceOfferer(id) && !peer.pc.remoteDescription &&
-         peer.pc.signalingState === "stable"){
-        makeVoiceOffer(peer, false, false);
+        }catch(e){}
       }
     });
-    /* presence 上の人数が変わっていたら既存接続にも反映する */
-    refreshVoiceBitrates();
-    updateVoiceUi();
-  }
-  /* 参加中は数秒ごとに見張り、止まっている接続を立て直す。
-     offer/answer/ICE の取りこぼしや回線の一時的な切断で
-     「参加中なのに声が聞こえない」まま固定されるのを防ぐ。 */
-  /* getStats で受信バイトの増加を見張る。transport /
-     candidate-pair のバイト数は無音時も RTCP や ICE の
-     consent チェックで増え続けるので、30秒まったく増え
-     なければ経路が死んでいると判断して再接続する。
-     （inbound-rtp だけしか取れない環境では、DTX の無音と
-     区別できないので停止判定には使わない。） */
-  function checkPeerStats(peer, now){
-    if(now - peer.statsCheckAt < 5000) return;
-    if(!peer.pc.getStats) return;
-    peer.statsCheckAt = now;
-    peer.pc.getStats().then(function(report){
-      if(peer.closed || voicePeers[peer.id] !== peer ||
-         !voiceIsActive()) return;
-      var bytes = 0, hasTransport = false;
-      report.forEach(function(st){
-        if(st.type === "transport" &&
-           typeof st.bytesReceived === "number"){
-          bytes += st.bytesReceived;
-          hasTransport = true;
-        }else if(st.type === "candidate-pair" &&
-                 (st.nominated || st.selected) &&
-                 typeof st.bytesReceived === "number"){
-          bytes += st.bytesReceived;
-          hasTransport = true;
-        }
-      });
-      if(!hasTransport) return;
-      var at = Date.now();
-      if(peer.statsBytes == null || bytes > peer.statsBytes){
-        peer.statsBytes = bytes;
-        peer.statsStalledSince = 0;
-        if(peer.statsStalled){
-          peer.statsStalled = false;
-          updateVoiceUi();
-        }
-        return;
-      }
-      if(!peer.statsStalledSince) peer.statsStalledSince = at;
-      if(at - peer.statsStalledSince >= 30000){
-        peer.statsStalled = true;
-        peer.statsBytes = null;
-        peer.statsStalledSince = 0;
-        updateVoiceUi();
-        restartVoicePeer(peer);
-      }
-    }).catch(function(){});
-  }
-  function voiceWatchTick(){
-    if(!voiceIsActive()){
-      stopVoiceWatchdog();
-      return;
-    }
-    syncVoicePeers();
-    var now = Date.now();
-    Object.keys(voicePeers).forEach(function(id){
-      var peer = voicePeers[id];
-      if(!peer || peer.closed) return;
-      var pc = peer.pc;
-      var ice = pc.iceConnectionState;
-      var conn = pc.connectionState;
-      var connected = ice === "connected" || ice === "completed" ||
-        conn === "connected";
-      if(conn === "closed" || ice === "closed"){
-        closeVoicePeer(id);
-        scheduleVoiceSync();
-        return;
-      }
-      if(peer.awaitingPongAt && wsIsOpen() &&
-         now - peer.awaitingPongAt > 5000){
-        /* WS再接続後に相手から pong が返らない＝相手側の
-           接続はもう無い。こちらから張り直す。 */
-        peer.awaitingPongAt = 0;
-        restartVoicePeer(peer);
-        return;
-      }
-      if(connected){
-        if(peer.audio && peer.audio.srcObject && peer.audio.paused &&
-           now - peer.lastPlayTryAt > 4000){
-          playPeerAudio(peer);
-        }
-        if(!peer.hasTrack && now - peer.stateAt > 12000){
-          restartVoicePeer(peer);
-          return;
-        }
-        checkPeerStats(peer, now);
-        return;
-      }
-      if(ice === "failed" || conn === "failed"){
-        if(!peer.restartTimer) restartVoicePeer(peer);
-        return;
-      }
-      if(ice === "disconnected" || conn === "disconnected"){
-        /* disconnected は一時的な回線の揺れで戻ることが多い。
-           10秒続いたら ICE restart で立て直す。 */
-        if(!peer.disconnectedAt) peer.disconnectedAt = now;
-        else if(now - peer.disconnectedAt > 10000) restartVoicePeer(peer);
-        return;
-      }
-      if(pc.signalingState === "have-local-offer" && peer.offerAt &&
-         now - peer.offerAt > 4000){
-        if(now - peer.offerAt > 12000){
-          /* 再送しても answer が来ないので ICE restart で
-             offer を出し直す */
-          makeVoiceOffer(peer, true, true);
-        }else if(peer.lastOffer &&
-                 now - peer.lastOfferResendAt > 4000){
-          /* まず同じ offer を送り直す（相手が受け取れていれば
-             answer を送り直してくれる） */
-          peer.lastOfferResendAt = now;
-          sendSignal(peer.id, {kind:"offer",
-            sdp:peer.lastOffer.sdp, seq:peer.lastOffer.seq});
-        }
-        return;
-      }
-      if(pc.signalingState === "stable" && pc.remoteDescription &&
-         peer.lastAnswer && now - peer.lastAnswerResendAt > 6000 &&
-         (ice === "checking" || ice === "new" ||
-          conn === "connecting" || conn === "new")){
-        /* answer や候補を取りこぼした相手のために送り直す */
-        peer.lastAnswerResendAt = now;
-        sendSignal(peer.id, {kind:"answer",
-          sdp:peer.lastAnswer.sdp, seq:peer.lastAnswer.seq});
-        peer.sentIce.forEach(function(candidate){
-          sendSignal(peer.id, {kind:"ice", candidate:candidate,
-            seq:peer.lastLocalSeq});
-        });
-        peer.lastIceResendAt = now;
-        return;
-      }
-      if(peer.sentIce.length && pc.remoteDescription &&
-         now - peer.lastIceResendAt > 8000 &&
-         (ice === "checking" || ice === "new")){
-        /* ICE候補の取りこぼし対策に候補を送り直す
-           （重複は相手側で無害に弾かれる） */
-        peer.lastIceResendAt = now;
-        peer.sentIce.forEach(function(candidate){
-          sendSignal(peer.id, {kind:"ice", candidate:candidate,
-            seq:peer.lastLocalSeq});
-        });
-        return;
-      }
-      if(!pc.remoteDescription && pc.signalingState === "stable" &&
-         now - peer.createdAt > 12000 &&
-         now - peer.lastForceOfferAt > 12000){
-        /* 相手からの offer がいつまでも来ない場合は
-           こちらから offer して立て直す */
-        peer.lastForceOfferAt = now;
-        makeVoiceOffer(peer, false, true);
-        return;
-      }
-      if((ice === "checking" || ice === "connecting" ||
-          conn === "connecting") && now - peer.stateAt > 18000){
-        restartVoicePeer(peer);
-      }
-    });
-    updateVoiceUi();
-  }
-  function startVoiceWatchdog(){
-    if(voiceWatchTimer) return;
-    voiceWatchTimer = setInterval(voiceWatchTick, 3000);
-  }
-  function stopVoiceWatchdog(){
-    if(voiceWatchTimer){
-      clearInterval(voiceWatchTimer);
-      voiceWatchTimer = null;
-    }
   }
   function micErrorMessage(err){
     var name = err && err.name ? err.name : "";
@@ -21982,6 +21315,23 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       return "マイクを使えませんでした。ほかのアプリがマイクを使っていないか確認してください。";
     }
     return "マイクを取得できませんでした。もう一度試してください。";
+  }
+  function voiceJoinErrorMessage(err){
+    var name = err && err.name ? err.name : "";
+    if(name === "NotAllowedError" || name === "SecurityError" ||
+       name === "NotFoundError" || name === "OverconstrainedError" ||
+       name === "NotReadableError" || name === "AbortError"){
+      return micErrorMessage(err);
+    }
+    if(err && err.status === 401){
+      return "ログインの有効期限が切れています。アカウントから再ログインしてください。";
+    }
+    if(err && typeof err.message === "string" && err.message &&
+       !/failed to fetch|networkerror|load failed/i.test(err.message)){
+      return "ボイチャに参加できませんでした（" +
+        err.message.slice(0, 120) + "）。もう一度試してください。";
+    }
+    return "ボイチャに参加できませんでした。通信環境を確認して、もう一度試してください。";
   }
   function joinVoice(){
     if(voiceJoined || voiceJoining) return;
@@ -22009,79 +21359,88 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     var room = currentRoom;
     var sid = session.id;
     updateVoiceUi(session);
-    navigator.mediaDevices.getUserMedia({
-      audio:{
-        echoCancellation:true,
-        noiseSuppression:true,
-        autoGainControl:true,
-        channelCount:1,
-        sampleRate:48000
-      },
-      video:false
-    }).then(function(stream){
+    var client = null, call = null, sub = null;
+    function stale(){
       var now = getSession();
-      /* 最小化したままマイク許可が終わっても参加を完了させる
-         （部屋・セッションが変わったときだけ取り消す） */
-      if(gen !== voiceGen || room !== currentRoom ||
-         !now || now.id !== sid){
-        stream.getTracks().forEach(function(t){ t.stop(); });
-        if(gen === voiceGen){
-          voiceJoining = false;
-          voicePendingSignals = [];
-          stopAllVoiceAudio();
-          updateVoiceUi();
-        }
+      return gen !== voiceGen || room !== currentRoom ||
+        !now || now.id !== sid;
+    }
+    /* トークン取得と SDK 読み込みを並行して進め、通話に
+       参加してマイクだけ有効化する。途中でキャンセル・
+       部屋切り替え・ログアウトされたら作りかけの接続を
+       片付けて静かに戻り、失敗したらエラーを出して
+       未参加状態に戻す。最小化したまま接続が終わっても
+       参加は完了させる（通話バーで継続する）。 */
+    Promise.all([
+      apiFetch("/api/voice-token", {
+        headers:{"Authorization":"Bearer " + session.token}
+      }),
+      loadStreamSdk(),
+      streamRoomId(room)
+    ]).then(function(results){
+      var cred = results[0], sdk = results[1], callId = results[2];
+      if(stale()) return null;
+      if(!cred || !cred.apiKey || !cred.token || !cred.userId){
+        throw new Error("ボイチャの接続情報を取得できませんでした");
+      }
+      client = new sdk.StreamVideoClient({
+        apiKey:cred.apiKey,
+        token:cred.token,
+        user:{id:String(cred.userId),
+          name:(typeof cred.nickname === "string" && cred.nickname)
+            ? cred.nickname : session.nickname}
+      });
+      streamClient = client;
+      call = client.call("default", callId);
+      streamCall = call;
+      return call.join({create:true});
+    }).then(function(joined){
+      if(joined === null || stale()) return null;
+      /* カメラは有効化しない（音声だけ） */
+      return Promise.resolve(call.camera.disable())
+        .catch(function(){})
+        .then(function(){ return call.microphone.enable(); });
+    }).then(function(enabled){
+      if(enabled === null || stale()){
+        if(client || call || sub) teardownStream(client, call, sub);
         return;
       }
-      localStream = stream;
+      var now = getSession();
       voiceJoined = true;
       voiceJoining = false;
       voiceMuted = false;
       voiceRoom = room;
       voiceSessionId = sid;
-      stream.getAudioTracks().forEach(function(track){
-        track.onended = function(){
-          if(localStream !== stream) return;
-          leaveVoice(true);
-          voiceError = "マイクが切断されたので、ボイチャから退出しました。";
-          updateVoiceUi();
-        };
+      /* 相手の音声は参加完了後だけ鳴らす。participants$ は
+         購読直後に現在の参加者一覧を流してくれる。 */
+      sub = call.state.participants$.subscribe(function(list){
+        if(gen !== voiceGen) return;
+        syncStreamParticipants(list);
       });
+      streamSub = sub;
       markSelfVoice(true);
       sendVoiceState(true);
       if(!wsIsOpen()) ensureConnection(true);
       renderPresence(now);
-      syncVoicePeers();
-      flushVoiceSignalQueue();
-      startVoiceWatchdog();
-      /* マイク許可待ちの間に届いていた offer/ICE を処理する */
-      var pendingSignals = voicePendingSignals;
-      voicePendingSignals = [];
-      pendingSignals.forEach(function(item){
-        if(Date.now() - item.at < 30000){
-          handleVoiceSignal(item.from, item.fromNickname, item.data);
-        }
-      });
       updateVoiceUi(now);
     }).catch(function(err){
+      if(client || call || sub) teardownStream(client, call, sub);
       if(gen !== voiceGen) return;
       voiceJoining = false;
-      voicePendingSignals = [];
+      voiceJoined = false;
+      voiceMuted = false;
+      voiceRoom = null;
+      voiceSessionId = null;
+      markSelfVoice(false);
       stopAllVoiceAudio();
-      voiceError = micErrorMessage(err);
+      voiceError = voiceJoinErrorMessage(err);
       updateVoiceUi();
     });
   }
-  /* 退出・部屋切り替え・ログアウトで接続とマイクを確実に止める */
+  /* 退出・部屋切り替え・ログアウトで通話とマイクを確実に止める */
   function leaveVoice(notify){
     voiceGen++;
-    stopVoiceWatchdog();
-    voiceSignalQueue = [];
-    voicePendingSignals = [];
-    if(voiceSyncTimer){
-      clearTimeout(voiceSyncTimer);
-      voiceSyncTimer = null;
-    }
+    voiceMuteSeq++;
     var wasIn = voiceJoined || voiceJoining;
     if(notify && wasIn) sendVoiceState(false);
     voiceJoined = false;
@@ -22089,7 +21448,7 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     voiceMuted = false;
     voiceRoom = null;
     voiceSessionId = null;
-    closeAllVoicePeers();
+    teardownStream(streamClient, streamCall, streamSub);
     stopAllVoiceAudio();
     if(voiceAudioCtx && voiceAudioCtx.state === "running"){
       try{
@@ -22099,13 +21458,6 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
         }
       }catch(e){}
     }
-    if(localStream){
-      localStream.getTracks().forEach(function(t){
-        t.onended = null;
-        try{ t.stop(); }catch(e){}
-      });
-      localStream = null;
-    }
     if(wasIn){
       markSelfVoice(false);
       renderPresence();
@@ -22113,14 +21465,32 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     updateVoiceUi();
   }
   function toggleVoiceMute(){
-    if(!voiceJoined || !localStream) return;
+    if(!voiceJoined || !streamCall) return;
     unlockVoiceAudio();
-    voiceMuted = !voiceMuted;
-    localStream.getAudioTracks().forEach(function(track){
-      track.enabled = !voiceMuted;
-    });
+    var call = streamCall;
+    var target = !voiceMuted;
+    var seq = ++voiceMuteSeq;
+    voiceMuted = target;
     renderPresence();
     updateVoiceUi();
+    var result;
+    try{
+      result = target ? call.microphone.disable()
+        : call.microphone.enable();
+    }catch(err){
+      result = Promise.reject(err);
+    }
+    Promise.resolve(result).catch(function(err){
+      /* 失敗したら表示を戻す。連打・退出後の失敗は無視する */
+      if(seq !== voiceMuteSeq || streamCall !== call ||
+         !voiceJoined) return;
+      voiceMuted = !target;
+      voiceError = target
+        ? "ミュートに失敗しました。もう一度試してください。"
+        : micErrorMessage(err);
+      renderPresence();
+      updateVoiceUi();
+    });
   }
 
   function render(session, forceScroll){
@@ -22408,11 +21778,10 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
   }
   function disconnectWs(){
     /* 切れたらオンライン一覧は未受信に戻す（古い一覧を残さない）。
-       ボイチャの音声接続は切らない：音声は端末同士で直接
-       流れているので、シグナリング用WebSocketが一瞬切れた
-       だけで全員との音声まで切る必要はない。再接続後に
-       presence 同期と ping/pong で整合を取り直す。
-       部屋切り替え・ログアウト・退出では leaveVoice が止める。 */
+       ボイチャの音声は Stream 経由なので、チャットの
+       WebSocket が切れても通話は切らない。再接続後に
+       参加状態を伝え直す。部屋切り替え・ログアウト・
+       退出では leaveVoice が通話も止める。 */
     clearPresence();
     if(wsReconnectTimer){
       clearTimeout(wsReconnectTimer);
@@ -22468,9 +21837,6 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     if(data.type === "presence" && Array.isArray(data.online)){
       onlineUsers = normalizePresence(data.online, session);
       renderPresence(session);
-      syncVoicePeers();
-    }else if(data.type === "signal"){
-      handleVoiceSignal(data.from, data.fromNickname, data.data);
     }else if(data.type === "history" && Array.isArray(data.messages)){
       var next = data.messages.filter(validMessage);
       applyServerMessages(next, session, false, 0);
@@ -22560,20 +21926,10 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
       if(ws !== socket) return;
       wsReconnectDelay = 1000;
       /* 再接続したらボイチャ参加中であることを伝え直す。
-         presence が届き次第 syncVoicePeers がつなぎ直す。
-         未接続の間に作った offer/ICE もここで送る。 */
+         音声自体は Stream 経由なので、チャットの
+         WebSocket が切れても通話はそのまま続く。 */
       if(voiceIsActive()){
         sendVoiceState(true);
-        flushVoiceSignalQueue();
-        syncVoicePeers();
-        /* 切断中に相手が退出・張り直しをしていたら、こちらに
-           残った接続は宙に浮く。ping を送り、pong が返ら
-           なければ見張りが張り直す。 */
-        Object.keys(voicePeers).forEach(function(id){
-          var peer = voicePeers[id];
-          peer.awaitingPongAt = Date.now();
-          sendSignal(id, {kind:"ping"});
-        });
       }
       updateVoiceUi();
     };
@@ -23433,7 +22789,6 @@ apocryphal|信憑性の疑わしい|The story is probably ___.`,
     ensureConnection(true);
     if(voiceJoined || voiceJoining){
       resumeVoicePlayback();
-      syncVoicePeers();
     }
     pollOtherRooms();
     if(isChatLooking()) markRead();
