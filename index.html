@@ -1,25 +1,148 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>過去問ドリル 公式・使い方</title>
-<style>body{font-family:sans-serif;max-width:720px;margin:0 auto;padding:24px 16px;line-height:1.7;color:#1d1d1f;background:#f5f5f7}h1{font-size:28px}.card{background:#fff;border-radius:16px;padding:20px;margin:16px 0;box-shadow:0 2px 12px rgba(0,0,0,.06)}a.btn{display:inline-block;background:#0071e3;color:#fff;padding:12px 24px;border-radius:12px;text-decoration:none;font-weight:bold}h2{font-size:19px;margin-top:0}ul{padding-left:20px}.note{color:#666;font-size:14px}</style></head>
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>過去問ドリル 公式・使い方</title>
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:linear-gradient(160deg,#e8f0fe,#f5f5f7 40%,#eef4ff);color:#1d1d1f;line-height:1.75}
+.bar{position:sticky;top:0;backdrop-filter:blur(16px);background:rgba(255,255,255,.72);border-bottom:1px solid rgba(0,0,0,.08);padding:10px 16px;display:flex;align-items:center;gap:10px;z-index:10}
+.bar img{width:28px;height:28px;border-radius:7px}
+.bar b{font-size:15px}.bar span{color:#6e6e73;font-size:13px}
+.wrap{max-width:760px;margin:0 auto;padding:28px 16px 64px}
+.hero{text-align:center;padding:28px 8px 8px}
+.hero img{width:96px;height:96px;border-radius:24px;box-shadow:0 12px 32px rgba(0,113,227,.25)}
+h1{font-size:34px;margin:16px 0 6px;letter-spacing:.01em}
+.sub{color:#424245;font-size:16px;margin:0 0 22px}
+.btn{display:inline-block;background:#0071e3;color:#fff;padding:14px 34px;border-radius:14px;text-decoration:none;font-weight:700;font-size:16px;box-shadow:0 6px 20px rgba(0,113,227,.35)}
+.btn:active{transform:scale(.98)}
+.qr{margin-top:20px;color:#6e6e73;font-size:13px}
+.card{background:rgba(255,255,255,.9);border:1px solid rgba(0,0,0,.06);border-radius:20px;padding:22px 22px 14px;margin:18px 0;box-shadow:0 4px 24px rgba(0,0,0,.05)}
+.card h2{font-size:20px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.card h3{font-size:16px;margin:16px 0 4px;color:#0071e3}
+.card p{margin:6px 0}
+ul,ol{padding-left:22px;margin:6px 0 12px}
+li{margin:4px 0}
+.tag{display:inline-block;background:#e8f0fe;color:#0071e3;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;margin-right:6px}
+.note{color:#6e6e73;font-size:13px}
+.warn{background:#fff8e6;border-color:#f5d98b}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 14px}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
+.tile{background:#f5f5f7;border-radius:14px;padding:14px}
+.tile b{display:block;margin-bottom:2px}
+.tile span{color:#424245;font-size:14px}
+footer{text-align:center;color:#6e6e73;font-size:13px;padding:12px}
+code{background:#f0f0f2;border-radius:6px;padding:1px 6px;font-size:13px}
+</style>
+</head>
 <body>
-<h1>過去問ドリル</h1>
-<p>中学生向けの学習アプリ。5教科ドリル・漢検・英検・単語帳・チャット・ゲーム入り。</p>
-<p><a class="btn" href="https://dry-bonus-eddc.hiro-guitar0000.workers.dev/">アプリを開く</a></p>
-<div class="card"><h2>はじめ方</h2><ul>
-<li>開いたらアカウント作成（IDは本名じゃない方が安全）</li>
-<li>パスワードは忘れないようにメモ</li>
-<li>一回ログインしたらそのまま使える</li>
-<li>スマホと学校の端末で記録が同期される</li>
-<li>ホーム画面に追加するとアプリみたいに使える</li></ul></div>
-<div class="card"><h2>できること</h2><ul>
-<li>5教科ドリル（中1〜中3）・漢検・英検対策</li>
-<li>単語帳・時間割・カレンダー・提出物チェック</li>
-<li>みんなのランキング</li>
-<li>チャット（部屋分け・メンション・ボイスチャット）</li>
-<li>ゲーム（英単語タイピング・ブロック崩し・ヘビゲーム、戦績共有）</li></ul></div>
-<div class="card"><h2>注意</h2><ul>
-<li>パスワードはハッシュ化されて保存されるけど、他で使ってるパスワードは使わないでね</li>
-<li>メモや学習記録は同期のためサーバーに保存される</li>
-<li>チャットで荒らすとアカウント停止になることがある</li></ul>
-<p class="note">作った経緯：技術の授業で「学習に役立つツールを作ろう」と言われたのがきっかけ。</p></div>
-<p class="note">気に入ったら広めてね。</p>
-</body></html>
+<div class="bar"><img src="icon-192.png" alt=""><b>過去問ドリル</b><span>公式・使い方</span></div>
+<div class="wrap">
+  <div class="hero">
+    <img src="icon-192.png" alt="過去問ドリル">
+    <h1>過去問ドリル</h1>
+    <p class="sub">中学生向け学習アプリ。5教科ドリル・漢検・英検・単語帳・チャット・ゲーム入り。<br>家のスマホでも学校の端末でも、記録はそのまま続きます。</p>
+    <a class="btn" href="https://dry-bonus-eddc.hiro-guitar0000.workers.dev/">アプリを開く</a>
+    <p class="qr">スマホのカメラでQRを読み取っても開けます。アプリ内の「使い方」にもQRがあります。</p>
+  </div>
+
+  <div class="card">
+    <h2>はじめ方</h2>
+    <ol>
+      <li>上のボタンからアプリを開く</li>
+      <li>最初にアカウントを作成する（ID・パスワード・ニックネーム）</li>
+      <li>デスクトップが開いたら、ドックやアイコンからアプリを選ぶ</li>
+    </ol>
+    <h3>アカウントのコツ</h3>
+    <ul>
+      <li><b>IDは本名じゃない方が安全</b>です。ニックネームはランキングやチャットに表示されます</li>
+      <li>パスワードは忘れないようにメモしておいてください。忘れたら管理者に言えば仮パスワードを出せます</li>
+      <li>一回ログインしたらそのまま使えます。毎回入力しなくて大丈夫です</li>
+      <li>別の端末でも同じID・パスワードでログインすれば、学習記録・メモ・時間割などが同期されます</li>
+      <li>IDとニックネームはあとから「アカウント」アプリで変更できます</li>
+    </ul>
+    <h3>ホーム画面に追加（おすすめ）</h3>
+    <ul>
+      <li>Android（Chrome）：メニュー →「アプリをインストール」または「ホーム画面に追加」</li>
+      <li>iPhone（Safari）：共有ボタン →「ホーム画面に追加」</li>
+      <li>設定アプリの中にもインストールボタンがあります</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>勉強アプリ</h2>
+    <div class="grid">
+      <div class="tile"><b>過去問ドリル</b><span>5教科×中1〜中3、固定問題2,000問。単元を選んで解けます。計算用紙（手書き＋メモ）付き。</span></div>
+      <div class="tile"><b>漢検対策</b><span>5級〜準1級、各300問。読み・書き取り・部首・四字熟語など。書き取りは枠に分けて書けます。</span></div>
+      <div class="tile"><b>英検対策</b><span>5級〜1級、各300問。語彙・文法・会話文・長文読解（リスニングなし）。</span></div>
+      <div class="tile"><b>単語帳</b><span>英単語・漢字・数学・社会・理科、653枚。自分で単語を追加もできます。</span></div>
+      <div class="tile"><b>学習記録</b><span>正答率・苦手単元・間違えた問題の見直しと解き直し。共有カードも作れます。</span></div>
+      <div class="tile"><b>テスト範囲</b><span>一番近いテストの範囲表を入れてあります（赤枠は重点）。</span></div>
+    </div>
+    <p class="note">難易度（基礎／標準／応用）は目安です。問題はオリジナルで、過去問の転載ではありません。</p>
+  </div>
+
+  <div class="card">
+    <h2>生活アプリ</h2>
+    <div class="grid">
+      <div class="tile"><b>時間割</b><span>月〜金×7時間目を編集できます。今日の授業と次の授業を表示。</span></div>
+      <div class="tile"><b>カレンダー・学校の予定</b><span>予定の追加・編集。配信された予定やテストもここに出ます。</span></div>
+      <div class="tile"><b>提出物チェック</b><span>宿題・提出物を追加してチェック。</span></div>
+      <div class="tile"><b>メモ・電卓・タイマー</b><span>ポモドーロ（勉強25分／休憩5分）も使えます。</span></div>
+      <div class="tile"><b>単位変換・グラフ</b><span>長さ・重さ・速さなどの変換、一次・二次関数のグラフ。</span></div>
+      <div class="tile"><b>今日の予定</b><span>授業・予定・提出物をまとめて表示。大事な連絡は一番上に出ます。</span></div>
+    </div>
+    <p>画面はパソコン風のデスクトップで、ウィンドウをドラッグ・最小化・最大化できます。スマホではアプリが全画面で開き、最小化も使えます。検索（Spotlight）はメニューバーか <code>Ctrl+K</code>／<code>⌘K</code> から。壁紙や色は設定アプリで変えられます。</p>
+  </div>
+
+  <div class="card">
+    <h2>みんなで使う機能</h2>
+    <h3>ランキング</h3>
+    <p>解いた数と正答率でみんなの成績が見られます。「アカウント」アプリから確認できます。</p>
+    <h3>チャット</h3>
+    <ul>
+      <li>部屋分け（雑談・勉強・質問・その他＋自分で部屋を作れます）</li>
+      <li><code>@名前</code> でメンション、<code>@AI</code> でAIが返信します</li>
+      <li>既読表示・未読バッジ・通知（許可した場合）付き</li>
+      <li>プロフィール（絵文字アイコン・ひとこと）がチャットやランキングに表示されます</li>
+    </ul>
+    <h3>ボイスチャット</h3>
+    <ul>
+      <li>チャット画面の「ボイチャ参加」を押したときだけ音声が聞こえます。開いただけで聞こえることはありません</li>
+      <li>カメラは使いません。音声だけです</li>
+      <li>最小化しても通話は続きます（画面下の通話バーで操作できます）</li>
+      <li>一人で3分、無言が10分続くと自動で退出します（無料枠を無駄にしないため）</li>
+    </ul>
+    <h3>ゲーム</h3>
+    <ul>
+      <li>英単語タイピング（5,078語、60秒）・ブロック崩し・ヘビゲーム</li>
+      <li>戦績はみんなのランキングに共有されます</li>
+    </ul>
+    <h3>一斉配信</h3>
+    <p>お知らせ・予定・時間割・テスト・大事な連絡が管理者から配信されることがあります。開いたときに自動で反映されます。</p>
+  </div>
+
+  <div class="card warn">
+    <h2>注意とお願い</h2>
+    <ul>
+      <li>パスワードは暗号化（ハッシュ化）して保存され、管理者にも元の文字列は分かりません。ただし他のサービスと同じパスワードは使わないでください</li>
+      <li>学習記録・メモ・予定などは、同期のためにサーバーに保存されます。個人情報や秘密は書かないでください</li>
+      <li>ランキングとチャットではニックネームが見えます。本名じゃない名前がおすすめです</li>
+      <li>チャットで荒らすと、メッセージ削除やアカウント停止になることがあります</li>
+      <li><code>@AI</code> の返信は間違うことがあります。勉強の答えは鵜呑みにしないでください</li>
+      <li>無料の範囲で運営しているので、使いすぎると制限がかかる場合があります</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>作った経緯</h2>
+    <p>技術の授業で「学習に役立つツールを作ろう」と言われたのがきっかけです。最初は問題を解くためだけのページでしたが、家のスマホと学校の端末で記録を続けられるようにアカウント制にして、チャットやボイスチャット、ゲームまで増えました。</p>
+    <p>気に入ったら、友達にも広めてね。</p>
+    <p style="text-align:center;margin-top:18px"><a class="btn" href="https://dry-bonus-eddc.hiro-guitar0000.workers.dev/">アプリを開く</a></p>
+  </div>
+</div>
+<footer>過去問ドリル 公式・使い方ページ</footer>
+</body>
+</html>
