@@ -1,148 +1,1084 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ドリルデスク 公式・使い方</title>
-<link rel="icon" href="icon-192.png">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>ドラムパッド</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:linear-gradient(160deg,#e8f0fe,#f5f5f7 40%,#eef4ff);color:#1d1d1f;line-height:1.75}
-.bar{position:sticky;top:0;backdrop-filter:blur(16px);background:rgba(255,255,255,.72);border-bottom:1px solid rgba(0,0,0,.08);padding:10px 16px;display:flex;align-items:center;gap:10px;z-index:10}
-.bar img{width:28px;height:28px;border-radius:7px}
-.bar b{font-size:15px}.bar span{color:#6e6e73;font-size:13px}
-.wrap{max-width:760px;margin:0 auto;padding:28px 16px 64px}
-.hero{text-align:center;padding:28px 8px 8px}
-.hero img{width:96px;height:96px;border-radius:24px;box-shadow:0 12px 32px rgba(0,113,227,.25)}
-h1{font-size:34px;margin:16px 0 6px;letter-spacing:.01em}
-.sub{color:#424245;font-size:16px;margin:0 0 22px}
-.btn{display:inline-block;background:#0071e3;color:#fff;padding:14px 34px;border-radius:14px;text-decoration:none;font-weight:700;font-size:16px;box-shadow:0 6px 20px rgba(0,113,227,.35)}
-.btn:active{transform:scale(.98)}
-.qr{margin-top:20px;color:#6e6e73;font-size:13px}
-.card{background:rgba(255,255,255,.9);border:1px solid rgba(0,0,0,.06);border-radius:20px;padding:22px 22px 14px;margin:18px 0;box-shadow:0 4px 24px rgba(0,0,0,.05)}
-.card h2{font-size:20px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
-.card h3{font-size:16px;margin:16px 0 4px;color:#0071e3}
-.card p{margin:6px 0}
-ul,ol{padding-left:22px;margin:6px 0 12px}
-li{margin:4px 0}
-.tag{display:inline-block;background:#e8f0fe;color:#0071e3;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;margin-right:6px}
-.note{color:#6e6e73;font-size:13px}
-.warn{background:#fff8e6;border-color:#f5d98b}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 14px}
-@media(max-width:560px){.grid{grid-template-columns:1fr}}
-.tile{background:#f5f5f7;border-radius:14px;padding:14px}
-.tile b{display:block;margin-bottom:2px}
-.tile span{color:#424245;font-size:14px}
-footer{text-align:center;color:#6e6e73;font-size:13px;padding:12px}
-code{background:#f0f0f2;border-radius:6px;padding:1px 6px;font-size:13px}
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root{
+    --bg:#101114; --panel:#1a1c20; --panel2:#22242a; --line:#33363f;
+    --text:#f2f2ee; --dim:#a7abb6; --amber:#ffb02e; --red:#ff4d3d; --green:#3ddc84;
+    --lcd:#0c1a12; --lcd-text:#7dffb0;
+  }
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  main{ max-width:980px; margin:0 auto; padding:14px 14px 40px; }
+  button, select, input{ font:inherit; }
+  button{ min-height:44px; cursor:pointer; }
+  select, input[type="number"]{ min-height:44px; }
+
+  /* ===== LCD display ===== */
+  .lcd{
+    background:linear-gradient(180deg,#0e2016,#0a160f);
+    border:1px solid #24402e; border-radius:14px;
+    padding:12px 16px; margin-bottom:12px;
+    font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    color:var(--lcd-text);
+    box-shadow:inset 0 0 24px rgba(0,0,0,.55);
+    display:flex; flex-wrap:wrap; gap:6px 22px; align-items:baseline;
+  }
+  .lcd .big{ font-size:26px; font-weight:700; letter-spacing:.04em; }
+  .lcd .item{ font-size:13px; opacity:.92; }
+  .lcd .item b{ font-size:16px; }
+  .dot{ display:inline-block; width:9px; height:9px; border-radius:50%; background:#5a5e68; vertical-align:1px; margin-right:5px; }
+  .dot.on{ background:var(--green); box-shadow:0 0 8px var(--green); }
+  .dot.warn{ background:var(--amber); box-shadow:0 0 8px var(--amber); }
+
+  /* ===== connection bar ===== */
+  .conn{
+    background:var(--panel); border:1px solid var(--line); border-radius:14px;
+    padding:12px; margin-bottom:12px;
+    display:flex; flex-wrap:wrap; gap:10px; align-items:center;
+  }
+  .conn .group{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .conn .sep{ width:1px; align-self:stretch; background:var(--line); }
+  @media (max-width:640px){ .conn .sep{ display:none; } }
+  .btn{
+    border:1px solid var(--line); background:var(--panel2); color:var(--text);
+    border-radius:10px; padding:0 16px; font-weight:700; font-size:14px;
+  }
+  .btn:active{ transform:translateY(1px); }
+  .btn.primary{ background:var(--amber); border-color:var(--amber); color:#231600; }
+  .btn.ble{ background:#173a5e; border-color:#2f6db3; color:#cfe6ff; }
+  .btn.connected{ background:#123524; border-color:#1f6b45; color:#8ff5bb; }
+  .btn:disabled{ opacity:.45; cursor:not-allowed; }
+  .btn.toggle-on{ background:#2b3a5e; border-color:#4a6db3; color:#cfe0ff; }
+  select{
+    background:var(--panel2); color:var(--text); border:1px solid var(--line);
+    border-radius:10px; padding:0 10px; font-size:14px; max-width:210px;
+  }
+  .conn-note{ flex-basis:100%; font-size:12.5px; color:var(--dim); line-height:1.6; }
+  .conn-note:empty{ display:none; }
+  label.check{
+    display:inline-flex; align-items:center; gap:7px; min-height:44px;
+    font-size:14px; font-weight:700; cursor:pointer; padding:0 4px;
+  }
+  label.check input{ width:20px; height:20px; accent-color:var(--amber); }
+
+  /* ===== pads ===== */
+  .pads{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px;
+  }
+  .pad{
+    position:relative; border:none; border-radius:16px; aspect-ratio:1/0.92;
+    background:linear-gradient(165deg,#2c2f37,#1d1f25 70%);
+    color:var(--text); text-align:left; padding:12px;
+    box-shadow:0 5px 0 #0a0b0d, inset 0 1px 0 rgba(255,255,255,.09);
+    touch-action:none; user-select:none; -webkit-user-select:none;
+    overflow:hidden;
+  }
+  .pad::before{
+    content:""; position:absolute; inset:0; border-radius:16px;
+    background:radial-gradient(120% 90% at 50% 110%, var(--c) 0%, transparent 62%);
+    opacity:calc(var(--vel,0) * .95); pointer-events:none;
+  }
+  .pad::after{
+    content:""; position:absolute; left:0; right:0; top:0; height:5px;
+    background:var(--c); opacity:.85;
+  }
+  .pad .name{ position:relative; display:block; font-size:clamp(15px,4.4vw,21px); font-weight:800; letter-spacing:.02em; }
+  .pad .sub{ position:relative; display:block; margin-top:3px; font-size:11.5px; color:var(--dim); font-family:ui-monospace,Menlo,monospace; }
+  .pad .key{
+    position:absolute; right:10px; bottom:10px;
+    font-family:ui-monospace,Menlo,monospace; font-size:12px; font-weight:700;
+    color:var(--dim); border:1px solid var(--line); border-bottom-width:2px;
+    border-radius:6px; padding:2px 7px; background:rgba(0,0,0,.35);
+  }
+  .pad.hit{ transform:translateY(3px); box-shadow:0 2px 0 #0a0b0d, inset 0 1px 0 rgba(255,255,255,.09); }
+  .pad.hit .name{ color:#fff; }
+  @media (max-width:520px){
+    .pads{ grid-template-columns:repeat(2,1fr); gap:9px; }
+    .pad{ padding:12px; border-radius:14px; aspect-ratio:1.65/1; }
+    .pad .name{ font-size:19px; white-space:nowrap; }
+    .pad .key{ display:none; }
+    .pad .sub{ font-size:11px; }
+  }
+
+  /* ===== transport ===== */
+  .transport{
+    background:var(--panel); border:1px solid var(--line); border-radius:14px;
+    padding:12px; margin-bottom:12px;
+    display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center;
+  }
+  .play{
+    width:64px; height:52px; border-radius:12px; border:none;
+    background:var(--green); color:#04240f; font-size:22px; font-weight:900;
+    box-shadow:0 4px 0 #14532d;
+  }
+  .play.playing{ background:var(--red); color:#fff; box-shadow:0 4px 0 #6e150d; }
+  .ctl{ display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; color:var(--dim); }
+  .ctl output, .ctl .val{ color:var(--text); font-family:ui-monospace,Menlo,monospace; font-size:15px; min-width:2.6em; }
+  input[type="range"]{ accent-color:var(--amber); height:44px; width:130px; }
+  input[type="number"]{
+    width:72px; background:var(--panel2); color:var(--text);
+    border:1px solid var(--line); border-radius:10px; padding:0 8px;
+    font-family:ui-monospace,Menlo,monospace; font-size:16px; text-align:center;
+  }
+  .presets{ display:flex; flex-wrap:wrap; gap:8px; flex-basis:100%; }
+  .presets .btn{ min-height:40px; padding:0 14px; font-size:13.5px; }
+  .presets .label{ align-self:center; font-size:13px; font-weight:700; color:var(--dim); margin-right:2px; }
+  .rec-on{ background:#4a1210 !important; border-color:#a52a20 !important; color:#ffb3ab !important; }
+
+  /* ===== sequencer ===== */
+  .seq-wrap{
+    background:var(--panel); border:1px solid var(--line); border-radius:14px;
+    padding:12px 12px 10px; margin-bottom:12px;
+  }
+  .seq-head{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:8px; flex-wrap:wrap; }
+  .seq-head h2{ font-size:16px; margin:0; }
+  .seq-head p{ margin:0; font-size:12.5px; color:var(--dim); }
+  .seq{ display:grid; grid-template-columns:84px repeat(16,minmax(0,1fr)); gap:3px; align-items:stretch; }
+  @media (max-width:520px){ .seq{ grid-template-columns:60px repeat(16,minmax(0,1fr)); gap:2px; } }
+  .seq .corner{ }
+  .seq .stepnum{
+    text-align:center; font-size:10px; color:var(--dim);
+    font-family:ui-monospace,Menlo,monospace; padding:2px 0 4px; border-radius:5px;
+  }
+  .seq .stepnum.beat{ color:var(--text); font-weight:700; }
+  .seq .stepnum.now{ background:var(--amber); color:#231600; font-weight:800; }
+  .seq .rowlabel{
+    border:none; background:transparent; color:var(--text); text-align:left;
+    font-size:12px; font-weight:800; padding:0 2px; min-height:36px;
+    display:flex; align-items:center; gap:5px; white-space:nowrap; overflow:hidden;
+  }
+  .seq .rowlabel i{ width:8px; height:8px; border-radius:2px; background:var(--c); flex:none; }
+  @media (max-width:520px){ .seq .rowlabel{ font-size:10px; gap:0; padding:0; letter-spacing:-.02em; } .seq .rowlabel i{ display:none; } }
+  .cell{
+    border:1px solid #2c2f37; border-radius:6px; min-height:36px; padding:0;
+    background:#26282f; touch-action:none;
+  }
+  .cell.beat{ background:#2e3038; }
+  .cell.on{ background:var(--c); border-color:var(--c); box-shadow:0 0 7px color-mix(in srgb, var(--c) 55%, transparent); }
+  .cell.now{ outline:2px solid rgba(255,255,255,.75); outline-offset:-2px; }
+  .cell.on.now{ filter:brightness(1.35); }
+
+  /* ===== log + guide ===== */
+  .logbox{
+    background:#0b0c0e; border:1px solid var(--line); border-radius:14px;
+    padding:10px 14px; margin-bottom:12px; display:none;
+  }
+  .logbox.show{ display:block; }
+  .logbox h3{ margin:0 0 6px; font-size:12.5px; color:var(--dim); }
+  .log{
+    font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12.5px; line-height:1.7;
+    color:#b9f5cd; max-height:132px; overflow-y:auto; white-space:pre-wrap; word-break:break-all;
+  }
+  .guide{
+    background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px;
+  }
+  .guide h2{ font-size:17px; margin:0 0 10px; }
+  .guide h3{ font-size:14.5px; margin:18px 0 6px; color:var(--amber); }
+  .guide p, .guide li{ font-size:14px; line-height:1.75; color:#d8dae0; }
+  .guide ul, .guide ol{ margin:4px 0; padding-left:1.3em; }
+  .guide code{
+    font-family:ui-monospace,Menlo,monospace; font-size:12.5px;
+    background:#0b0c0e; border:1px solid var(--line); border-radius:5px; padding:1px 6px;
+  }
+  .guide table{ border-collapse:collapse; width:100%; font-size:13px; margin:6px 0; }
+  .guide th, .guide td{ border:1px solid var(--line); padding:6px 9px; text-align:left; }
+  .guide th{ background:var(--panel2); }
+  .kbd-hint{ font-size:12.5px; color:var(--dim); margin:0 2px 14px; line-height:1.7; }
 </style>
 </head>
 <body>
-<div class="bar"><img src="icon-192.png" alt=""><b>ドリルデスク</b><span>公式・使い方</span></div>
-<div class="wrap">
-  <div class="hero">
-    <img src="icon-192.png" alt="過去問ドリル">
-    <h1>ドリルデスク</h1>
-    <p class="sub">中学生向け学習アプリ。5教科ドリル・漢検・英検・単語帳・チャット・ゲーム入り。<br>家のスマホでも学校の端末でも、記録はそのまま続きます。</p>
-    <a class="btn" href="https://dry-bonus-eddc.hiro-guitar0000.workers.dev/">アプリを開く</a>
-    <p class="qr">スマホのカメラでQRを読み取っても開けます。アプリ内の「使い方」にもQRがあります。</p>
+<main>
+
+  <!-- LCD -->
+  <div class="lcd" aria-live="polite">
+    <span class="big" id="lcd-hit">DRUM PAD</span>
+    <span class="item">BPM <b id="lcd-bpm">120</b></span>
+    <span class="item"><span class="dot" id="dot-serial"></span><span id="lcd-serial">Game Palette 未接続</span></span>
+    <span class="item"><span class="dot" id="dot-ble"></span><span id="lcd-ble">Bluetooth 未接続</span></span>
+    <span class="item"><span class="dot" id="dot-midi"></span><span id="lcd-midi">MIDI 未有効</span></span>
   </div>
 
-  <div class="card">
-    <h2>はじめ方</h2>
+  <!-- Connection -->
+  <section class="conn" aria-label="接続">
+    <div class="group">
+      <button class="btn primary" id="btn-serial" type="button">🔌 Game Paletteと接続（有線USB）</button>
+    </div>
+    <div class="sep" aria-hidden="true"></div>
+    <div class="group">
+      <button class="btn ble" id="btn-ble" type="button">📡 Bluetoothで接続</button>
+    </div>
+    <div class="sep" aria-hidden="true"></div>
+    <div class="group">
+      <button class="btn" id="btn-midi" type="button">🎹 MIDIを有効化</button>
+      <select id="midi-out" aria-label="MIDI出力先" disabled>
+        <option value="">MIDI出力先なし</option>
+      </select>
+      <label class="check"><input type="checkbox" id="midi-forward" disabled> MIDIへ転送</label>
+    </div>
+    <p class="conn-note">スマホ（Android Chrome）ならBluetooth、Chromebook／PCなら有線USBがおすすめ。どっちで叩いても同じパッドが光って鳴るよ。</p>
+    <p class="conn-note" id="conn-note"></p>
+  </section>
+
+  <!-- Pads -->
+  <section class="pads" id="pads" aria-label="ドラムパッド"></section>
+  <p class="kbd-hint">タップ／クリックで演奏。パッドの下の方を叩くほど強く鳴る。キーボードは <b>A S D F G H J K</b> または <b>1〜8</b>、スペースでシーケンサー再生／停止。</p>
+
+  <!-- Transport -->
+  <section class="transport" aria-label="シーケンサー操作">
+    <button class="play" id="btn-play" type="button" aria-label="再生／停止">▶</button>
+    <div class="ctl">BPM
+      <input type="range" id="bpm-range" min="50" max="220" value="120" aria-label="BPM">
+      <input type="number" id="bpm-num" min="50" max="220" value="120" aria-label="BPM数値">
+      <button class="btn" id="btn-tap" type="button" style="min-height:44px">TAP</button>
+    </div>
+    <div class="ctl">スウィング
+      <input type="range" id="swing" min="0" max="60" value="0" aria-label="スウィング">
+      <output id="swing-val">0%</output>
+    </div>
+    <div class="ctl">音量
+      <input type="range" id="volume" min="0" max="100" value="85" aria-label="音量">
+    </div>
+    <div class="presets">
+      <span class="label">パターン</span>
+      <button class="btn" type="button" data-preset="rock">ロック</button>
+      <button class="btn" type="button" data-preset="funk">ファンク</button>
+      <button class="btn" type="button" data-preset="house">4つ打ち</button>
+      <button class="btn" type="button" data-preset="hiphop">ヒップホップ</button>
+      <button class="btn" type="button" id="btn-random">🎲 ランダム</button>
+      <button class="btn" type="button" id="btn-clear">全消去</button>
+      <button class="btn" type="button" id="btn-rec" aria-pressed="false">● ライブ録音</button>
+    </div>
+  </section>
+
+  <!-- Sequencer -->
+  <section class="seq-wrap" aria-label="ステップシーケンサー">
+    <div class="seq-head">
+      <h2>ステップシーケンサー（16ステップ）</h2>
+      <p>マスをタップ／なぞって配置。左の名前タップで試聴。</p>
+    </div>
+    <div class="seq" id="seq"></div>
+  </section>
+
+  <!-- Serial log -->
+  <section class="logbox" id="logbox">
+    <h3>Game Palette 受信ログ</h3>
+    <div class="log" id="log"></div>
+  </section>
+
+  <!-- Guide -->
+  <section class="guide">
+    <h2>この画面でできること</h2>
+    <ul>
+      <li><b>8パッド演奏</b>：キック／スネア／ハイハット／オープンハット／クラップ／タム／クラッシュ／ライドを、タップ・クリック・キーボードで叩ける。音は全部ブラウザ内で合成してるから、ファイル読み込みなしで即鳴る。</li>
+      <li><b>ステップシーケンサー</b>：16ステップに音を並べてループ再生。BPM・スウィング変更、プリセット4種、ランダム生成つき。「ライブ録音」をONにして再生中にパッドを叩くと、その位置に音が書き込まれる。</li>
+      <li><b>Game Paletteと有線接続</b>：USBケーブルで繋いだGame Palette（ドラムパッド用ファームウェア）で叩くと、この画面のパッドが光って音が鳴る。Chromebook／PC向け。</li>
+      <li><b>Game PaletteとBluetooth接続</b>：BLE MIDIで無線接続して、Game Paletteで叩くとこの画面のパッドが光って音が鳴る。スマホ（Android Chrome）でも使える。</li>
+      <li><b>MIDI入出力</b>：外部MIDIパッド／キーボードで叩いて鳴らしたり、逆にこの画面の演奏やシーケンサーを外部MIDI機器・DAWへ送ったりできる（ドラム用チャンネル10）。</li>
+    </ul>
+
+    <h3>Game Paletteとのつなぎ方（Bluetooth・スマホOK）</h3>
     <ol>
-      <li>上のボタンからアプリを開く</li>
-      <li>最初にアカウントを作成する（ID・パスワード・ニックネーム）</li>
-      <li>デスクトップが開いたら、ドックやアイコンからアプリを選ぶ</li>
+      <li>Game Paletteにドラムパッド用ファームウェアを書き込んで、電源を入れて近くに置く。</li>
+      <li>スマホのBluetoothをONにして、この画面を <b>Android版Chrome</b> で開く（PCのChrome / EdgeでもOK）。</li>
+      <li>上の「Bluetoothで接続」ボタンを押して、デバイス選択で <b>「Game Palette Drum」</b> を選ぶ。スマホのBluetooth設定画面から先にペアリングする必要はないよ。</li>
+      <li>接続できたら、Game Palette側で叩くたびにこっちのパッドが光って鳴る。切断は同じボタンから。</li>
     </ol>
-    <h3>アカウントのコツ</h3>
-    <ul>
-      <li><b>IDは本名じゃない方が安全</b>です。ニックネームはランキングやチャットに表示されます</li>
-      <li>パスワードは忘れないようにメモしておいてください。忘れたら管理者に言えば仮パスワードを出せます</li>
-      <li>一回ログインしたらそのまま使えます。毎回入力しなくて大丈夫です</li>
-      <li>別の端末でも同じID・パスワードでログインすれば、学習記録・メモ・時間割などが同期されます</li>
-      <li>IDとニックネームはあとから「アカウント」アプリで変更できます</li>
-    </ul>
-    <h3>ホーム画面に追加（おすすめ）</h3>
-    <ul>
-      <li>Android（Chrome）：メニュー →「アプリをインストール」または「ホーム画面に追加」</li>
-      <li>iPhone（Safari）：共有ボタン →「ホーム画面に追加」</li>
-      <li>設定アプリの中にもインストールボタンがあります</li>
-    </ul>
-  </div>
+    <p>Bluetooth接続（Web Bluetooth）は <b>Android版Chrome</b> とPCのChrome / Edgeで動く。iPhoneはSafariでもChromeでもWeb Bluetoothに非対応なので使えない。デバイス一覧に出てこないときは、Game Paletteが別のアプリに接続中になってないか確認してね（BLEは同時接続できないことが多い）。</p>
 
-  <div class="card">
-    <h2>勉強アプリ</h2>
-    <div class="grid">
-      <div class="tile"><b>ドリルデスク</b><span>5教科×中1〜中3、固定問題2,000問。単元を選んで解けます。計算用紙（手書き＋メモ）付き。</span></div>
-      <div class="tile"><b>漢検対策</b><span>5級〜準1級、各300問。読み・書き取り・部首・四字熟語など。書き取りは枠に分けて書けます。</span></div>
-      <div class="tile"><b>英検対策</b><span>5級〜1級、各300問。語彙・文法・会話文・長文読解（リスニングなし）。</span></div>
-      <div class="tile"><b>単語帳</b><span>英単語・漢字・数学・社会・理科、653枚。自分で単語を追加もできます。</span></div>
-      <div class="tile"><b>学習記録</b><span>正答率・苦手単元・間違えた問題の見直しと解き直し。共有カードも作れます。</span></div>
-      <div class="tile"><b>テスト範囲</b><span>一番近いテストの範囲表を入れてあります（赤枠は重点）。</span></div>
-    </div>
-    <p class="note">難易度（基礎／標準／応用）は目安です。問題はオリジナルで、過去問の転載ではありません。</p>
-  </div>
+    <h3>Game Paletteとのつなぎ方（有線USB・Chromebook／PC向け）</h3>
+    <ol>
+      <li>Game Paletteにドラムパッド用ファームウェアを書き込んでおく。</li>
+      <li>USB-CケーブルでPC（またはスマホ）に繋ぐ。</li>
+      <li>上の「Game Paletteと接続」ボタンを押して、ポート選択でGame Paletteを選ぶ。</li>
+      <li>接続できたら、Game Palette側で叩くたびにこっちのパッドが光って鳴る。切断は同じボタンから。</li>
+    </ol>
+    <p>有線接続（Web Serial API）は <b>Chromebook／PCのChrome・Edge</b> で動く。スマホのChromeは有線接続に非対応なので、スマホでは上のBluetooth接続を使ってね。どっちも非対応のブラウザ（iPhoneなど）でも、パッドとシーケンサーはそのまま遊べる。</p>
 
-  <div class="card">
-    <h2>生活アプリ</h2>
-    <div class="grid">
-      <div class="tile"><b>時間割</b><span>月〜金×7時間目を編集できます。今日の授業と次の授業を表示。</span></div>
-      <div class="tile"><b>カレンダー・学校の予定</b><span>予定の追加・編集。配信された予定やテストもここに出ます。</span></div>
-      <div class="tile"><b>提出物チェック</b><span>宿題・提出物を追加してチェック。</span></div>
-      <div class="tile"><b>メモ・電卓・タイマー</b><span>ポモドーロ（勉強25分／休憩5分）も使えます。</span></div>
-      <div class="tile"><b>単位変換・グラフ</b><span>長さ・重さ・速さなどの変換、一次・二次関数のグラフ。</span></div>
-      <div class="tile"><b>今日の予定</b><span>授業・予定・提出物をまとめて表示。大事な連絡は一番上に出ます。</span></div>
-    </div>
-    <p>画面はパソコン風のデスクトップで、ウィンドウをドラッグ・最小化・最大化できます。スマホではアプリが全画面で開き、最小化も使えます。検索（Spotlight）はメニューバーか <code>Ctrl+K</code>／<code>⌘K</code> から。壁紙や色は設定アプリで変えられます。</p>
-  </div>
+    <h3>通信プロトコル（115200bps・テキスト行）</h3>
+    <table>
+      <tr><th>受信する行</th><th>意味</th></tr>
+      <tr><td><code>HELLO GAMEPALETTE DRUM 1</code></td><td>起動通知。接続確認に使う</td></tr>
+      <tr><td><code>N &lt;note&gt; &lt;velocity&gt;</code></td><td>ノートオン。対応パッドを光らせて、強さ（1〜127）で鳴らす</td></tr>
+      <tr><td><code>F &lt;note&gt;</code></td><td>ノートオフ</td></tr>
+    </table>
+    <p>Bluetooth接続では同じノートがBLE MIDI（チャンネル10のノートオン／オフ）として届く。ノート番号はGMドラムマップ：キック <code>36</code>／スネア <code>38</code>／クラップ <code>39</code>／ハイハット <code>42</code>／タム <code>45</code>／オープンハット <code>46</code>／クラッシュ <code>49</code>／ライド <code>51</code>。MIDI機器から来た同じノートもそのまま鳴る。</p>
 
-  <div class="card">
-    <h2>みんなで使う機能</h2>
-    <h3>ランキング</h3>
-    <p>解いた数と正答率でみんなの成績が見られます。「アカウント」アプリから確認できます。</p>
-    <h3>チャット</h3>
-    <ul>
-      <li>部屋分け（雑談・勉強・質問・その他＋自分で部屋を作れます）</li>
-      <li><code>@名前</code> でメンション、<code>@AI</code> でAIが返信します</li>
-      <li>既読表示・未読バッジ・通知（許可した場合）付き</li>
-      <li>プロフィール（絵文字アイコン・ひとこと）がチャットやランキングに表示されます</li>
-    </ul>
-    <h3>ボイスチャット</h3>
-    <ul>
-      <li>チャット画面の「ボイチャ参加」を押したときだけ音声が聞こえます。開いただけで聞こえることはありません</li>
-      <li>カメラは使いません。音声だけです</li>
-      <li>最小化しても通話は続きます（画面下の通話バーで操作できます）</li>
-      <li>一人で3分、無言が10分続くと自動で退出します（無料枠を無駄にしないため）</li>
-    </ul>
-    <h3>ゲーム</h3>
-    <ul>
-      <li>英単語タイピング（5,078語、60秒）・ブロック崩し・ヘビゲーム</li>
-      <li>戦績はみんなのランキングに共有されます</li>
-    </ul>
-    <h3>一斉配信</h3>
-    <p>お知らせ・予定・時間割・テスト・大事な連絡が管理者から配信されることがあります。開いたときに自動で反映されます。</p>
-  </div>
+    <h3>MIDI転送について</h3>
+    <p>「MIDIを有効化」を押すと、繋がってるMIDI機器の一覧が出る。出力先を選んで「MIDIへ転送」にチェックを入れると、パッド演奏・シーケンサー・Game Paletteの入力が全部その機器へノートとして送られる。DAWのドラム音源を鳴らしたいときにどうぞ。</p>
+  </section>
 
-  <div class="card warn">
-    <h2>注意とお願い</h2>
-    <ul>
-      <li>パスワードは暗号化（ハッシュ化）して保存され、管理者にも元の文字列は分かりません。ただし他のサービスと同じパスワードは使わないでください</li>
-      <li>学習記録・メモ・予定などは、同期のためにサーバーに保存されます。個人情報や秘密は書かないでください</li>
-      <li>ランキングとチャットではニックネームが見えます。本名じゃない名前がおすすめです</li>
-      <li>チャットで荒らすと、メッセージ削除やアカウント停止になることがあります</li>
-      <li><code>@AI</code> の返信は間違うことがあります。勉強の答えは鵜呑みにしないでください</li>
-      <li>無料の範囲で運営しているので、使いすぎると制限がかかる場合があります</li>
-    </ul>
-  </div>
+</main>
 
-  <div class="card">
-    <h2>作った経緯</h2>
-    <p>技術の授業で「学習に役立つツールを作ろう」と言われたのがきっかけです。最初は問題を解くためだけのページでしたが、家のスマホと学校の端末で記録を続けられるようにアカウント制にして、チャットやボイスチャット、ゲームまで増えました。</p>
-    <p>気に入ったら、友達にも広めてね。</p>
-    <p style="text-align:center;margin-top:18px"><a class="btn" href="https://dry-bonus-eddc.hiro-guitar0000.workers.dev/">アプリを開く</a></p>
-  </div>
-</div>
-<footer>ドリルデスク 公式・使い方ページ</footer>
+<script>
+"use strict";
+
+/* ================= pads definition ================= */
+var PADS = [
+  { id:"kick",  name:"キック",       en:"KICK",   note:36, key:"A", num:"1", color:"#ff4d3d" },
+  { id:"snare", name:"スネア",       en:"SNARE",  note:38, key:"S", num:"2", color:"#ffb02e" },
+  { id:"chat",  name:"ハイハット",   en:"HI-HAT", note:42, key:"D", num:"3", color:"#ffe74d" },
+  { id:"ohat",  name:"オープンハット", en:"OPEN", note:46, key:"F", num:"4", color:"#3ddc84" },
+  { id:"clap",  name:"クラップ",     en:"CLAP",   note:39, key:"G", num:"5", color:"#ff7ad9" },
+  { id:"tom",   name:"タム",         en:"TOM",    note:45, key:"H", num:"6", color:"#4dc3ff" },
+  { id:"crash", name:"クラッシュ",   en:"CRASH",  note:49, key:"J", num:"7", color:"#b78bff" },
+  { id:"ride",  name:"ライド",       en:"RIDE",   note:51, key:"K", num:"8", color:"#4dffd2" }
+];
+var padByNote = {};
+PADS.forEach(function(p){ padByNote[p.note] = p; });
+
+/* ================= audio ================= */
+var actx = null, master = null, noiseBuf = null;
+function ensureAudio(){
+  if (actx) { if (actx.state === "suspended") actx.resume(); return actx; }
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  actx = new AC();
+  var comp = actx.createDynamicsCompressor();
+  comp.threshold.value = -14; comp.ratio.value = 8;
+  comp.connect(actx.destination);
+  master = actx.createGain();
+  master.gain.value = document.getElementById("volume").value / 100 * 0.9;
+  master.connect(comp);
+  var len = actx.sampleRate * 2;
+  noiseBuf = actx.createBuffer(1, len, actx.sampleRate);
+  var d = noiseBuf.getChannelData(0);
+  for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  return actx;
+}
+function noiseSrc(){ var s = actx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; return s; }
+function env(g, t, peak, dec){
+  g.gain.setValueAtTime(peak, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+}
+
+var SYNTH = {
+  kick: function(t, v){
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(160, t);
+    o.frequency.exponentialRampToValueAtTime(46, t + 0.11);
+    env(g, t, v, 0.42);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.45);
+    var n = noiseSrc(), hp = actx.createBiquadFilter(), ng = actx.createGain();
+    hp.type = "highpass"; hp.frequency.value = 1200;
+    env(ng, t, v * 0.35, 0.03);
+    n.connect(hp); hp.connect(ng); ng.connect(master); n.start(t); n.stop(t + 0.05);
+  },
+  snare: function(t, v){
+    var n = noiseSrc(), bp = actx.createBiquadFilter(), g = actx.createGain();
+    bp.type = "bandpass"; bp.frequency.value = 1900; bp.Q.value = 0.7;
+    env(g, t, v * 0.85, 0.17);
+    n.connect(bp); bp.connect(g); g.connect(master); n.start(t); n.stop(t + 0.2);
+    var o = actx.createOscillator(), og = actx.createGain();
+    o.type = "triangle"; o.frequency.setValueAtTime(196, t);
+    o.frequency.exponentialRampToValueAtTime(150, t + 0.08);
+    env(og, t, v * 0.6, 0.11);
+    o.connect(og); og.connect(master); o.start(t); o.stop(t + 0.13);
+  },
+  chat: function(t, v){ hat(t, v, 0.055); },
+  ohat: function(t, v){ hat(t, v * 0.9, 0.5); },
+  clap: function(t, v){
+    [0, 0.012, 0.024].forEach(function(off, i){
+      var n = noiseSrc(), bp = actx.createBiquadFilter(), g = actx.createGain();
+      bp.type = "bandpass"; bp.frequency.value = 1100; bp.Q.value = 1.6;
+      var dec = i === 2 ? 0.28 : 0.045;
+      env(g, t + off, v * (i === 2 ? 0.95 : 0.6), dec);
+      n.connect(bp); bp.connect(g); g.connect(master);
+      n.start(t + off); n.stop(t + off + dec + 0.05);
+    });
+  },
+  tom: function(t, v){
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(185, t);
+    o.frequency.exponentialRampToValueAtTime(92, t + 0.22);
+    env(g, t, v * 0.95, 0.38);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.4);
+  },
+  crash: function(t, v){
+    var n = noiseSrc(), hp = actx.createBiquadFilter(), g = actx.createGain();
+    hp.type = "highpass"; hp.frequency.value = 4800;
+    env(g, t, v * 0.75, 1.5);
+    n.connect(hp); hp.connect(g); g.connect(master); n.start(t); n.stop(t + 1.6);
+    metal(t, v * 0.25, 1.1);
+  },
+  ride: function(t, v){
+    metal(t, v * 0.5, 0.7);
+    var n = noiseSrc(), hp = actx.createBiquadFilter(), g = actx.createGain();
+    hp.type = "highpass"; hp.frequency.value = 7000;
+    env(g, t, v * 0.3, 0.35);
+    n.connect(hp); hp.connect(g); g.connect(master); n.start(t); n.stop(t + 0.4);
+  }
+};
+function hat(t, v, dec){
+  var n = noiseSrc(), hp = actx.createBiquadFilter(), g = actx.createGain();
+  hp.type = "highpass"; hp.frequency.value = 7800;
+  env(g, t, v * 0.55, dec);
+  n.connect(hp); hp.connect(g); g.connect(master); n.start(t); n.stop(t + dec + 0.05);
+  [5230, 7410, 9860].forEach(function(f){
+    var o = actx.createOscillator(), og = actx.createGain();
+    o.type = "square"; o.frequency.value = f;
+    env(og, t, v * 0.06, dec * 0.8);
+    o.connect(og); og.connect(master); o.start(t); o.stop(t + dec);
+  });
+}
+function metal(t, v, dec){
+  [4120, 5530, 6890, 8740, 10860].forEach(function(f){
+    var o = actx.createOscillator(), g = actx.createGain(), hp = actx.createBiquadFilter();
+    o.type = "square"; o.frequency.value = f;
+    hp.type = "highpass"; hp.frequency.value = 3800;
+    env(g, t, v * 0.12, dec);
+    o.connect(hp); hp.connect(g); g.connect(master); o.start(t); o.stop(t + dec + 0.05);
+  });
+}
+
+/* ================= pad UI + trigger ================= */
+var padsEl = document.getElementById("pads");
+var padEls = {};
+PADS.forEach(function(p){
+  var b = document.createElement("button");
+  b.type = "button"; b.className = "pad";
+  b.style.setProperty("--c", p.color);
+  b.setAttribute("aria-label", p.name);
+  b.innerHTML = '<span class="name">' + p.name + '</span>' +
+                '<span class="sub">' + p.en + " · note " + p.note + "</span>" +
+                '<span class="key">' + p.key + " / " + p.num + "</span>";
+  b.addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    var vel = 112;
+    if (e.pressure && e.pressure > 0 && e.pressure !== 0.5) {
+      vel = Math.round(30 + e.pressure * 97);
+    } else {
+      var r = b.getBoundingClientRect();
+      var ratio = (e.clientY - r.top) / Math.max(r.height, 1);
+      vel = Math.round(72 + Math.min(Math.max(ratio, 0), 1) * 55);
+    }
+    triggerPad(p, vel, "pad");
+  });
+  b.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+  padsEl.appendChild(b);
+  padEls[p.id] = b;
+});
+
+var flashTimers = {};
+function flashPad(p, velocity){
+  var el = padEls[p.id];
+  el.style.setProperty("--vel", String(Math.min(velocity, 127) / 127));
+  el.classList.add("hit");
+  clearTimeout(flashTimers[p.id]);
+  flashTimers[p.id] = setTimeout(function(){
+    el.classList.remove("hit");
+    el.style.setProperty("--vel", "0");
+  }, 140);
+}
+
+var lcdHit = document.getElementById("lcd-hit");
+function triggerPad(p, velocity, source, when){
+  velocity = Math.max(1, Math.min(127, Math.round(velocity || 110)));
+  ensureAudio();
+  if (actx) SYNTH[p.id](when || actx.currentTime, velocity / 127);
+  if (!when) {
+    flashPad(p, velocity);
+    lcdHit.textContent = p.en + "  vel " + velocity;
+  }
+  sendMidiOut(p.note, velocity, when);
+  if (recording && playing && source !== "seq") {
+    pattern[p.id][currentStep] = true;
+    refreshCell(p.id, currentStep);
+  }
+}
+
+/* keyboard */
+var keyMap = {};
+PADS.forEach(function(p){ keyMap[p.key.toLowerCase()] = p; keyMap[p.num] = p; });
+document.addEventListener("keydown", function(e){
+  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+  var tag = (e.target && e.target.tagName) || "";
+  if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+  if (e.code === "Space") { e.preventDefault(); togglePlay(); return; }
+  var p = keyMap[e.key.toLowerCase()];
+  if (p) triggerPad(p, 112, "key");
+});
+
+/* ================= sequencer ================= */
+var STEPS = 16;
+var pattern = {};
+PADS.forEach(function(p){ pattern[p.id] = new Array(STEPS).fill(false); });
+
+var PRESETS = {
+  rock:   { bpm:120, rows:{ kick:[0,8], snare:[4,12], chat:[0,2,4,6,8,10,12,14], ohat:[14], clap:[], tom:[], crash:[0], ride:[] } },
+  funk:   { bpm:102, rows:{ kick:[0,7,10], snare:[4,12,15], chat:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15], ohat:[], clap:[], tom:[11], crash:[], ride:[] } },
+  house:  { bpm:124, rows:{ kick:[0,4,8,12], snare:[], chat:[0,4,8,12], ohat:[2,6,10,14], clap:[4,12], tom:[], crash:[0], ride:[2,6,10,14] } },
+  hiphop: { bpm:90,  rows:{ kick:[0,10], snare:[4,12], chat:[0,2,4,6,8,10,12,14,15], ohat:[], clap:[12], tom:[], crash:[], ride:[] } }
+};
+function loadPreset(name){
+  var pr = PRESETS[name]; if (!pr) return;
+  PADS.forEach(function(p){
+    pattern[p.id] = new Array(STEPS).fill(false);
+    (pr.rows[p.id] || []).forEach(function(s){ pattern[p.id][s] = true; });
+  });
+  setBpm(pr.bpm);
+  refreshAllCells();
+}
+
+var seqEl = document.getElementById("seq");
+var cellEls = {};   /* cellEls[padId][step] */
+var stepNumEls = [];
+(function buildSeq(){
+  var corner = document.createElement("div"); corner.className = "corner";
+  seqEl.appendChild(corner);
+  for (var s = 0; s < STEPS; s++) {
+    var n = document.createElement("div");
+    n.className = "stepnum" + (s % 4 === 0 ? " beat" : "");
+    n.textContent = String(s + 1);
+    seqEl.appendChild(n); stepNumEls.push(n);
+  }
+  var paintValue = null;
+  PADS.forEach(function(p){
+    var label = document.createElement("button");
+    label.type = "button"; label.className = "rowlabel";
+    label.style.setProperty("--c", p.color);
+    label.innerHTML = "<i></i>" + p.name.replace("オープンハット", "オープン").replace("ハイハット", "ハット").replace("クラッシュ", "クラッシュ");
+    label.setAttribute("aria-label", p.name + "を試聴");
+    label.addEventListener("click", function(){ triggerPad(p, 112, "label"); });
+    seqEl.appendChild(label);
+    cellEls[p.id] = [];
+    for (var s = 0; s < STEPS; s++) {
+      (function(p, s){
+        var c = document.createElement("button");
+        c.type = "button";
+        c.className = "cell" + (s % 4 === 0 ? " beat" : "");
+        c.style.setProperty("--c", p.color);
+        c.setAttribute("aria-label", p.name + " ステップ" + (s + 1));
+        c.addEventListener("pointerdown", function(e){
+          e.preventDefault();
+          paintValue = !pattern[p.id][s];
+          pattern[p.id][s] = paintValue;
+          refreshCell(p.id, s);
+          if (paintValue) triggerPad(p, 100, "seq-edit");
+        });
+        c.addEventListener("pointerenter", function(e){
+          if (e.buttons && paintValue !== null && pattern[p.id][s] !== paintValue) {
+            pattern[p.id][s] = paintValue;
+            refreshCell(p.id, s);
+          }
+        });
+        seqEl.appendChild(c);
+        cellEls[p.id].push(c);
+      })(p, s);
+    }
+  });
+  document.addEventListener("pointerup", function(){ paintValue = null; });
+})();
+function refreshCell(id, s){
+  cellEls[id][s].classList.toggle("on", !!pattern[id][s]);
+}
+function refreshAllCells(){
+  PADS.forEach(function(p){ for (var s = 0; s < STEPS; s++) refreshCell(p.id, s); });
+}
+
+/* transport */
+var bpm = 120, swingPct = 0, playing = false, recording = false;
+var currentStep = 0, nextNoteTime = 0, schedTimer = null;
+var drawQueue = [];   /* {step, time, hits:[pad]} */
+
+function setBpm(v){
+  bpm = Math.max(50, Math.min(220, Math.round(v) || 120));
+  document.getElementById("bpm-range").value = bpm;
+  document.getElementById("bpm-num").value = bpm;
+  document.getElementById("lcd-bpm").textContent = bpm;
+}
+document.getElementById("bpm-range").addEventListener("input", function(e){ setBpm(+e.target.value); });
+document.getElementById("bpm-num").addEventListener("change", function(e){ setBpm(+e.target.value); });
+document.getElementById("swing").addEventListener("input", function(e){
+  swingPct = +e.target.value;
+  document.getElementById("swing-val").textContent = swingPct + "%";
+});
+document.getElementById("volume").addEventListener("input", function(e){
+  if (master) master.gain.value = e.target.value / 100 * 0.9;
+});
+
+/* tap tempo */
+var tapTimes = [];
+document.getElementById("btn-tap").addEventListener("click", function(){
+  var now = performance.now();
+  tapTimes = tapTimes.filter(function(t){ return now - t < 2200; });
+  tapTimes.push(now);
+  if (tapTimes.length >= 2) {
+    var span = tapTimes[tapTimes.length - 1] - tapTimes[0];
+    setBpm(60000 / (span / (tapTimes.length - 1)));
+  }
+});
+
+function scheduleStep(step, time){
+  var hits = [];
+  PADS.forEach(function(p){
+    if (pattern[p.id][step]) {
+      var vel = step % 4 === 0 ? 118 : 96;
+      SYNTH[p.id](time, vel / 127);
+      sendMidiOut(p.note, vel, time);
+      hits.push({ pad:p, vel:vel });
+    }
+  });
+  drawQueue.push({ step:step, time:time, hits:hits });
+}
+function scheduler(){
+  var stepDur = 60 / bpm / 4;
+  while (nextNoteTime < actx.currentTime + 0.12) {
+    var t = nextNoteTime;
+    if (currentStep % 2 === 1) t += stepDur * (swingPct / 100) * 0.66;
+    scheduleStep(currentStep, t);
+    nextNoteTime += stepDur;
+    currentStep = (currentStep + 1) % STEPS;
+  }
+}
+var lastDrawnStep = -1;
+function drawLoop(){
+  if (!playing) return;
+  var now = actx.currentTime;
+  while (drawQueue.length && drawQueue[0].time <= now) {
+    var item = drawQueue.shift();
+    if (item.step !== lastDrawnStep) {
+      stepNumEls.forEach(function(el, i){ el.classList.toggle("now", i === item.step); });
+      PADS.forEach(function(p){
+        cellEls[p.id].forEach(function(c, i){ c.classList.toggle("now", i === item.step); });
+      });
+      lastDrawnStep = item.step;
+    }
+    item.hits.forEach(function(h){ flashPad(h.pad, h.vel); });
+  }
+  requestAnimationFrame(drawLoop);
+}
+function togglePlay(){
+  ensureAudio();
+  if (!actx) return;
+  var btn = document.getElementById("btn-play");
+  if (playing) {
+    playing = false;
+    clearInterval(schedTimer); schedTimer = null;
+    drawQueue = []; lastDrawnStep = -1;
+    stepNumEls.forEach(function(el){ el.classList.remove("now"); });
+    PADS.forEach(function(p){ cellEls[p.id].forEach(function(c){ c.classList.remove("now"); }); });
+    btn.textContent = "▶"; btn.classList.remove("playing");
+  } else {
+    playing = true;
+    currentStep = 0;
+    nextNoteTime = actx.currentTime + 0.06;
+    schedTimer = setInterval(scheduler, 25);
+    scheduler();
+    requestAnimationFrame(drawLoop);
+    btn.textContent = "■"; btn.classList.add("playing");
+  }
+}
+document.getElementById("btn-play").addEventListener("click", togglePlay);
+
+document.querySelectorAll("[data-preset]").forEach(function(b){
+  b.addEventListener("click", function(){ loadPreset(b.getAttribute("data-preset")); });
+});
+document.getElementById("btn-clear").addEventListener("click", function(){
+  PADS.forEach(function(p){ pattern[p.id] = new Array(STEPS).fill(false); });
+  refreshAllCells();
+});
+document.getElementById("btn-random").addEventListener("click", function(){
+  var density = { kick:.28, snare:.16, chat:.55, ohat:.12, clap:.1, tom:.1, crash:.05, ride:.2 };
+  PADS.forEach(function(p){
+    pattern[p.id] = new Array(STEPS).fill(false);
+    for (var s = 0; s < STEPS; s++) pattern[p.id][s] = Math.random() < density[p.id];
+  });
+  pattern.kick[0] = true; pattern.snare[4] = true; pattern.snare[12] = true;
+  refreshAllCells();
+});
+var recBtn = document.getElementById("btn-rec");
+recBtn.addEventListener("click", function(){
+  recording = !recording;
+  recBtn.classList.toggle("rec-on", recording);
+  recBtn.setAttribute("aria-pressed", String(recording));
+  recBtn.textContent = recording ? "● 録音中（再生中に叩いてね）" : "● ライブ録音";
+});
+
+loadPreset("rock");
+
+/* ================= Web Serial (Game Palette) ================= */
+var serialBtn = document.getElementById("btn-serial");
+var connNote = document.getElementById("conn-note");
+var dotSerial = document.getElementById("dot-serial");
+var lcdSerial = document.getElementById("lcd-serial");
+var logbox = document.getElementById("logbox");
+var logEl = document.getElementById("log");
+var serialPort = null, serialReader = null, serialKeepReading = false, serialReadDone = null;
+
+function logLine(text){
+  logbox.classList.add("show");
+  var div = document.createElement("div");
+  div.textContent = text;
+  logEl.appendChild(div);
+  while (logEl.children.length > 40) logEl.removeChild(logEl.firstChild);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+function setSerialState(state, msg){
+  dotSerial.className = "dot" + (state === "on" ? " on" : state === "warn" ? " warn" : "");
+  lcdSerial.textContent = msg;
+}
+function handleSerialLine(line){
+  line = line.trim();
+  if (!line) return;
+  logLine("← " + line);
+  if (line.indexOf("HELLO GAMEPALETTE DRUM") === 0) {
+    setSerialState("on", "Game Palette 接続中");
+    lcdHit.textContent = "HELLO!";
+    logLine("接続確認OK。Game Paletteで叩いてみて。");
+    return;
+  }
+  var parts = line.split(/\s+/);
+  if (parts[0] === "N" && parts.length >= 2) {
+    var note = parseInt(parts[1], 10);
+    var vel = parts.length >= 3 ? parseInt(parts[2], 10) : 110;
+    var p = padByNote[note];
+    if (p) triggerPad(p, isNaN(vel) ? 110 : vel, "serial");
+    else logLine("（対応パッドなし: note " + note + "）");
+  } else if (parts[0] === "F" && parts.length >= 2) {
+    var n2 = parseInt(parts[1], 10);
+    sendMidiNoteOff(n2);
+  }
+}
+async function serialReadLoop(){
+  var decoder = new TextDecoder();
+  var buf = "";
+  try {
+    while (serialPort && serialPort.readable && serialKeepReading) {
+      serialReader = serialPort.readable.getReader();
+      try {
+        while (true) {
+          var res = await serialReader.read();
+          if (res.done) break;
+          buf += decoder.decode(res.value, { stream:true });
+          var idx;
+          while ((idx = buf.indexOf("\n")) >= 0) {
+            handleSerialLine(buf.slice(0, idx));
+            buf = buf.slice(idx + 1);
+          }
+        }
+      } catch (err) {
+        if (serialKeepReading) logLine("読み取りエラー: " + err.message);
+      } finally {
+        try { serialReader.releaseLock(); } catch (e) {}
+        serialReader = null;
+      }
+    }
+  } finally {
+    if (serialKeepReading) {   /* unexpected disconnect */
+      serialKeepReading = false;
+      serialPort = null;
+      serialBtn.textContent = "🔌 Game Paletteと接続（有線USB）";
+      serialBtn.classList.remove("connected", "primary");
+      serialBtn.classList.add("primary");
+      setSerialState("", "Game Palette 切断された");
+      logLine("切断された。ケーブルを確認して再接続してね。");
+    }
+  }
+}
+async function connectSerial(){
+  ensureAudio();
+  try {
+    serialPort = await navigator.serial.requestPort();
+    await serialPort.open({ baudRate: 115200 });
+  } catch (err) {
+    serialPort = null;
+    if (err && err.name === "NotFoundError") {
+      connNote.textContent = "ポートが選ばれなかったよ。Game PaletteをUSBで繋いでから、もう一度ボタンを押して選んでね。";
+    } else {
+      connNote.textContent = "接続できなかった（" + (err && err.message ? err.message : err) + "）。他のアプリ（シリアルモニタ等）がポートを使ってないか確認してね。";
+    }
+    return;
+  }
+  connNote.textContent = "";
+  serialKeepReading = true;
+  serialBtn.textContent = "✂ Game Paletteを切断";
+  serialBtn.classList.remove("primary");
+  serialBtn.classList.add("connected");
+  setSerialState("warn", "Game Palette 接続済み・HELLO待ち");
+  logLine("ポートを開いた（115200bps）。HELLOを待ってる…");
+  serialReadDone = serialReadLoop();
+}
+async function disconnectSerial(){
+  serialKeepReading = false;
+  if (serialReader) { try { await serialReader.cancel(); } catch (e) {} }
+  if (serialReadDone) { try { await serialReadDone; } catch (e) {} }
+  if (serialPort) { try { await serialPort.close(); } catch (e) {} }
+  serialPort = null; serialReadDone = null;
+  serialBtn.textContent = "🔌 Game Paletteと接続（有線USB）";
+  serialBtn.classList.remove("connected");
+  serialBtn.classList.add("primary");
+  setSerialState("", "Game Palette 未接続");
+  logLine("切断した。");
+}
+if ("serial" in navigator) {
+  serialBtn.addEventListener("click", function(){
+    if (serialPort) disconnectSerial(); else connectSerial();
+  });
+  navigator.serial.addEventListener("disconnect", function(e){
+    if (serialPort && e.target === serialPort) {
+      logLine("USBが抜かれたみたい。");
+    }
+  });
+} else {
+  serialBtn.disabled = true;
+  serialBtn.textContent = "🔌 Game Palette接続（このブラウザは非対応）";
+  setSerialState("", "Game Palette 接続は非対応ブラウザ");
+  connNote.textContent = "このブラウザは有線接続（Web Serial API）に非対応。スマホではBluetooth接続を使ってね。有線で繋ぐときはChromebook／PCのChrome・Edgeで開いてね。パッドとシーケンサーはこのまま遊べるよ。";
+}
+
+/* ================= Web Bluetooth (BLE MIDI) ================= */
+var BLE_MIDI_SERVICE = "03b80e5a-ede8-4b33-a751-6ce34ec4c700";
+var BLE_MIDI_CHARACTERISTIC = "7772e5db-3868-4112-a1a9-f2669da106bf";
+var bleBtn = document.getElementById("btn-ble");
+var dotBle = document.getElementById("dot-ble");
+var lcdBle = document.getElementById("lcd-ble");
+var bleDevice = null, bleChar = null, bleConnecting = false;
+var bleIntentionalDisconnect = false;
+var bleListenerDevice = null, bleListenerChar = null;
+var bleRunningStatus = 0;
+
+function setBleState(state, msg){
+  dotBle.className = "dot" + (state === "on" ? " on" : state === "warn" ? " warn" : "");
+  lcdBle.textContent = msg;
+}
+function resetBleUi(){
+  bleChar = null;
+  bleBtn.disabled = false;
+  bleBtn.textContent = "📡 Bluetoothで接続";
+  bleBtn.classList.remove("connected");
+  setBleState("", "Bluetooth 未接続");
+}
+function handleBleMidiMessage(status, data1, data2){
+  var type = status & 0xf0;
+  if (type === 0x90 && data2 > 0) {
+    logLine("← BLE N " + data1 + " " + data2);
+    var p = padByNote[data1];
+    if (p) triggerPad(p, data2, "ble");
+    else logLine("（対応パッドなし: note " + data1 + "）");
+  } else if (type === 0x80 || (type === 0x90 && data2 === 0)) {
+    sendMidiNoteOff(data1);
+  }
+}
+function bleDataLength(status){
+  var type = status & 0xf0;
+  if (type === 0xc0 || type === 0xd0) return 1;
+  if (status === 0xf1 || status === 0xf3) return 1;
+  if (status === 0xf2) return 2;
+  if (status >= 0xf0) return 0;
+  return 2;
+}
+/* BLE MIDI packet: [header][timestamp][MIDI message][timestamp][message]...
+   Running-status messages omit the status byte (timestamp still present). */
+function parseBleMidiPacket(bytes){
+  if (!bytes || !bytes.length) return;
+  var i = 1;                    /* skip header byte */
+  var expectTimestamp = true;
+  while (i < bytes.length) {
+    var b = bytes[i];
+    if (expectTimestamp) {
+      expectTimestamp = false;
+      if (b >= 0x80) { i++; continue; }   /* timestamp byte */
+      /* timestamp missing: fall through and treat b as message start */
+    }
+    if (b >= 0x80) {                      /* status byte */
+      if (b >= 0xf8) { i++; expectTimestamp = true; continue; }
+      if (b === 0xf0) {                   /* SysEx: skip to 0xf7 */
+        i++;
+        while (i < bytes.length && bytes[i] !== 0xf7) i++;
+        if (i < bytes.length) i++;
+        bleRunningStatus = 0;
+        expectTimestamp = true;
+        continue;
+      }
+      var len = bleDataLength(b);
+      if (len === 0) { i++; expectTimestamp = true; continue; }
+      if (i + len >= bytes.length) break;   /* truncated packet */
+      if (b < 0xf0) bleRunningStatus = b;
+      handleBleMidiMessage(b, bytes[i + 1], len > 1 ? bytes[i + 2] : 0);
+      i += 1 + len;
+      expectTimestamp = true;
+    } else {                              /* running status data */
+      if (!bleRunningStatus) { i++; continue; }
+      var rlen = bleDataLength(bleRunningStatus);
+      if (i + rlen > bytes.length) break;
+      handleBleMidiMessage(bleRunningStatus, bytes[i], rlen > 1 ? bytes[i + 1] : 0);
+      i += rlen;
+      expectTimestamp = true;
+    }
+  }
+}
+function onBleValueChanged(event){
+  var v = event.target.value;
+  if (!v) return;
+  parseBleMidiPacket(new Uint8Array(v.buffer, v.byteOffset, v.byteLength));
+}
+function onBleDisconnected(){
+  var wasConnected = !!bleChar;
+  var intentional = bleIntentionalDisconnect;
+  bleIntentionalDisconnect = false;
+  resetBleUi();
+  if (wasConnected) {
+    setBleState("", intentional ? "Bluetooth 未接続" : "Bluetooth 切断された");
+    logLine(intentional ? "Bluetoothを切断した。" :
+      "Bluetoothが切断された。Game Paletteの電源と距離を確認して再接続してね。");
+  }
+}
+async function connectBle(){
+  if (bleConnecting) return;
+  ensureAudio();
+  bleConnecting = true;
+  bleBtn.disabled = true;
+  bleBtn.textContent = "📡 Bluetooth接続中…";
+  setBleState("warn", "Bluetooth 接続中…");
+  try {
+    var device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [BLE_MIDI_SERVICE] }]
+    });
+    bleDevice = device;
+    if (bleListenerDevice !== device) {
+      device.addEventListener("gattserverdisconnected", onBleDisconnected);
+      bleListenerDevice = device;
+    }
+    var server = await device.gatt.connect();
+    var service = await server.getPrimaryService(BLE_MIDI_SERVICE);
+    var characteristic = await service.getCharacteristic(BLE_MIDI_CHARACTERISTIC);
+    if (bleListenerChar !== characteristic) {
+      characteristic.addEventListener("characteristicvaluechanged", onBleValueChanged);
+      bleListenerChar = characteristic;
+    }
+    await characteristic.startNotifications();
+    bleChar = characteristic;
+    bleRunningStatus = 0;
+    connNote.textContent = "";
+    bleBtn.disabled = false;
+    bleBtn.textContent = "✂ Bluetoothを切断";
+    bleBtn.classList.add("connected");
+    setBleState("on", "Bluetooth 接続中" + (device.name ? "（" + device.name + "）" : ""));
+    lcdHit.textContent = "BLE OK!";
+    logLine("Bluetooth接続OK" + (device.name ? "（" + device.name + "）" : "") + "。Game Paletteで叩いてみて。");
+  } catch (err) {
+    resetBleUi();
+    if (err && err.name === "NotFoundError") {
+      connNote.textContent = "Bluetoothデバイスが選ばれなかったよ。Game Paletteの電源を入れて近くに置き、スマホのBluetoothをONにしてから、もう一度ボタンを押して「Game Palette Drum」を選んでね。別のアプリに接続中だと一覧に出ないことがあるよ。";
+    } else {
+      connNote.textContent = "Bluetooth接続できなかった（" + (err && err.message ? err.message : err) + "）。Game Paletteの電源・距離・BluetoothのONを確認して、もう一度試してね。";
+    }
+  } finally {
+    bleConnecting = false;
+    if (!bleChar) bleBtn.disabled = false;
+  }
+}
+function disconnectBle(){
+  bleIntentionalDisconnect = true;
+  if (bleDevice && bleDevice.gatt && bleDevice.gatt.connected) {
+    bleDevice.gatt.disconnect();   /* fires gattserverdisconnected */
+  } else {
+    onBleDisconnected();
+  }
+}
+if ("bluetooth" in navigator) {
+  bleBtn.addEventListener("click", function(){
+    if (bleChar) disconnectBle(); else connectBle();
+  });
+} else {
+  bleBtn.disabled = true;
+  bleBtn.textContent = "📡 Bluetooth接続（このブラウザは非対応）";
+  setBleState("", "Bluetooth 非対応ブラウザ");
+  var bleNote = "このブラウザはBluetooth接続（Web Bluetooth）に非対応。スマホならAndroid版Chrome、Chromebook／PCならChrome・Edgeで開いてね（iPhoneはどのブラウザでもWeb Bluetooth非対応）。";
+  connNote.textContent = connNote.textContent ? connNote.textContent + " " + bleNote : bleNote;
+}
+
+/* ================= Web MIDI ================= */
+var midiBtn = document.getElementById("btn-midi");
+var midiOutSel = document.getElementById("midi-out");
+var midiForward = document.getElementById("midi-forward");
+var dotMidi = document.getElementById("dot-midi");
+var lcdMidi = document.getElementById("lcd-midi");
+var midiAccess = null;
+
+function selectedMidiOut(){
+  if (!midiAccess || !midiForward.checked || !midiOutSel.value) return null;
+  return midiAccess.outputs.get(midiOutSel.value) || null;
+}
+function sendMidiOut(note, velocity, when){
+  var out = selectedMidiOut();
+  if (!out) return;
+  var t = when && actx ? performance.now() + (when - actx.currentTime) * 1000 : performance.now();
+  try {
+    out.send([0x99, note, velocity], t);            /* ch.10 note on */
+    out.send([0x89, note, 0], t + 120);             /* ch.10 note off */
+  } catch (e) {}
+}
+function sendMidiNoteOff(note){
+  var out = selectedMidiOut();
+  if (!out) return;
+  try { out.send([0x89, note, 0]); } catch (e) {}
+}
+function refreshMidiPorts(){
+  if (!midiAccess) return;
+  var prev = midiOutSel.value;
+  midiOutSel.innerHTML = "";
+  var outs = Array.from(midiAccess.outputs.values());
+  if (!outs.length) {
+    var o = document.createElement("option");
+    o.value = ""; o.textContent = "MIDI出力先なし";
+    midiOutSel.appendChild(o);
+    midiOutSel.disabled = true; midiForward.disabled = true;
+  } else {
+    outs.forEach(function(port){
+      var o = document.createElement("option");
+      o.value = port.id; o.textContent = port.name || "MIDI出力";
+      midiOutSel.appendChild(o);
+    });
+    if (prev && midiAccess.outputs.has(prev)) midiOutSel.value = prev;
+    midiOutSel.disabled = false; midiForward.disabled = false;
+  }
+  var ins = Array.from(midiAccess.inputs.values());
+  ins.forEach(function(port){
+    port.onmidimessage = function(msg){
+      var d = msg.data;
+      if ((d[0] & 0xf0) === 0x90 && d[2] > 0) {
+        var p = padByNote[d[1]];
+        if (p) triggerPad(p, d[2], "midi-in");
+      }
+    };
+  });
+  dotMidi.className = "dot on";
+  lcdMidi.textContent = "MIDI 入力" + ins.length + " / 出力" + outs.length;
+}
+if (navigator.requestMIDIAccess) {
+  midiBtn.addEventListener("click", function(){
+    ensureAudio();
+    navigator.requestMIDIAccess().then(function(access){
+      midiAccess = access;
+      midiBtn.textContent = "🎹 MIDI有効";
+      midiBtn.classList.add("toggle-on");
+      refreshMidiPorts();
+      access.onstatechange = refreshMidiPorts;
+      if (!access.inputs.size && !access.outputs.size) {
+        connNote.textContent = "MIDI機器が見つからなかった。機器を繋いでからもう一度押すか、そのまま繋げば自動で認識するよ。";
+      }
+    }).catch(function(err){
+      connNote.textContent = "MIDIを有効化できなかった（" + err.message + "）。ブラウザの権限を確認してね。";
+    });
+  });
+} else {
+  midiBtn.disabled = true;
+  midiBtn.textContent = "🎹 MIDI（このブラウザは非対応）";
+  lcdMidi.textContent = "MIDI 非対応ブラウザ";
+}
+</script>
 </body>
 </html>
